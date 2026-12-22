@@ -7,7 +7,7 @@ import {
 	MAX_PASSAGE_CHARS,
 	MAX_PASSAGES,
 } from "@reactive-resume/api/features/ai/limits";
-import { replaceBlockText, unverifiedClaims } from "@reactive-resume/resume/proposals";
+import { claimsNeedCheck, replaceBlockText, unverifiedClaims } from "@reactive-resume/resume/proposals";
 import { generateId } from "@reactive-resume/utils/string";
 
 type ReviewSuggestion = {
@@ -76,7 +76,8 @@ export function mapWritingReview(
 				why: suggestion.issue,
 				status: "pending",
 				source: "check",
-				...(unsupported.length ? { unsupported, addsClaims: true } : {}),
+				...(unsupported.length ? { unsupported } : {}),
+				...(claimsNeedCheck(unsupported) ? { addsClaims: true } : {}),
 			});
 			continue;
 		}
@@ -116,6 +117,6 @@ export function editWritingProposal(
 		after: replaceBlockText(proposal.before, text),
 		edited: true,
 		unsupported,
-		addsClaims: unsupported.length > 0,
+		addsClaims: claimsNeedCheck(unsupported),
 	};
 }

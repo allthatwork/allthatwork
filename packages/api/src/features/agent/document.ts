@@ -23,6 +23,7 @@ import {
 	applyResumeProposals,
 	blockText,
 	canApplyTo,
+	claimsNeedCheck,
 	collectLetterPassages,
 	collectPassages,
 	entryText,
@@ -278,7 +279,9 @@ type Review = Partial<
  */
 function reviewer(document: LoadedDocument, review: ReviewContext) {
 	const byId = new Map(document.passages.map((passage) => [passage.id, passage]));
-	const documentText = `${document.passages.map((passage) => passage.text).join("\n")}\n${JSON.stringify(document.view)}`;
+	// The view's text keeps its line breaks, so one bullet's figures and years aren't read as the next one's.
+	const viewText = JSON.stringify(document.view).replaceAll("\\n", "\n");
+	const documentText = `${document.passages.map((passage) => passage.text).join("\n")}\n${viewText}`;
 	const cite: Cite = (passageIds = [], factIds = []) => {
 		const evidence: ProposalEvidence[] = [];
 		let unresolved = 0;
@@ -308,8 +311,7 @@ function reviewer(document: LoadedDocument, review: ReviewContext) {
 			...(evidence.length > 0 ? { evidence } : {}),
 			...(unresolved > 0 ? { unresolved } : {}),
 			...(unsupported.length > 0 ? { unsupported } : {}),
-			// A word the document doesn't use ("term") is too weak a sign on its own: most rewrites have one.
-			...(fields.addsClaims || unsupported.some((claim) => claim.kind !== "term") ? { addsClaims: true } : {}),
+			...(fields.addsClaims || claimsNeedCheck(unsupported) ? { addsClaims: true } : {}),
 		};
 	};
 	return { byId, cite, reviewOf };

@@ -181,3 +181,40 @@ it("rechecks edited writing claims while preserving proposal identity and AI rec
 		unsupported: [],
 	});
 });
+
+it("asks for a check on an invented figure, not on new words or another bullet's figure", () => {
+	const texts = [
+		"Duties included backups and support for 160 journalists.",
+		"Moved 214 services to Kubernetes in 14 months.",
+	];
+	const passages = texts.map((text, index) => ({
+		id: `bullet-${index}`,
+		target: { sectionId: "experience", itemId: `job-${index}`, field: "description" },
+		html: `<li>${text}</li>`,
+		text,
+		location: "Experience",
+	}));
+	const review = (rewrite: string) => {
+		const [proposal] = mapWritingReview(
+			[{ section: "Experience", passageId: "bullet-0", issue: "Say what you did", rewrite, impact: "medium" }],
+			passages,
+		).proposals;
+		if (!proposal) throw new Error("Missing proposal");
+		return proposal;
+	};
+	const harmless = review("Diligently ran backups, supported 160 journalists and moved 214 services.");
+	expect(harmless).not.toHaveProperty("addsClaims");
+	expect(harmless.unsupported).toEqual([{ kind: "term", text: "Diligently" }]);
+
+	const invented = review("Diligently ran backups and supported 450 journalists.");
+	expect(invented.addsClaims).toBe(true);
+	// Once a figure needs a check, the new words are listed with it.
+	expect(invented.unsupported).toEqual([
+		{ kind: "figure", text: "450 journalists" },
+		{ kind: "term", text: "Diligently" },
+	]);
+
+	const edit = (text: string) => editWritingProposal(invented, text, passages, texts.join("\n")).addsClaims;
+	expect(edit("Carefully supported 160 journalists.")).toBe(false);
+	expect(edit("Carefully supported 160 editors.")).toBe(true);
+});

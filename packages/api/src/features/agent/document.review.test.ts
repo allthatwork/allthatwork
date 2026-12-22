@@ -47,6 +47,24 @@ it("flags a new figure or a declared new detail for the user's check, but not me
 	expect(edit("Designer with 5+ years in fintech", true)).toBe(true);
 });
 
+it("checks a figure against each line of the whole resume, not against its lines run together", () => {
+	const { anchor, document } = fixture();
+	// Bullets often end without a full stop.
+	const view = { resume: "- Trained 160 journalists in 2020\n- Cut costs 40% in 2023", structure: {} };
+	const review = (text: string) =>
+		resolveDocumentEdits(
+			{ ...document, view },
+			{
+				title: "Review changes",
+				changes: [{ kind: "text", sectionId: "experience", passageId: anchor.id, text, why: "Shorter." }],
+			},
+		).edits[0];
+	expect(review("Coached 160 journalists in 2020")).toBeDefined();
+	expect(review("Coached 160 journalists in 2020")?.addsClaims).toBeUndefined();
+	expect(review("Coached 160 journalists in 2023")?.addsClaims).toBe(true);
+	expect(review("Cut costs 40% in 2020")?.addsClaims).toBe(true);
+});
+
 function fixture() {
 	const data = structuredClone(defaultResumeData);
 	data.sections.experience.items = resumeDataSchema.parse({
@@ -98,7 +116,7 @@ function fixture() {
 	};
 	const resolve = (changes: ProposeResumeEditsInput["changes"]) =>
 		resolveDocumentEdits(document, { title: "Review changes", changes });
-	return { data, anchor, resolve };
+	return { data, anchor, document, resolve };
 }
 
 describe("resume proposal review contract", () => {
