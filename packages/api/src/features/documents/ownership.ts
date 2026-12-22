@@ -1,7 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { createHash } from "node:crypto";
 import { ORPCError } from "@orpc/client";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import * as schema from "@reactive-resume/db/schema";
 import { isLive } from "./live";
 
@@ -61,25 +61,28 @@ export const idInUse = () =>
  * or moved to Trash, so a reused ID never returns, links, changes or brings back a row.
  */
 export async function isRetriedCreate(tx: DbOrTx, { table, id, userId, request }: CreatedRow) {
-	const [resume] = await tx
-		.select({ userId: schema.resume.userId, trashedAt: schema.resume.trashedAt, archivedAt: schema.resume.archivedAt })
-		.from(schema.resume)
-		.where(eq(schema.resume.id, id));
-	const [application] = await tx
-		.select({ userId: schema.application.userId, trashedAt: schema.application.trashedAt })
-		.from(schema.application)
-		.where(eq(schema.application.id, id));
-	const [receipt] = await tx
-		.select({ userId: schema.createRequest.userId, fingerprint: schema.createRequest.fingerprint })
-		.from(schema.createRequest)
-		.where(eq(schema.createRequest.id, id));
-	const [artifact] =
-		table === "careerArtifact"
-			? await tx
-					.select({ userId: schema.careerArtifact.userId })
-					.from(schema.careerArtifact)
-					.where(eq(schema.careerArtifact.id, id))
-			: [];
+	// One statement, so all four are read at one moment: between two reads the request that saves this row could commit,
+	// and its receipt without its row looks like a row deleted since.
+	const [held] = await tx
+		.select({
+			resume: {
+				userId: schema.resume.userId,
+				trashedAt: schema.resume.trashedAt,
+				archivedAt: schema.resume.archivedAt,
+			},
+			application: { userId: schema.application.userId, trashedAt: schema.application.trashedAt },
+			receipt: { userId: schema.createRequest.userId, fingerprint: schema.createRequest.fingerprint },
+			artifact: { userId: schema.careerArtifact.userId },
+		})
+		.from(sql`(select ${id}::text as id) as requested`)
+		.leftJoin(schema.resume, eq(schema.resume.id, sql`requested.id`))
+		.leftJoin(schema.application, eq(schema.application.id, sql`requested.id`))
+		.leftJoin(schema.createRequest, eq(schema.createRequest.id, sql`requested.id`))
+		.leftJoin(
+			schema.careerArtifact,
+			and(eq(schema.careerArtifact.id, sql`requested.id`), sql`${table === "careerArtifact"}`),
+		);
+	const { resume, application, receipt, artifact } = held ?? {};
 	if (!resume && !application && !artifact && !receipt) return false;
 
 	// A receipted ID was free in both tables when its row was saved, so only that row can hold it.

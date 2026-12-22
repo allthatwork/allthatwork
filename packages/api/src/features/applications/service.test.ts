@@ -300,7 +300,9 @@ describe("applicationService.list", () => {
 
 describe("applicationService.create", () => {
 	it("seeds an initial stage timeline entry with the chosen date", async () => {
-		const values = vi.fn(() => ({ returning: () => Promise.resolve([]) }));
+		const values = vi.fn(() => ({
+			onConflictDoNothing: () => ({ returning: () => Promise.resolve([{ ...existing }]) }),
+		}));
 		dbMock.insert.mockReturnValue({ values });
 
 		await applicationService.create({
@@ -773,7 +775,9 @@ describe("application attachment lifecycle", () => {
 				return [row];
 			},
 		});
-		dbMock.insert.mockImplementation(() => ({ values: save }));
+		dbMock.insert.mockImplementation(() => ({
+			values: (fields: Record<string, unknown>) => ({ onConflictDoNothing: () => save(fields) }),
+		}));
 		dbMock.update.mockImplementation(() => ({
 			set: (fields: Record<string, unknown>) => ({ where: () => save(fields) }),
 		}));

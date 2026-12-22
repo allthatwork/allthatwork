@@ -31,7 +31,7 @@ import { coverLetterService, linkLetterToApplication } from "../cover-letters/se
 import { writeLetterVersion } from "../cover-letters/versions";
 import { linkApplicationDirectory, lockDirectoryOwner } from "../directory/links";
 import { isLive } from "../documents/live";
-import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
+import { idInUse, isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
 import { cancelRunsOf, settleBuildStatus } from "../runs/card-builds";
@@ -93,14 +93,15 @@ export async function insertApplication(
 				}),
 			...values,
 		})
+		.onConflictDoNothing({ target: schema.application.id })
 		.returning();
+	// Another account took this ID since the check above; the lock only queues one user's own requests.
+	if (!row) throw idInUse();
 	if (created) await recordCreateRequest(tx, created);
-	if (row) {
-		await recordSentResume(await linkApplicationDirectory(tx, row), tx);
-		if (row.coverLetterId)
-			await linkLetterToApplication(tx, { userId: input.userId, letterId: row.coverLetterId, applicationId: row.id });
-		if (row.followUpAt) await syncFollowUp(tx, row);
-	}
+	await recordSentResume(await linkApplicationDirectory(tx, row), tx);
+	if (row.coverLetterId)
+		await linkLetterToApplication(tx, { userId: input.userId, letterId: row.coverLetterId, applicationId: row.id });
+	if (row.followUpAt) await syncFollowUp(tx, row);
 	return id;
 }
 
