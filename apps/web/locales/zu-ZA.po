@@ -3842,6 +3842,7 @@ msgid "AI request history unavailable for this result."
 msgstr ""
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5712,6 +5713,10 @@ msgstr ""
 
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
+msgstr ""
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
 msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
@@ -7996,6 +8001,10 @@ msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
+msgstr ""
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -15126,6 +15135,10 @@ msgstr ""
 
 #: src/features/career/schedules.tsx
 msgid "New roles at the companies you watch"
+msgstr ""
+
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
 msgstr ""
 
 #: src/features/career/today.tsx
@@ -22799,6 +22812,10 @@ msgstr ""
 #. Title on the registration page
 #: src/features/auth/pages/register.tsx
 msgid "Start your resume"
+msgstr ""
+
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
 msgstr ""
 
 #: src/features/career/offers.tsx

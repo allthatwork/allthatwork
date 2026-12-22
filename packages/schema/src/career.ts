@@ -3,7 +3,7 @@ import { searchRegionsSchema } from "@reactive-resume/utils/region";
 import { timezoneSchema } from "@reactive-resume/utils/timezone";
 import { aiOperationIdsSchema } from "./ai-usage";
 import { applicationClosedReasonSchema, applicationStatusSchema } from "./applications/data";
-import { dealbreakersSchema } from "./role-search";
+import { dealbreakersSchema, ROLE_SEARCH_POSTINGS_MAX } from "./role-search";
 
 /** The workspace tabs of one application, in the order a search happens. */
 export const WORKSPACE_TABS = [
@@ -800,8 +800,11 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 export type CareerNotice = z.infer<typeof careerNoticeSchema>;
 
 export const careerScheduleInputSchema = careerScopeSchema.extend({
-	/** boards: the job boards of companies watched in the Directory, one schedule per account. */
-	kind: z.enum(["discovery", "boards", "prepare", "follow-up"]),
+	kind: z
+		.enum(["discovery", "boards", "prepare", "follow-up", "role-search"])
+		.describe(
+			"discovery: a web search. boards: the job boards of companies watched in the Directory. role-search: the AI search, which finds, reads and scores roles with the approved AI connection. An account has one boards and one role-search schedule at most.",
+		),
 	query: z
 		.string()
 		.trim()
@@ -816,6 +819,14 @@ export const careerScheduleInputSchema = careerScopeSchema.extend({
 	timezone: timezoneSchema,
 	intervalDays: z.number().int().min(1).max(30).nullable().default(null),
 	aiProviderId: z.string().min(1).nullable().default(null),
+	postingsPerRun: z
+		.number()
+		.int()
+		.min(1)
+		.max(ROLE_SEARCH_POSTINGS_MAX)
+		.nullable()
+		.default(null)
+		.describe("role-search only: the most postings one run reads. Null is the default, 20."),
 	/** The interface language; a scheduled briefing is written in it. Kept when left out. */
 	locale: z.string().min(2).max(20).optional(),
 });

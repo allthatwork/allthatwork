@@ -3952,6 +3952,7 @@ msgid "AI request history unavailable for this result."
 msgstr "Istoricul solicitărilor AI nu este disponibil pentru acest rezultat."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5874,6 +5875,10 @@ msgstr "Schimbați designul CV-ului"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "Schimbă tema la…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -8226,6 +8231,10 @@ msgstr "Verificarea companiilor urmărite nu a putut porni. Încercați din nou.
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Nu s-a putut porni înregistrarea. Alegeți un fișier audio sau scrieți răspunsul."
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15572,6 +15581,10 @@ msgstr "Posturi noi"
 #: src/features/career/schedules.tsx
 msgid "New roles at the companies you watch"
 msgstr "Posturi noi la companiile urmărite"
+
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
@@ -23449,6 +23462,10 @@ msgstr "Începeți cu CV-ul"
 #: src/features/auth/pages/register.tsx
 msgid "Start your resume"
 msgstr "Începeți-vă CV-ul"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Starts"

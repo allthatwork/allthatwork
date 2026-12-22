@@ -1808,6 +1808,154 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		});
 	});
 
+	describe("a search a schedule started", () => {
+		const later = () => new Date(Date.now() + hours(24));
+		const input = (values: object = {}) => ({
+			applicationId: null,
+			kind: "role-search" as const,
+			query: "",
+			interviewId: null,
+			lead: null,
+			enabled: true,
+			email: false,
+			nextRunAt: new Date(Date.now() + 1_000),
+			timezone: "UTC",
+			intervalDays: 1,
+			aiProviderId: "alice-ai",
+			postingsPerRun: null,
+			...values,
+		});
+		/** Runs the scheduler once, as the server does, with nothing else due. */
+		const tick = async () => (await import("../career/jobs")).runCareerJobs();
+		/** Saves the schedule, comes to its time and lets the scheduler start the search. */
+		const scheduled = async () => {
+			const { id } = await jobs.save("alice", input({ nextRunAt: later() }));
+			await due(id);
+			await tick();
+			return { schedule: id, ...(await latest()) };
+		};
+		const due = (id: string) =>
+			getDb()
+				.update(tables.careerSchedule)
+				.set({ nextRunAt: ago(0.01) })
+				.where(eq(tables.careerSchedule.id, id));
+		const latest = async () => {
+			const run = await search.latestRoleSearch("alice");
+			if (!run) throw new Error("No search started");
+			const { jobId } = (await runOf(run.id)).input as { jobId?: string };
+			return { run: run.id, job: jobId ?? "" };
+		};
+		const scheduleOf = async (id: string) => {
+			const [row] = await getDb().select().from(tables.careerSchedule).where(eq(tables.careerSchedule.id, id));
+			return row;
+		};
+		const notices = () => getDb().select().from(tables.careerNotification).orderBy(tables.careerNotification.key);
+		const changeModel = () =>
+			providers.update({ id: "alice-ai", userId: "alice", model: "another-model" }).then(() => undefined);
+		const failed = (job: string, schedule: string) => ({
+			key: `failed:${job}`,
+			readAt: null,
+			url: `/dashboard/career?schedule=${schedule}`,
+			notice: { type: "schedule-failed", reason: "failed" },
+		});
+		const on = { enabled: true, aiProviderVersion: expect.stringMatching(/^[a-f0-9]{64}$/) };
+		const off = { enabled: false, aiProviderVersion: null };
+
+		it("leaves its notice under the job's id, where the schedule's email looks for it", async () => {
+			await role("one");
+			const { run, job, schedule } = await scheduled();
+			expect((await drive(run)).status).toBe("completed");
+			expect(job).not.toBe("");
+			expect(await notices()).toMatchObject([{ key: job, notice: { source: "role-search", count: 1 } }]);
+			expect(await scheduleOf(schedule)).toMatchObject(on);
+		});
+
+		it("turns its schedule off with a notice when the connection changes while it runs", async () => {
+			await role("one", { firstSeenAt: ago(1) });
+			await role("two", { firstSeenAt: ago(2) });
+			ai.score = async () => {
+				await getDb()
+					.update(tables.aiProvider)
+					.set({ capableModel: "another-model" })
+					.where(eq(tables.aiProvider.id, "alice-ai"));
+				return scoring();
+			};
+			const { run, job, schedule } = await scheduled();
+			await getDb()
+				.insert(tables.careerJob)
+				.values({ id: "waiting", userId: "alice", scheduleId: schedule, dueAt: later() });
+			expect(await drive(run)).toMatchObject({ status: "failed", error: CONNECTION_CHANGED });
+			expect(scoredTexts()).toEqual(["Text of one"]);
+			expect(await scheduleOf(schedule)).toMatchObject(off);
+			expect(await notices()).toMatchObject([failed(job, schedule)]);
+			const [waiting] = await getDb().select().from(tables.careerJob).where(eq(tables.careerJob.id, "waiting"));
+			expect(waiting?.status).toBe("canceled");
+		});
+
+		it("keeps the schedule on when its new connection was approved before the search failed", async () => {
+			await role("one", { firstSeenAt: ago(1) });
+			await role("two", { firstSeenAt: ago(2) });
+			ai.score = async () => {
+				await getDb()
+					.update(tables.aiProvider)
+					.set({ capableModel: "another-model" })
+					.where(eq(tables.aiProvider.id, "alice-ai"));
+				const [row] = await getDb().select().from(tables.careerSchedule);
+				await jobs.save("alice", { ...input({ nextRunAt: later() }), id: row?.id });
+				return scoring();
+			};
+			const { run, job, schedule } = await scheduled();
+			expect(await drive(run)).toMatchObject({ status: "failed", error: CONNECTION_CHANGED });
+			expect(await scheduleOf(schedule)).toMatchObject(on);
+			expect(await notices()).toMatchObject([failed(job, schedule)]);
+		});
+
+		it("keeps the schedule on when it fails for another reason, and says so again after a failed Retry", async () => {
+			await role("one");
+			ai.reply = () => "no terms";
+			const { run, job, schedule } = await scheduled();
+			expect((await drive(run)).status).toBe("failed");
+			expect(await scheduleOf(schedule)).toMatchObject(on);
+			expect(await notices()).toMatchObject([failed(job, schedule)]);
+
+			await getDb().update(tables.careerNotification).set({ readAt: new Date() });
+			await runs.retryRun("alice", run);
+			expect((await drive(run)).status).toBe("failed");
+			expect(await notices()).toMatchObject([failed(job, schedule)]);
+		});
+
+		it("says nothing once its schedule was deleted, and a search started by hand never does", async () => {
+			await role("one");
+			ai.reply = () => "no terms";
+			const { run, schedule } = await scheduled();
+			await jobs.delete("alice", schedule);
+			expect((await drive(run)).status).toBe("failed");
+			expect((await drive((await start()).id)).status).toBe("failed");
+			expect(await notices()).toEqual([]);
+		});
+
+		it.each([
+			["another model", changeModel],
+			["the connection switched off", () => providers.update({ id: "alice-ai", userId: "alice", enabled: false })],
+			["no connection", () => providers.delete({ id: "alice-ai", userId: "alice" })],
+		])("starts nothing at its next run with %s, turns off and says so", async (_name, change) => {
+			await role("one");
+			const { id } = await jobs.save("alice", input({ nextRunAt: later() }));
+			await change();
+			// Until then it stays on, so that the run says why it stopped.
+			expect(await scheduleOf(id)).toMatchObject({ enabled: true });
+			await due(id);
+			await tick();
+			expect(await search.latestRoleSearch("alice")).toBeNull();
+			expect(await scheduleOf(id)).toMatchObject(off);
+			const [job] = await getDb().select().from(tables.careerJob);
+			expect(await notices()).toMatchObject([failed(job?.id ?? "", id)]);
+			await due(id);
+			await tick();
+			expect(await getDb().select().from(tables.careerJob)).toHaveLength(1);
+		});
+	});
+
 	it("runs one search at a time for each account", async () => {
 		await role("one");
 		expect(await search.latestRoleSearch("alice")).toBeNull();

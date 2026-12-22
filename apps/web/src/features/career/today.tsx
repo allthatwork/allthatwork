@@ -31,7 +31,15 @@ import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { useRoleReview } from "./opportunity-review";
 import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
-import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
+import {
+	canRunNow,
+	isRepeating,
+	KIND_ORDER,
+	ScheduleSheetFor,
+	searchNotStarted,
+	searchStarting,
+} from "./schedule-shared";
+import { rollForward, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, isEndOfDay, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
 import { TodayScene } from "./today-scene";
@@ -193,14 +201,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 		});
 	};
 
-	const sheet = (
-		<ScheduleSheet
-			key={session?.user.id}
-			schedule={schedule}
-			onScheduleChange={onScheduleChange}
-			onDelete={deleteSchedule}
-		/>
-	);
+	const sheet = <ScheduleSheetFor schedule={schedule} onScheduleChange={onScheduleChange} onDelete={deleteSchedule} />;
 
 	if (notifications.isError || documents.isError || applications.isError)
 		return (
@@ -1543,8 +1544,6 @@ function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
 
 type SchedulesPanelProps = { deleted: string[]; onOpenSchedule: (schedule: string) => void };
 
-const KIND_ORDER = ["discovery", "boards", "prepare", "follow-up"];
-
 function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 	const queryClient = useQueryClient();
 	const { day, time, when } = useCareerTime();
@@ -1584,10 +1583,18 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 	});
 	const runNow = useMutation({
 		...orpc.career.runSchedule.mutationOptions(),
-		onSuccess: () => toast.add({ description: t`Checking watched companies within a minute. New roles appear here.` }),
-		onError: (error) =>
-			toastError(error, t`Couldn't start checking watched companies. Try again.`, { allowServerMessage: true }),
+		onSuccess: (_data, { id }) =>
+			toast.add({
+				description: isSearch(id)
+					? searchStarting()
+					: t`Checking watched companies within a minute. New roles appear here.`,
+			}),
+		onError: (error, { id }) =>
+			toastError(error, isSearch(id) ? searchNotStarted() : t`Couldn't start checking watched companies. Try again.`, {
+				allowServerMessage: true,
+			}),
 	});
+	const isSearch = (id: string) => schedules?.some((row) => row.id === id && row.kind === "role-search");
 	// A stable order (kind, then newest): an update must not reshuffle rows that share a creation time.
 	const rows = schedules
 		?.filter((row) => !deleted.includes(row.id))
@@ -1609,7 +1616,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 		}
 		if (row.lastRun?.status === "failed") return t`Last run failed · open to check it`;
 		let line = when(row.nextRunAt);
-		if (row.kind === "discovery" || row.kind === "boards") {
+		if (isRepeating(row.kind)) {
 			const clock = time(row.nextRunAt);
 			const next = day(row.nextRunAt);
 			const days = row.intervalDays ?? 1;
@@ -1645,6 +1652,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 			timezone: row.timezone,
 			intervalDays: row.intervalDays,
 			aiProviderId: row.aiProviderId,
+			postingsPerRun: row.postingsPerRun,
 		});
 	};
 
@@ -1679,7 +1687,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 								trailing={
 									!finished && (
 										<span className="flex items-center gap-2">
-											{row.kind === "boards" && row.enabled && (
+											{canRunNow(row.kind) && row.enabled && (
 												<Button
 													variant="ghost"
 													size="sm"

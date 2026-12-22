@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
@@ -1938,6 +1938,96 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 		expect(settings.added).toMatchObject({ profile: 1 });
 		expect(await careerService.profile(userId)).toMatchObject(saved);
+	});
+
+	describe("AI search and Watched companies schedules", () => {
+		beforeEach(async () => {
+			await getDb().delete(tables.careerSchedule);
+		});
+
+		const nextRunAt = new Date("2030-01-01T08:00:00.000Z");
+		const row = (kind: string, values: Partial<typeof tables.careerSchedule.$inferInsert> = {}) => ({
+			id: randomUUID(),
+			userId: otherId,
+			kind,
+			enabled: true,
+			nextRunAt,
+			timezone: "Europe/Lisbon",
+			intervalDays: 1,
+			...values,
+		});
+		const exported = async () => {
+			const { careerService } = await import("../career/service");
+			return JSON.parse(JSON.stringify(await careerService.exportData(otherId))) as {
+				schedules: Record<string, unknown>[];
+			};
+		};
+		const bring = (schedules: Record<string, unknown>[], mode: "append" | "replace" = "append") =>
+			service.run(userId, { area: "jobSearch", mode, ids: {}, opportunities: [], schedules });
+		const schedulesOf = (owner: string) =>
+			getDb().select().from(tables.careerSchedule).where(eq(tables.careerSchedule.userId, owner));
+
+		it("come over from an export with their times and cap, off and without a connection", async () => {
+			await getDb().insert(tables.aiProvider).values({
+				id: "their-connection",
+				userId: otherId,
+				label: "Made up",
+				provider: "openai",
+				model: "made-up",
+				encryptedApiKey: "made-up",
+				apiKeySalt: "made-up",
+				apiKeyHash: "made-up",
+				apiKeyPreview: "made-up",
+			});
+			await getDb()
+				.insert(tables.careerSchedule)
+				.values([
+					row("role-search", {
+						intervalDays: 3,
+						postingsPerRun: 35,
+						email: true,
+						aiProviderId: "their-connection",
+						aiProviderVersion: "0".repeat(64),
+					}),
+					row("boards"),
+				]);
+			const { schedules } = await exported();
+			const report = await bring(schedules);
+			expect(report.added).toEqual({ schedules: 2 });
+			const rows = (await schedulesOf(userId)).toSorted((a, b) => a.kind.localeCompare(b.kind));
+			const off = { enabled: false, aiProviderId: null, aiProviderVersion: null, lastQueuedAt: null, nextRunAt };
+			expect(rows).toEqual([
+				expect.objectContaining({ ...off, kind: "boards", intervalDays: 1, postingsPerRun: null }),
+				expect.objectContaining({ ...off, kind: "role-search", intervalDays: 3, postingsPerRun: 35, email: true }),
+			]);
+		});
+
+		it.each(["boards", "role-search"])("skips a %s schedule when the account has one", async (kind) => {
+			await getDb()
+				.insert(tables.careerSchedule)
+				.values(row(kind, { userId, id: "mine", intervalDays: 7 }));
+			const report = await bring([row(kind), row("discovery", { query: "platform" })]);
+			expect(report.added).toEqual({ schedules: 1 });
+			expect(report.skipped).toEqual([{ kind: "schedules", reason: "exists", count: 1 }]);
+			const rows = await schedulesOf(userId);
+			expect(rows.map((item) => item.kind).toSorted()).toEqual([kind, "discovery"].toSorted());
+			expect(rows.find((item) => item.id === "mine")).toMatchObject({ intervalDays: 7, enabled: true });
+		});
+
+		it("takes one of each from an archive that holds two, and a cap only for the AI search", async () => {
+			const report = await bring([
+				row("role-search", { postingsPerRun: 5 }),
+				row("role-search", { postingsPerRun: 6 }),
+				row("boards", { postingsPerRun: 7 }),
+				row("boards"),
+			]);
+			expect(report.added).toEqual({ schedules: 2 });
+			const rows = await schedulesOf(userId);
+			expect(Object.fromEntries(rows.map((item) => [item.kind, item.postingsPerRun]))).toEqual({
+				"role-search": 5,
+				boards: null,
+			});
+		});
 	});
 
 	describe("stages, job boards and the application profile", () => {

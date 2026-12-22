@@ -3844,6 +3844,7 @@ msgid "AI request history unavailable for this result."
 msgstr "تاریخچهٔ درخواست هوش مصنوعی برای این نتیجه در دسترس نیست."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5715,6 +5716,10 @@ msgstr "تغییر طراحی رزومه"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "تغییر تم به…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -7999,6 +8004,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "شروع ضبط ممکن نشد. یک فایل صوتی انتخاب کنید یا پاسخ خود را تایپ کنید."
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15129,6 +15138,10 @@ msgstr "موقعیت‌های جدید"
 
 #: src/features/career/schedules.tsx
 msgid "New roles at the companies you watch"
+msgstr ""
+
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
 msgstr ""
 
 #: src/features/career/today.tsx
@@ -22803,6 +22816,10 @@ msgstr "با رزومهٔ خود شروع کنید"
 #: src/features/auth/pages/register.tsx
 msgid "Start your resume"
 msgstr "رزومهٔ خود را شروع کنید"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
 
 #: src/features/career/offers.tsx
 msgid "Starts"

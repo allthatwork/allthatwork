@@ -3,13 +3,16 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
+import fc from "fast-check";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { careerProfileDataSchema, careerScheduleInputSchema } from "@reactive-resume/schema/career";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
+import { enableRoleSearch } from "../search/procedure";
 import { textHash } from "../search/roles";
 
 const fixture = vi.hoisted(() => ({
@@ -20,6 +23,8 @@ const fixture = vi.hoisted(() => ({
 	email: vi.fn<typeof import("@reactive-resume/email/transport").sendCareerNotification>(),
 	generate: vi.fn<typeof import("./generate").generateCareer>(),
 	smtp: false,
+	/** What the connection's settings hash to now, or null once it can't be used. */
+	revision: "fixture-revision" as string | null,
 	env: { CRON_SECRET: undefined as string | undefined },
 }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -66,7 +71,12 @@ vi.mock("@reactive-resume/email/transport", () => ({ sendCareerNotification: fix
 // No live AI: the briefing writer is the boundary; the provider check only has to find the connection.
 vi.mock("./generate", () => ({ generateCareer: fixture.generate }));
 vi.mock("../ai-providers/service", () => ({
-	aiProvidersService: { getRunnableById: async () => ({ recipientVersion: "fixture-revision" }) },
+	aiProvidersService: {
+		getRunnableById: async ({ id }: { id: string }) => {
+			if (!fixture.revision) throw new ORPCError("NOT_FOUND");
+			return { id, recipientVersion: fixture.revision };
+		},
+	},
 }));
 
 function getDb() {
@@ -138,6 +148,7 @@ describe.skipIf(!databaseUrl)("durable career scheduling", () => {
 		vi.stubEnv("VERCEL", "");
 		fixture.env.CRON_SECRET = undefined;
 		fixture.smtp = false;
+		fixture.revision = "fixture-revision";
 		fixture.search.mockReset().mockResolvedValue(results);
 		fixture.read.mockReset().mockResolvedValue(posting);
 		fixture.recheck.mockReset().mockResolvedValue(undefined);
@@ -2312,6 +2323,326 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 				["3 new roles to review", true],
 			]);
 			expect(notices[1]?.body).toContain("5 more were left out.");
+		});
+	});
+
+	describe("the AI search schedule", () => {
+		const approved = "a".repeat(64);
+		const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+		const input = (values: object = {}) =>
+			careerScheduleInputSchema.parse({
+				kind: "role-search",
+				enabled: true,
+				timezone: "Europe/Berlin",
+				nextRunAt: due(),
+				intervalDays: 1,
+				aiProviderId: "search-ai",
+				...values,
+			});
+		const prefer = (targetRoles: string[]) => {
+			const data = careerProfileDataSchema.parse({ targetRoles });
+			return getDb()
+				.insert(tables.careerProfile)
+				.values({ userId: "alice", data })
+				.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+		};
+		const searches = () => getDb().select().from(tables.careerRun).orderBy(tables.careerRun.createdAt);
+		const endSearch = () => getDb().update(tables.careerRun).set({ status: "completed" });
+		const stored = async () => {
+			const [row] = await getDb().select().from(tables.careerSchedule);
+			if (!row) throw new Error("No schedule");
+			return row;
+		};
+		const allJobs = () => getDb().select().from(tables.careerJob).orderBy(tables.careerJob.createdAt);
+
+		beforeEach(async () => {
+			enableRoleSearch();
+			fixture.revision = approved;
+			await prefer(["Platform engineer"]);
+			await getDb()
+				.insert(tables.aiProvider)
+				.values(
+					["search-ai", "other-ai"].map((id) => ({
+						id,
+						userId: "alice",
+						label: "Made-up connection",
+						provider: "openai",
+						model: "made-up",
+						encryptedApiKey: "made-up",
+						apiKeySalt: "made-up",
+						apiKeyHash: "made-up",
+						apiKeyPreview: "made-up",
+					})),
+				);
+		});
+		afterEach(() => enableRoleSearch(false));
+
+		it("keeps only what a search uses, and the other kinds keep no cap", async () => {
+			const saved = await jobs.save(
+				"alice",
+				input({ query: "left over", applicationId: "gone", interviewId: "gone", lead: "2h", postingsPerRun: 35 }),
+			);
+			expect(saved).toMatchObject({
+				kind: "role-search",
+				query: "",
+				applicationId: null,
+				interviewId: null,
+				lead: null,
+				postingsPerRun: 35,
+				aiProviderId: "search-ai",
+				aiProviderVersion: approved,
+			});
+			expect(await jobs.save("alice", input({ kind: "boards", postingsPerRun: 35 }))).toMatchObject({
+				postingsPerRun: null,
+			});
+			expect(careerScheduleInputSchema.safeParse({ ...input(), postingsPerRun: 51 }).success).toBe(false);
+			expect(careerScheduleInputSchema.safeParse({ ...input(), postingsPerRun: 0 }).success).toBe(false);
+		});
+
+		it.each([
+			["an interval", "Choose how often to search.", async () => input({ intervalDays: null })],
+			[
+				"a target role",
+				"Add target roles in Preferences first.",
+				async () => {
+					await prefer([]);
+					return input();
+				},
+			],
+			["a connection", "Choose a tested AI connection for the AI search.", async () => input({ aiProviderId: null })],
+			[
+				"a connection that works",
+				"Choose a tested AI connection for the AI search.",
+				async () => {
+					fixture.revision = null;
+					return input();
+				},
+			],
+			[
+				"the run worker",
+				"The AI search isn't available on this server.",
+				async () => {
+					enableRoleSearch(false);
+					return input();
+				},
+			],
+		])("needs %s to be on, and can be saved off without it", async (_what, message, missing) => {
+			const values = await missing();
+			await expect(jobs.save("alice", values)).rejects.toMatchObject({ message });
+			expect(await jobs.list("alice")).toEqual([]);
+			expect(await jobs.save("alice", { ...values, enabled: false })).toMatchObject({
+				enabled: false,
+				aiProviderVersion: null,
+			});
+		});
+
+		it("is one per account, also when two are saved at once", async () => {
+			const taken = { code: "CONFLICT", message: "You already have an AI search schedule. Edit that one." };
+			const both = await Promise.allSettled([jobs.save("alice", input()), jobs.save("alice", input())]);
+			expect(both.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+			expect(both.find(({ status }) => status === "rejected")).toMatchObject({ reason: taken });
+			await expect(jobs.save("alice", input({ enabled: false }))).rejects.toMatchObject(taken);
+			const { id } = await stored();
+			expect(await jobs.save("alice", { ...input({ postingsPerRun: 5 }), id })).toMatchObject({
+				id,
+				postingsPerRun: 5,
+			});
+		});
+
+		it("starts one search for a due time, with the approved connection, its cap and the job, and ends the job", async () => {
+			await jobs.save("alice", input({ postingsPerRun: 7 }));
+			await Promise.all([run(), run()]);
+			await run();
+			const [job, ...more] = await allJobs();
+			expect(more).toEqual([]);
+			expect(job).toMatchObject({ status: "completed", lease: null, error: null });
+			expect(await searches()).toMatchObject([
+				{
+					userId: "alice",
+					procedure: "role-search",
+					status: "queued",
+					applicationId: null,
+					input: { providerId: "search-ai", recipientVersion: approved, postings: 7, jobId: job?.id },
+				},
+			]);
+			expect((await stored()).nextRunAt.getTime()).toBeGreaterThan(Date.now());
+			expect(await jobs.notifications("alice")).toEqual([]);
+		});
+
+		it("reads the default number of postings unless told otherwise", async () => {
+			await jobs.save("alice", input());
+			await run();
+			expect(await searches()).toMatchObject([{ input: { postings: 20 } }]);
+		});
+
+		it("starts one search when a job is claimed again after its worker died", async () => {
+			const { id, nextRunAt } = await jobs.save("alice", input());
+			await getDb()
+				.update(tables.careerSchedule)
+				.set({ lastQueuedAt: nextRunAt, nextRunAt: new Date("2031-01-01") });
+			await getDb().insert(tables.careerJob).values({
+				userId: "alice",
+				scheduleId: id,
+				dueAt: nextRunAt,
+				status: "running",
+				attempts: 1,
+				lease: "died",
+				leaseUntil: expired(),
+			});
+			await Promise.all([run(), run()]);
+			await run();
+			expect(await searches()).toHaveLength(1);
+			expect(await allJobs()).toMatchObject([{ status: "completed", attempts: 2 }]);
+
+			// The first worker wasn't dead, only slow: its claim is over, so it starts nothing.
+			await endSearch();
+			const { startScheduledSearch } = await import("../search/schedule");
+			const [job] = await allJobs();
+			if (!job) throw new Error("No job");
+			await startScheduledSearch({ ...job, lease: "died" });
+			expect(await searches()).toHaveLength(1);
+		});
+
+		it("never starts a second search for a time it already ran, whatever is saved, paused or ticked after", async () => {
+			const times = [50, 40, 30, 20, 10].map(minutesAgo);
+			const step = fc.oneof(
+				fc.record({ do: fc.constant("save" as const), at: fc.nat(times.length - 1), enabled: fc.boolean() }),
+				fc.record({ do: fc.constant("tick" as const), servers: fc.integer({ min: 1, max: 2 }) }),
+			);
+			await fc.assert(
+				fc.asyncProperty(fc.array(step, { minLength: 3, maxLength: 9 }), async (steps) => {
+					await getDb().delete(tables.careerSchedule);
+					await getDb().delete(tables.careerRun);
+					const asked = new Set<number>();
+					let id: string | undefined;
+					for (const step of steps) {
+						if (step.do === "tick") {
+							await Promise.all(Array.from({ length: step.servers }, () => run()));
+							// Over at once, so a search that is still going never hides a second one.
+							await endSearch();
+							continue;
+						}
+						// Refused for a time that has passed and ran: nothing changes then.
+						const saved = await jobs
+							.save("alice", { ...input({ nextRunAt: times[step.at], enabled: step.enabled }), id })
+							.catch((error: unknown) => {
+								if (error instanceof ORPCError && error.code === "BAD_REQUEST") return null;
+								throw error;
+							});
+						if (!saved) continue;
+						id = saved.id;
+						if (step.enabled) asked.add(step.at);
+					}
+					expect((await searches()).length).toBeLessThanOrEqual(asked.size);
+				}),
+				{
+					numRuns: 12,
+					examples: [
+						[
+							[
+								{ do: "save", at: 2, enabled: true },
+								{ do: "tick", servers: 1 },
+								{ do: "save", at: 2, enabled: false },
+								{ do: "save", at: 2, enabled: true },
+								{ do: "tick", servers: 2 },
+							],
+						],
+					],
+				},
+			);
+		}, 30_000);
+
+		it.each(["queued", "running", "paused"] as const)("starts nothing beside a search that is %s", async (status) => {
+			await getDb()
+				.insert(tables.careerRun)
+				.values({ id: "by-hand", userId: "alice", procedure: "role-search", status });
+			await jobs.save("alice", input());
+			await run();
+			expect(await searches()).toMatchObject([{ id: "by-hand" }]);
+			expect(await allJobs()).toMatchObject([{ status: "completed", error: null }]);
+			expect(await stored()).toMatchObject({ enabled: true });
+			expect(await jobs.notifications("alice")).toEqual([]);
+		});
+
+		it.each([
+			["is gone", () => getDb().delete(tables.aiProvider).where(eq(tables.aiProvider.id, "search-ai"))],
+			[
+				"can't be used",
+				async () => {
+					fixture.revision = null;
+				},
+			],
+			[
+				"changed",
+				async () => {
+					fixture.revision = "b".repeat(64);
+				},
+			],
+			["was never approved", () => getDb().update(tables.careerSchedule).set({ aiProviderVersion: null })],
+		])("starts nothing, turns off and says so when its connection %s", async (_how, change) => {
+			const { id } = await jobs.save("alice", input({ postingsPerRun: 7 }));
+			await change();
+			await run();
+			await run();
+			expect(await searches()).toEqual([]);
+			expect(await stored()).toMatchObject({ enabled: false, aiProviderVersion: null, postingsPerRun: 7 });
+			expect(await allJobs()).toMatchObject([{ status: "canceled", lease: null }]);
+			expect(await jobs.notifications("alice")).toMatchObject([
+				{
+					title: "Career schedule needs attention",
+					notice: { type: "schedule-failed", reason: "failed" },
+					url: `/dashboard/career?schedule=${id}`,
+					readAt: null,
+				},
+			]);
+		});
+
+		it("doesn't leave a search waiting on a server without the run worker", async () => {
+			await jobs.save("alice", input());
+			enableRoleSearch(false);
+			await run();
+			expect(await searches()).toEqual([]);
+			expect(await allJobs()).toMatchObject([{ status: "queued", attempts: 1 }]);
+		});
+
+		it("runs now beside its own times, once until that has started", async () => {
+			const later = new Date("2031-01-01T08:00:00Z");
+			const { id } = await jobs.save("alice", input({ nextRunAt: later }));
+			await run();
+			expect(await searches()).toEqual([]);
+			await jobs.runNow("alice", id);
+			await jobs.runNow("alice", id);
+			await run();
+			expect(await searches()).toHaveLength(1);
+			expect(await allJobs()).toHaveLength(1);
+			expect(await stored()).toMatchObject({ nextRunAt: later, lastQueuedAt: null });
+
+			await jobs.save("alice", { ...input({ nextRunAt: later, enabled: false }), id });
+			await expect(jobs.runNow("alice", id)).rejects.toMatchObject({ message: "Turn this schedule on first." });
+			const reminder = await schedule();
+			await expect(jobs.runNow("alice", reminder.id)).rejects.toMatchObject({
+				message: "Only the Watched companies and AI search schedules can be run now.",
+			});
+		});
+
+		it("emails the notice a scheduled search leaves under its job's id when the schedule has email on", async () => {
+			fixture.smtp = true;
+			await jobs.save("alice", input({ email: true }));
+			await run();
+			const [search] = await searches();
+			const { jobId } = (search?.input ?? {}) as { jobId: string };
+			expect(fixture.email).not.toHaveBeenCalled();
+			const notice = { type: "opportunities" as const, count: 2, query: "", source: "role-search" as const };
+			await getDb()
+				.insert(tables.careerNotification)
+				.values(
+					// One a search started by hand left stays in Today.
+					[jobId, "role-search:by-hand"].map((key) => ({ userId: "alice", key, notice, url: "/dashboard/career" })),
+				);
+			await run();
+			await run();
+			expect(fixture.email).toHaveBeenCalledOnce();
+			expect(fixture.email).toHaveBeenCalledWith(expect.objectContaining({ to: "alice@example.test", key: jobId }));
 		});
 	});
 

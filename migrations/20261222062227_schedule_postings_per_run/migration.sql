@@ -1,0 +1,1 @@
+ALTER TABLE "career_schedule" ADD COLUMN "postings_per_run" integer;

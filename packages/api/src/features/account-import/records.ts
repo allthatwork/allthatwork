@@ -31,7 +31,7 @@ import {
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
 import { coverLetterContentSchema } from "@reactive-resume/schema/cover-letter/data";
-import { importedRoleAssessmentSchema } from "@reactive-resume/schema/role-search";
+import { importedRoleAssessmentSchema, ROLE_SEARCH_POSTINGS_MAX } from "@reactive-resume/schema/role-search";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 
 // One record of an "Export everything" archive, read leniently: exports come from older versions and from upstream
@@ -308,7 +308,7 @@ export const scheduleRecord = z.object({
 	id,
 	applicationId: optionalId,
 	interviewId: nullableText(64),
-	kind: z.enum(["discovery", "prepare", "follow-up"]),
+	kind: z.enum(["discovery", "boards", "prepare", "follow-up", "role-search"]),
 	query: z.string().max(500).catch("").default(""),
 	lead: z.enum(["24h", "2h", "morning"]).nullable().catch(null).default(null),
 	locale: z.string().min(2).max(20).catch("en-US").default("en-US"),
@@ -316,6 +316,7 @@ export const scheduleRecord = z.object({
 	email: z.boolean().catch(false).default(false),
 	nextRunAt: z.coerce.date(),
 	intervalDays: z.number().int().min(1).max(30).nullable().catch(null).default(null),
+	postingsPerRun: z.number().int().min(1).max(ROLE_SEARCH_POSTINGS_MAX).nullable().catch(null).default(null),
 	createdAt: stamp,
 	updatedAt: stamp,
 });
