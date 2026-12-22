@@ -135,7 +135,8 @@ export const draftProjectSchema = z.object({
 export type DraftProject = z.infer<typeof draftProjectSchema>;
 
 export const draftSchema = z.object({
-	headline: text(DRAFT_TEXT_MAX.headline),
+	/** One that is missing or no text reads as empty, which the draft step refuses. */
+	headline: text(DRAFT_TEXT_MAX.headline).catch(""),
 	summary: text(DRAFT_TEXT_MAX.summary),
 	/** The experience items shown, by the base's ids: an item left out is hidden. */
 	experience: z.array(draftExperienceSchema).max(40),
@@ -280,10 +281,24 @@ export const buildWritingReplySchema = z.object({
 	),
 });
 
-/** The support check's reply: each sentence it was sent, by its id, and whether its facts support it. */
+/**
+ * The support check's reply: each sentence it was sent, by its id, and whether its facts support it. For a headline or a
+ * summary also its claims, each with the facts or the job (`role`, its id) behind it. Claims that can't be read count as
+ * none, which the build asks for again.
+ */
 export const buildSupportReplySchema = z.object({
 	sentences: z.array(
-		z.object({ id: z.string().trim(), supported: z.boolean(), why: text(500).nullable().default(null) }),
+		z.object({
+			id: z.string().trim(),
+			supported: z.boolean(),
+			why: text(500).nullable().default(null),
+			claims: z
+				.array(
+					z.object({ text: text(500).min(1), factIds: factIds.nullable(), role: text(100).nullable().default(null) }),
+				)
+				.nullable()
+				.catch(null),
+		}),
 	),
 });
 

@@ -1,7 +1,7 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { WrittenBy } from "./model";
 import type { setup } from "./setup";
-import type { Support, SupportFact, SupportSentence } from "./support";
+import type { HeadlineReplaced, Support, SupportFact, SupportSentence } from "./support";
 import type { ClaimGateInput, Refusal } from "@reactive-resume/resume/claim-gate";
 import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
@@ -11,6 +11,7 @@ import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-resume/ai/prompts";
 import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
+import { sortSectionItemsByPeriod } from "@reactive-resume/resume/section-sort";
 import { buildDraftReplySchema, buildSupportFixReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
 import { promptStory, take } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
@@ -24,7 +25,7 @@ import { baseNamed, lengthOf, lengthText, smallestDraft } from "./length";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { bulletLists, freshId, sameWords, withUniqueBulletIds } from "./moves";
-import { careerDates, factsBehind, supportCheck, withCheck } from "./support";
+import { careerContext, factsBehind, supportCheck, withCheck } from "./support";
 import { withFixes, writingPass } from "./writing";
 
 /** Setup's output, as saved. */
@@ -170,6 +171,37 @@ const whyUnreadable = (error: unknown) =>
 			? error.message
 			: String(error);
 
+/**
+ * The draft with another headline than its own, which was refused for `why`: the one the rules fix, else the first the
+ * claim gate passes of the base resume's, its job titles (the latest first) and none. One that reads as a text the
+ * support check `refused` is passed over. Null when the gate refuses the draft whatever its headline is.
+ */
+function withOtherHeadline(draft: Draft, gate: ClaimGateInput, why: string, refused: readonly string[] = []) {
+	const unsupported = new Set(refused.map(sameHeadline));
+	const fixed = fixedHeadline(gate);
+	const { basics, sections, metadata } = gate.base;
+	const held = sections.experience.items.flatMap((item) => (item.roles.length ? item.roles : [item]));
+	const titles = sortSectionItemsByPeriod(held, metadata.page.locale).items.map((job) => job.position.trim());
+	const headlines: Pick<HeadlineReplaced, "now" | "from">[] = fixed
+		? [{ now: fixed.headline, from: "rules" }]
+		: [
+				...[
+					{ now: basics.headline.trim(), from: "base" as const },
+					...titles.map((now) => ({ now, from: "title" as const })),
+				].filter(({ now }) => now),
+				{ now: "", from: "none" },
+			];
+	for (const { now, from } of headlines) {
+		if (unsupported.has(sameHeadline(now))) continue;
+		const result = { ...draft, headline: now };
+		if (!claimGate(result, gate).length) return { draft: result, headline: { was: draft.headline, why, now, from } };
+	}
+	return null;
+}
+const sameHeadline = (text: string) => text.replace(/\s+/g, " ").trim().toLowerCase();
+/** The rules a headline broke, as the reason it was replaced. */
+const rulesBroken = (refusals: readonly Refusal[]) => refusals.map((refusal) => refusal.rule).join(" ");
+
 type Rewrite = { id: string; text: string; factIds: string[] };
 
 /**
@@ -215,7 +247,7 @@ async function rewritesOf(
 	const message = {
 		sentences: flagged.map((sentence) => ({ ...sentence, max: DRAFT_TEXT_MAX[sentence.kind] })),
 		facts: factsBehind(flagged, input.facts),
-		...careerDates(input.setup),
+		...careerContext(input.setup),
 		rules: { rejectedClaims: gate.rules.rejectedClaims, approvedWordings: gate.rules.approvedWordings },
 	};
 	let reply: Awaited<ReturnType<typeof callWriter>>;
@@ -241,7 +273,8 @@ async function rewritesOf(
 		const sent = new Map(callJson(buildSupportFixReplySchema, reply.text).sentences.map((row) => [row.id, row]));
 		const rewrites = flagged.flatMap(({ id, kind }) => {
 			const row = sent.get(id);
-			return row && row.text.length <= DRAFT_TEXT_MAX[kind] ? [row] : [];
+			// The gate passes an empty headline, which only the build may leave.
+			return row?.text && row.text.length <= DRAFT_TEXT_MAX[kind] ? [row] : [];
 		});
 		return { ...asked, rewrites };
 	} catch {
@@ -250,27 +283,39 @@ async function rewritesOf(
 }
 
 /**
- * The draft with only what its facts support, as far as a check could tell: the headline (unless the rules fix it), the
- * summary and every bullet are read against the facts the writer was sent. The unsupported ones go back once to the
- * connection that wrote the draft, and the rewrites the claim gate passes are read again. A bullet still unsupported
- * comes off, with a project it leaves empty; a headline or a summary still unsupported fails the run.
+ * The draft with only what its facts support, as far as a check could tell: the headline (unless the rules fix it or the
+ * build already replaced it), the summary and every bullet are read against the facts the writer was sent. The
+ * unsupported ones go back once to the connection that wrote the draft, and the rewrites the claim gate passes are read
+ * again. A bullet still unsupported comes off, with a project it leaves empty; a headline still unsupported is replaced
+ * (`withOtherHeadline`); a summary still unsupported fails the run.
  */
 async function supportedDraft(
 	context: StepContext,
 	{
 		setup: setupOutput,
 		draft,
+		replaced,
 		facts,
 		gate,
 		writtenBy,
-	}: { setup: SetupOutput; draft: Draft; facts: SupportFact[]; gate: ClaimGateInput; writtenBy: WrittenBy },
+	}: {
+		setup: SetupOutput;
+		draft: Draft;
+		/** The headline the build put in the draft, when the gate refused the writer's. */
+		replaced: HeadlineReplaced | undefined;
+		facts: SupportFact[];
+		gate: ClaimGateInput;
+		writtenBy: WrittenBy;
+	},
 ) {
 	const { run, signal } = context;
 	const used = new Set(bulletLists(draft).flatMap((list) => list.bullets.map((bullet) => bullet.id)));
 	const headlineId = freshId("headline", used);
 	const summaryId = freshId("summary", used);
 	const sentencesOf = (on: Draft): SupportSentence[] => [
-		...(fixedHeadline(gate) ? [] : [{ id: headlineId, kind: "headline" as const, text: on.headline, factIds: [] }]),
+		...(replaced || fixedHeadline(gate)
+			? []
+			: [{ id: headlineId, kind: "headline" as const, text: on.headline, factIds: [] }]),
 		{ id: summaryId, kind: "summary", text: on.summary, factIds: [] },
 		...bulletLists(on)
 			.flatMap((list) => list.bullets)
@@ -290,7 +335,7 @@ async function supportedDraft(
 
 	const all = sentencesOf(draft);
 	const first = await read(all);
-	const support = withCheck(all.length, first);
+	const support = { ...withCheck(all.length, first), ...(replaced ? { headline: replaced } : {}) };
 	const flagged = all.flatMap((sentence): Flagged[] => {
 		const why = first.unsupported.get(sentence.id);
 		return why === undefined ? [] : [{ ...sentence, why }];
@@ -318,16 +363,13 @@ async function supportedDraft(
 		}
 	}
 
-	const refused = [...failing.values()].filter((sentence) => sentence.kind !== "bullet");
-	if (refused.length)
+	const summary = failing.get(summaryId);
+	if (summary)
 		throw new StepFailed(
-			listFailure(
-				SUPPORT_REFUSED,
-				refused.map(({ kind, text, why }) => `The facts don't support the ${kind}: ${why} ("${text}")`),
-			),
+			listFailure(SUPPORT_REFUSED, [`The facts don't support the summary: ${summary.why} ("${summary.text}")`]),
 		);
 
-	const result = structuredClone(placed.draft);
+	let result = structuredClone(placed.draft);
 	const emptied = new Set<string>();
 	for (const list of bulletLists(result)) {
 		const kept = list.bullets.filter((bullet) => !failing.has(bullet.id));
@@ -337,9 +379,19 @@ async function supportedDraft(
 	const nameOf = (id: string) => setupOutput.base.sections.projects.items.find((item) => item.id === id)?.name;
 	const offPage = result.projects.flatMap((item) => (emptied.has(item.id) ? [item.name ?? nameOf(item.id) ?? ""] : []));
 	result.projects = result.projects.filter((item) => !emptied.has(item.id));
+	let headline: HeadlineReplaced | undefined;
 	if (failing.size) {
+		// Without a bullet, a headline can also have lost the fact behind its number.
 		const refusals = claimGate(result, gate);
-		if (refusals.length) throw new StepFailed(gateFailure(refusals));
+		const unsupported = failing.get(headlineId);
+		if (unsupported || refusals.length) {
+			const read = unsupported ? [draft.headline, unsupported.text] : [];
+			const other = withOtherHeadline(result, gate, unsupported?.why ?? rulesBroken(refusals), read);
+			if (!other) throw new StepFailed(gateFailure(refusals));
+			result = other.draft;
+			// Replaced once already: the note names the draft's own headline and what was wrong with it.
+			headline = replaced ? { ...other.headline, was: replaced.was, why: replaced.why } : other.headline;
+		}
 	}
 	// A rewrite the second check couldn't read is saved unread.
 	const unchecked = second.error ? rewritten.length : 0;
@@ -350,7 +402,8 @@ async function supportedDraft(
 			checked: support.checked - unchecked,
 			unchecked,
 			rewritten,
-			leftOff: [...failing.values()].map(({ text, why }) => ({ text, why })),
+			leftOff: [...failing.values()].flatMap(({ kind, text, why }) => (kind === "bullet" ? [{ text, why }] : [])),
+			...(headline ? { headline } : {}),
 		},
 		/** The projects taken off with their last bullet, by name. */
 		offPage,
@@ -444,8 +497,17 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 			};
 			const gate = { base, facts: facts.kept, rules, title: setupOutput.role, lane: targeting.primaryLane };
 			// The ids the fit steps would give anyway, so each bullet the writing pass reads has its own.
-			const passed = withUniqueBulletIds(parsed.draft);
+			let passed = withUniqueBulletIds(parsed.draft);
+			let replaced: HeadlineReplaced | undefined;
 			refusals = claimGate(passed, gate);
+			if (!passed.headline.trim()) refusals.unshift({ rule: "The headline can't be empty.", text: "" });
+			// The last ask, and only the headline is refused: the build goes on with another one.
+			const other =
+				refusals.length && reruns >= DRAFT_GATE_RERUNS && withOtherHeadline(passed, gate, rulesBroken(refusals));
+			if (other) {
+				({ draft: passed, headline: replaced } = other);
+				refusals = [];
+			}
 			if (!refusals.length) {
 				const written = bulletLists(passed).flatMap((list) => list.bullets);
 				const summaryId = freshId("summary", new Set(written.map((bullet) => bullet.id)));
@@ -471,6 +533,7 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 				const supported = await supportedDraft(context, {
 					setup: setupOutput,
 					draft: fixed.result,
+					replaced,
 					facts: facts.kept,
 					gate,
 					writtenBy: reply.writtenBy,
@@ -509,8 +572,8 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 /**
  * The draft step: the writer's targeting note and resume draft from the facts, checked by the claim gate. No writer is
  * asked when there are no facts, or when the base can't reach its length whatever the draft leaves out. A refused or
- * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run. A draft
- * the gate passes goes through the AI-writing pass, then the support check.
+ * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run, unless it is
+ * of the headline alone, which the build then replaces. A draft the gate passes goes through the AI-writing pass, then the support check.
  */
 export const draft = (context: StepContext): Promise<StepResult> =>
 	draftFrom(context, context.inputs.setup as SetupOutput);

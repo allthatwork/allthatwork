@@ -820,6 +820,35 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			expect(note.match(/Left off, its facts/g)).toHaveLength(1);
 		});
 
+		it.each([
+			["rules", 'the build uses the one your resume rules fix, "Engineer".'],
+			["base", 'the build uses the base resume\'s, "Engineer".'],
+			["title", 'the build uses a job title from the base resume, "Engineer".'],
+			["none", "it is empty, because the build can't use a headline or a job title of the base resume."],
+		])("says after the steps that the headline was replaced, by what (%s) and why, checked or not", (from, says) => {
+			const headline = {
+				was: "Studio head",
+				why: "No role has\nthat title.",
+				now: from === "none" ? "" : "Engineer",
+				from,
+			};
+			const line = `- Headline replaced: ${says} The draft's, "Studio head", was refused: No role has that title.`;
+			expect(noteOf({ draft: draftWith({ headline }), editor: { ...editor, support: support() } })).toContain(
+				`0 left off.\n- Editor: 1 sentence checked, 0 dropped.\n${line}\n`,
+			);
+			const error = "the AI provider is at its limit";
+			expect(noteOf({ draft: draftWith({ headline, checked: 0, unchecked: 3, checkedBy: [], error }) })).toContain(
+				`- Draft: the sentences were not checked against their facts (${error}).\n${line}`,
+			);
+			// The gate refuses line breaks, so the refused text can hold some: they start no heading here.
+			expect(noteOf({ draft: draftWith({ headline: { ...headline, was: "Studio\n\n## head " } }) })).toContain(
+				`${says} The draft's, "Studio ## head", was refused`,
+			);
+			expect(noteOf({ draft: draftWith({ headline: { ...headline, was: "" } }) })).toContain(
+				`${says} No role has that title.`,
+			);
+		});
+
 		it("lists the left off bullets under Gaps when the draft named no gap", () => {
 			const targeting = { ...outputs.draft.targeting, gaps: [] };
 			expect(noteOf({ draft: { ...draftWith({ leftOff: [lost] }), targeting } })).toContain(

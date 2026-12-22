@@ -116,6 +116,7 @@ function itemName(data: ResumeData, sectionId: string, itemId: string) {
 
 /** A section's title for a message, else its id. */
 const sectionName = (data: ResumeData, sectionId: string) => findSection(data, sectionId)?.title.trim() || sectionId;
+const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
 type Checked = { measure: ResumeMeasure; missing: TitleLine[]; data: ResumeData };
 
@@ -153,9 +154,13 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
 		failing.push(
 			`links (${[...links.missing.map((link) => `${link.url} not a link`), ...links.unreadPages.map((page) => `page ${page} unread`)].join(", ")})`,
 		);
-	if (!emDash.pass)
+	// The claim gate passes an em dash in a headline only when the user's rules fix it, and no move could take it off.
+	const headline = squash(data.basics.headline);
+	const dashes = emDash.pass ? [] : emDash.lines.filter((line) => !headline.includes(squash(line.text)));
+	const unread = emDash.pass ? [] : emDash.unreadPages;
+	if (dashes.length || unread.length)
 		failing.push(
-			`em dashes (${[...emDash.lines.map((line) => `page ${line.page}: "${line.text}"`), ...emDash.unreadPages.map((page) => `page ${page} unread`)].join(", ")})`,
+			`em dashes (${[...dashes.map((line) => `page ${line.page}: "${line.text}"`), ...unread.map((page) => `page ${page} unread`)].join(", ")})`,
 		);
 	if (missing.length)
 		failing.push(

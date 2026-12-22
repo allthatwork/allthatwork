@@ -23,6 +23,15 @@ export type SupportFact = { id: string; text: string };
 /** A sentence the check called unsupported, and why. */
 type Unsupported = { text: string; why: string };
 
+/** The headline the build put in place of the draft's, which the check or the claim gate refused twice. */
+export type HeadlineReplaced = {
+	was: string;
+	why: string;
+	now: string;
+	/** Where the new one is from: the user's rules, the base resume's headline or one of its job titles. */
+	from: "rules" | "base" | "title" | "none";
+};
+
 /** What a step saves of its checks, for the note. */
 export type Support = {
 	/** Sentences read against their facts. */
@@ -36,6 +45,8 @@ export type Support = {
 	rewritten: (Unsupported & { was: string })[];
 	/** Bullets taken off the draft. */
 	leftOff: Unsupported[];
+	/** Left out when the draft kept its headline, and in runs from before a headline could be replaced. */
+	headline?: HeadlineReplaced;
 	/** Changes to the draft that weren't made: an editor's or triage's rewrite, a swapped-in project or a fit's bullet. */
 	dropped: Unsupported[];
 	/** Why a check couldn't run. */
@@ -63,15 +74,25 @@ export const factsBehind = (sentences: readonly SupportSentence[], facts: readon
 	return facts.filter((fact) => all || cited.has(fact.id)).map(({ id, text }) => ({ id, text }));
 };
 
-/** The jobs on the base resume and the day setup ran, so that "ten years in the field" can be judged. */
-export const careerDates = ({ base, posting }: SetupOutput) => ({
+/**
+ * What a claim is judged by besides the facts: the jobs on the base resume and the day setup ran, so that "ten years in
+ * the field" can be, and the posting's title, for a job title in a headline.
+ */
+export const careerContext = ({ base, posting, role: postingTitle }: SetupOutput) => ({
 	roles: base.sections.experience.items.map((item) => ({
+		id: item.id,
 		company: item.company,
 		title: item.position,
 		period: item.period,
 		dates: item.dates ?? null,
-		roles: item.roles.map((role) => ({ title: role.position, period: role.period, dates: role.dates ?? null })),
+		roles: item.roles.map((role) => ({
+			id: role.id,
+			title: role.position,
+			period: role.period,
+			dates: role.dates ?? null,
+		})),
 	})),
+	postingTitle,
 	today: posting.readAt.split("T")[0],
 });
 
@@ -89,9 +110,15 @@ function checkers(
 	];
 }
 
-/** The reply's reading of every sentence, or null when it can't be read or leaves one out. */
-function readReply(text: string, sentences: readonly SupportSentence[]) {
-	let rows: ReturnType<typeof buildSupportReplySchema.parse>["sentences"];
+type Row = ReturnType<typeof buildSupportReplySchema.parse>["sentences"][number];
+
+/**
+ * The reply's reading of every sentence, or null when it can't be read, leaves one out, or gives no claims for a headline
+ * or a summary. One of those is unsupported when any claim of it names nothing that was sent (`sentIds`), whatever the
+ * reply says of the whole.
+ */
+function readReply(text: string, sentences: readonly SupportSentence[], sentIds: ReadonlySet<string>) {
+	let rows: Row[];
 	try {
 		rows = callJson(buildSupportReplySchema, text).sentences;
 	} catch {
@@ -99,8 +126,26 @@ function readReply(text: string, sentences: readonly SupportSentence[]) {
 	}
 	const read = new Set(rows.map((row) => row.id));
 	if (!sentences.every((sentence) => read.has(sentence.id))) return null;
+	const byClaim = new Set(sentences.filter((sentence) => sentence.kind !== "bullet").map((sentence) => sentence.id));
+	if (rows.some((row) => byClaim.has(row.id) && !row.claims?.length)) return null;
 	const oneLine = (why: string) => why.replace(/\s+/gu, " ").replace(/[.\s]+$/u, "");
-	return new Map(rows.filter((row) => !row.supported).map((row) => [row.id, oneLine(row.why ?? "") || NO_REASON]));
+	const whyNot = (row: Row) => {
+		const why = oneLine(row.why ?? "");
+		const claim =
+			byClaim.has(row.id) &&
+			row.claims?.find(({ factIds, role }) => {
+				const named = [...(factIds ?? []), ...(role ? [role] : [])];
+				return !named.length || !named.every((id) => sentIds.has(id));
+			});
+		if (claim) return `no fact or role supports "${oneLine(claim.text)}"${why && `: ${why}`}`;
+		return row.supported ? null : why || NO_REASON;
+	};
+	const unsupported = new Map<string, string>();
+	for (const row of rows) {
+		const why = whyNot(row);
+		if (why !== null) unsupported.set(row.id, why);
+	}
+	return unsupported;
 }
 
 /** Reads the sentences against the facts, given every fact they may cite. Only an aborted signal is thrown on. */
@@ -128,8 +173,12 @@ export async function supportCheck({
 		const message = {
 			sentences: sentences.map(({ id, kind, text, factIds }) => ({ id, kind, text, factIds })),
 			facts: factsBehind(sentences, facts),
-			...careerDates(setup),
+			...careerContext(setup),
 		};
+		const sentIds = new Set([
+			...message.facts.map((fact) => fact.id),
+			...message.roles.flatMap((job) => [job.id, ...job.roles.map((role) => role.id)]),
+		]);
 		for (let retries = 0; retries <= SUPPORT_FORMAT_RETRIES; retries++) {
 			const reply = await callWriter({
 				userId: run.userId,
@@ -141,7 +190,7 @@ export async function supportCheck({
 			signal.throwIfAborted();
 			if ("pause" in reply) return { ...check, error: WRITING_LIMITED };
 			check.usage = addUsage(check.usage, reply.usage);
-			const unsupported = readReply(reply.text, sentences);
+			const unsupported = readReply(reply.text, sentences, sentIds);
 			if (!unsupported) continue;
 			const { connection, answeredModel } = reply;
 			const models = reviewModels(
