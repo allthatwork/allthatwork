@@ -188,7 +188,7 @@ export const aiLimitsSchema = z.object({
 	actionFactChars: z.number().int().min(2000).max(1_000_000).default(10_000),
 	/** Fit, Apply, Prepare and the other application actions: stories in one request. */
 	actionStoryChars: z.number().int().min(2000).max(1_000_000).default(10_000),
-	/** Application actions: the posting's text in one request. */
+	/** Application actions: the posting's text in one request. Coach: one saved posting `read_posting` returns. */
 	actionPostingChars: z.number().int().min(500).max(1_000_000).default(12_000),
 	/** Application actions: the requirements read from the posting, in one request. */
 	actionRequirementChars: z.number().int().min(500).max(1_000_000).default(6000),
