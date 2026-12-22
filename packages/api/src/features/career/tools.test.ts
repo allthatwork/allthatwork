@@ -116,7 +116,13 @@ it("updates a saved story only when it hasn't changed since the proposal read it
 it("shares the user's preferences with the coach without the models that build resumes", () => {
 	const context = {
 		application: null,
-		profile: { memoryMode: "off", priorities: "Calm teams", buildModels: { mode: "one", one: "connection-1" } },
+		profile: {
+			memoryMode: "off",
+			priorities: "Calm teams",
+			buildModels: { mode: "one", one: "connection-1" },
+			dealbreakers: { skipHiringSystems: ["iCIMS"] },
+			minRoleScore: 70,
+		},
 		facts: [],
 		stories: [],
 		limits: { coachFacts: 5, coachStories: 5 },
@@ -125,7 +131,7 @@ it("shares the user's preferences with the coach without the models that build r
 	expect(instructions).toContain("Calm teams");
 	expect(instructions).toContain("read_runs");
 	expect(instructions).not.toContain("resume_run");
-	expect(instructions).not.toMatch(/buildModels|connection-1/);
+	expect(instructions).not.toMatch(/buildModels|connection-1|dealbreakers|iCIMS|minRoleScore/);
 });
 
 it("requires Knowledge for run tools and only offers resume for the current application's posting pause", () => {

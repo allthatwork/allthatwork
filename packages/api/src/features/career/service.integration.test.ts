@@ -21,6 +21,7 @@ import {
 } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { dealbreakersSchema } from "@reactive-resume/schema/role-search";
 import { truncateCascade } from "../../test-database";
 import { reviewedAnswers } from "./answers";
 
@@ -120,6 +121,23 @@ describe("mergeCareerProfile", () => {
 		expect(mergeCareerProfile(stored, careerProfileUpdateSchema.parse({ priorities: "x" }))).toMatchObject({
 			lanes: ["Platform"],
 			excludeTitles: ["Intern"],
+			priorities: "x",
+		});
+	}, 30_000);
+
+	it("replaces dealbreakers as a whole when they are sent, and keeps them when they aren't", async () => {
+		const { mergeCareerProfile } = await import("./service");
+		const stored = careerProfileDataSchema.parse({
+			dealbreakers: { employment: ["full-time"], maxTravelPercent: 10 },
+			minRoleScore: 70,
+		});
+		const sent = careerProfileUpdateSchema.parse({ dealbreakers: { skipClearanceRequired: true } });
+		expect(mergeCareerProfile(stored, sent)).toEqual({
+			...stored,
+			dealbreakers: dealbreakersSchema.parse({ skipClearanceRequired: true }),
+		});
+		expect(mergeCareerProfile(stored, careerProfileUpdateSchema.parse({ priorities: "x" }))).toEqual({
+			...stored,
 			priorities: "x",
 		});
 	}, 30_000);
@@ -2305,6 +2323,42 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			service.saveProfile("alice", careerProfileDataSchema.parse({ priorities: "Autonomy", searchRegions: ["DE"] })),
 		]);
 		expect(await service.profile("alice")).toMatchObject({ priorities: "Autonomy", searchRegions: ["DE"] });
+	});
+
+	it("saves dealbreakers through the API, and keeps them when a partial save or an older client leaves them out", async () => {
+		const { createRouterClient } = await import("@orpc/server");
+		const { careerRouter } = await import("./router");
+		const [alice] = await getDb().select().from(tables.user).where(eq(tables.user.id, "alice"));
+		if (!alice) throw new Error("No test user");
+		const client = createRouterClient(careerRouter, {
+			context: {
+				locale: "en-US",
+				reqHeaders: new Headers(),
+				authentication: { user: alice, method: "apiKey", permissions: ["read", "write", "delete"] },
+			},
+		});
+		expect(await client.profile()).toMatchObject({ dealbreakers: dealbreakersSchema.parse({}), minRoleScore: 80 });
+
+		const saved = {
+			dealbreakers: dealbreakersSchema.parse({
+				employment: ["full-time"],
+				maxTravelPercent: 10,
+				skipHiringSystems: ["iCIMS"],
+			}),
+			minRoleScore: 70,
+		};
+		expect(await client.updateProfile(saved)).toMatchObject(saved);
+		expect(await client.profile()).toMatchObject(saved);
+		// What a Preferences edit sends.
+		await client.updateProfile({ priorities: "Calm teams" });
+		expect(await client.profile()).toMatchObject({ ...saved, priorities: "Calm teams" });
+		// A full save by a client that doesn't know them: other left-out fields go back to their defaults.
+		await client.saveProfile({ targetRoles: ["Platform engineer"] });
+		expect(await client.profile()).toMatchObject({ ...saved, targetRoles: ["Platform engineer"], priorities: "" });
+		// Sent again, dealbreakers are replaced as a whole.
+		const dealbreakers = dealbreakersSchema.parse({ skipClearanceRequired: true });
+		await client.saveProfile({ dealbreakers });
+		expect(await client.profile()).toMatchObject({ dealbreakers, minRoleScore: 70 });
 	});
 
 	it("keeps stored search regions when a save from an older client leaves the key out", async () => {

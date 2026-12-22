@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
-import { hasExcludedWord, officeDaysStated, passesScreen, passesTitleAndPlace, payReaches } from "./screen";
+import { hasExcludedWord, officeDaysStated, passesScreen, passesTitleAndPlace, payAgainst, payReaches } from "./screen";
 
 const preferences = careerProfileDataSchema.parse({
 	targetRoles: ["Site Reliability Engineer", "Platform engineer"],
@@ -53,6 +53,34 @@ describe("payReaches", () => {
 		expect(payReaches([], min)).toBe(true);
 		expect(payReaches([{ min: 10, max: 20, currency: "USD", period: "year" }], min)).toBe(true);
 		expect(payReaches([{ min: 10, max: 20, currency: "EUR", period: "year" }], { ...min, amount: null })).toBe(true);
+	});
+});
+
+describe("payAgainst", () => {
+	const min = preferences.minBase;
+	const yearly = (low: number | null, high: number | null, currency = "EUR") =>
+		({ min: low, max: high, currency, period: "year" }) as const;
+
+	it("passes or fails on the top of the range, made yearly", () => {
+		expect(payAgainst([yearly(70_000, 90_000)], min)).toBe("pass");
+		expect(payAgainst([yearly(70_000, 89_999)], min)).toBe("fail");
+		expect(payAgainst([yearly(90_000, null)], min)).toBe("pass");
+		expect(payAgainst([{ min: 30, max: 40, currency: "EUR", period: "hour" }], min)).toBe("fail");
+		expect(payAgainst([yearly(1, 2), yearly(80_000, 95_000)], min)).toBe("pass");
+	});
+
+	it("is unknown with no pay, no amount, or only pay in another currency", () => {
+		expect(payAgainst([], min)).toBe("unknown");
+		expect(payAgainst([yearly(null, null)], min)).toBe("unknown");
+		expect(payAgainst([yearly(100_000, 120_000, "USD")], min)).toBe("unknown");
+		expect(payAgainst([yearly(100_000, 120_000, "USD"), yearly(1, 2)], min)).toBe("fail");
+	});
+
+	it("passes any stated pay without a minimum, and still says when none is stated", () => {
+		for (const amount of [null, 0]) {
+			expect(payAgainst([yearly(1, 2, "USD")], { ...min, amount })).toBe("pass");
+			expect(payAgainst([], { ...min, amount })).toBe("unknown");
+		}
 	});
 });
 
