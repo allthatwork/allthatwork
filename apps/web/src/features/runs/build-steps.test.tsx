@@ -1,16 +1,19 @@
 // @vitest-environment happy-dom
 import type { Build } from "./queries";
+import type { RunSummary } from "@reactive-resume/schema/runs";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, afterEach, describe, it, expect, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
+import { failure, NOTES, STEP_LABELS, summaryText } from "@reactive-resume/api/features/runs/words";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { ApplicationConversation } from "@/features/dorel/application-conversation";
 import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
+import { getLocaleMessages } from "@/libs/locale";
 import { getQueryClient } from "@/libs/query/client";
 
 const api = vi.hoisted(() => ({
@@ -106,19 +109,29 @@ function build(status: Build["status"]): Build {
 			display: {
 				label,
 				summary: position === 1 ? "Saved draft" : null,
+				summaryCode: null,
 				model: position === 1 ? "Local writer" : null,
 				durationMs: 3000,
 				members:
 					position !== 5
 						? []
 						: [
-								{ letter: "A", model: "First model", score: 88, verdict: "yes", note: "Independent", status: "ran" },
+								{
+									letter: "A",
+									model: "First model",
+									score: 88,
+									verdict: "yes",
+									note: "Independent",
+									noteCode: null,
+									status: "ran",
+								},
 								{
 									letter: "B",
 									model: null,
 									score: null,
 									verdict: null,
 									note: "Waiting for the provider limit to reset.",
+									noteCode: "waiting",
 									status: "limited",
 								},
 							],
@@ -144,6 +157,8 @@ function build(status: Build["status"]): Build {
 			finishedAt: status === "completed" ? date : null,
 			durationMs: 660000,
 			failure: status === "failed" ? "No reply." : null,
+			failureCode: null,
+			failureValues: null,
 			pause: status === "paused" ? { kind: "needs-input", posting: true, explanation: "Paste the posting." } : null,
 			switch: null,
 			delivered: { resumeId: null, targetingNote: false },
@@ -1379,5 +1394,135 @@ describe("Switch model", () => {
 		expect(api.toast).toHaveBeenCalledTimes(1);
 		expect(api.retry).not.toHaveBeenCalled();
 		expect(api.resume).not.toHaveBeenCalled();
+	});
+});
+
+describe("with German active", () => {
+	/** A run as the server sends it, with a summary on each finished step, and every English sentence in it. */
+	function sent(status: Build["status"], procedure: "resume-package" | "role-search", failedAt = 4) {
+		const run = build(status);
+		const names = Object.entries(STEP_LABELS[procedure] ?? {});
+		const did: Record<string, RunSummary> = {
+			setup: procedure === "role-search" ? { code: "targets", roles: 2 } : { code: "posting-saved" },
+			draft: { code: "draft", classification: "stretch" },
+			fit_draft: { code: "pages", pages: 3, target: 2 },
+			mechanical_draft: { code: "terms", matched: 7, total: 9 },
+			editor: { code: "edited", changed: true },
+			review_1: { code: "reviewers", answered: 1, total: 3 },
+			finish: { code: "note-prepared" },
+			find: { code: "titles", titles: 3, over: 1, dropped: 2, companies: 1, web: null },
+			shortlist: { code: "shortlist", picked: 5, now: 2, waiting: 3, missed: 1 },
+			read: { code: "opened", open: 1, closed: 1, unchecked: 1, notOne: 1, known: 1 },
+			terms: { code: "terms-read", read: 1, kept: 1, failed: 1, left: 1 },
+			score: { code: "scored", scored: 1, leftOut: 1, failed: 1, left: 1 },
+		};
+		const stoppedAt = status === "paused" ? 0 : status === "failed" ? failedAt : null;
+		const done = status === "completed" ? names.length : (stoppedAt ?? 0);
+		const base = run.steps[0];
+		if (!base) throw new Error("No step");
+		run.procedure = procedure;
+		run.steps = names.map(([key, label], position) => {
+			const summaryCode = (position < done && did[key]) || null;
+			return {
+				...base,
+				key,
+				position,
+				status: position < done ? "done" : status === "failed" && position === stoppedAt ? "failed" : "pending",
+				display: {
+					label,
+					summaryCode,
+					summary: summaryCode && summaryText(summaryCode),
+					model: null,
+					durationMs: 3000,
+					members:
+						key !== "review_1" || position >= done
+							? []
+							: (["shared-model", "no-review", "provider-limit"] as const).map((noteCode, index) => ({
+									letter: "ABC"[index] ?? "",
+									model: "qwen",
+									score: index ? null : 88,
+									verdict: index ? null : "yes",
+									note: NOTES[noteCode],
+									noteCode,
+									status: (["ran", "failed", "limited"] as const)[index] ?? "ran",
+								})),
+				},
+			};
+		});
+		const why =
+			status === "failed"
+				? failure(procedure === "role-search" ? "The AI search couldn't finish. Try again." : "Status 503")
+				: null;
+		Object.assign(run.display, {
+			stoppedAt,
+			kept: run.steps.slice(0, done).map((step) => step.position),
+			failure: why?.text ?? null,
+			failureCode: why?.code ?? null,
+			failureValues: why?.values ?? null,
+			pause:
+				status === "paused"
+					? {
+							kind: "needs-input",
+							posting: true,
+							explanation: "Paste the posting text or a public HTTPS link that opens without signing in.",
+						}
+					: null,
+		} satisfies Partial<Build["display"]>);
+		if (procedure === "role-search")
+			Object.assign(run, { applicationId: null, display: { ...run.display, subject: null } });
+		const { pause } = run.display;
+		const english = [
+			...run.steps.flatMap(({ display }) => [
+				display.label,
+				display.summary,
+				...display.members.map((member) => member.note),
+			]),
+			// "Status 503." is the same in German.
+			why?.code === "status" ? null : why?.text,
+			pause?.kind === "needs-input" ? pause.explanation : null,
+		].filter((text) => text != null);
+		return { run, english };
+	}
+	/** The page's text with its labels for screen readers and titles, without the class names. */
+	const everything = () => document.body.innerHTML.replaceAll(/ class="[^"]*"/g, "");
+
+	beforeEach(async () => i18n.loadAndActivate(await getLocaleMessages("de-DE")));
+
+	it.each([
+		["paused", "Fügen Sie den Text der Stellenanzeige ein"],
+		["failed", "„Lektorat“ fehlgeschlagen"],
+		["completed", "Prüfrunde 1"],
+	] as const)("shows a %s build without a sentence of the server's", async (status, expected) => {
+		const { run, english } = sent(status, "resume-package");
+		mount(run);
+		expect(await screen.findByText(expected, { exact: false })).toBeVisible();
+		for (const toggle of screen.queryAllByRole("button", { expanded: false })) fireEvent.click(toggle);
+		if (status === "completed") expect(document.body).toHaveTextContent("Nutzt dasselbe Modell wie ein anderer");
+		for (const text of english) expect(everything()).not.toContain(text);
+	});
+	it("names the only step kept and the only one not started", async () => {
+		const { run } = sent("failed", "resume-package", 1);
+		mount(run);
+		expect(await screen.findByText("Behalten: Stellenanzeige speichern.", { exact: false })).toBeVisible();
+		cleanup();
+		mount(sent("failed", "resume-package", run.steps.length - 2).run);
+		expect(await screen.findByText("Nicht begonnen: Abschluss")).toBeVisible();
+	});
+	it.each([
+		["paused", "resume-package", "Stellenanzeige speichern"],
+		["failed", "resume-package", "Lektorat"],
+		["completed", "resume-package", "88 %"],
+		["failed", "role-search", "Konditionen lesen"],
+		["completed", "role-search", "KI-Suche"],
+	] as const)("shows the card of a %s %s run without one, open or closed", async (status, procedure, expected) => {
+		const { run, english } = sent(status, procedure);
+		mount(run, card);
+		const steps = await button("Schritte");
+		expect(document.body).toHaveTextContent(expected.replace(/\s/g, " "));
+		for (const text of english) expect(everything()).not.toContain(text);
+		fireEvent.click(steps);
+		for (const toggle of screen.queryAllByRole("button", { expanded: false })) fireEvent.click(toggle);
+		expect(screen.getAllByRole("listitem").length).toBeGreaterThan(1);
+		for (const text of english) expect(everything()).not.toContain(text);
 	});
 });

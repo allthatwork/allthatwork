@@ -1,0 +1,298 @@
+import type { RunFailureCode, RunFailureValues, RunNoteCode, RunSummary } from "@reactive-resume/schema/runs";
+import {
+	baseTooLong,
+	CALL_TIMEOUT_PREFIX,
+	CONNECTION_UNAVAILABLE,
+	DRAFT_UNREADABLE,
+	EDITOR_BROKE_RULE,
+	EDITOR_UNREADABLE,
+	LANES_CHANGED,
+	LAYOUT_FAILS,
+	lengthMessage,
+	NO_FACTS,
+	nothingToRemove,
+	REVIEW_TIMEOUT,
+	SHARED_ID,
+	stillTooLong,
+	SUPPORT_REFUSED,
+	tooShortText,
+	TRIAGE_BROKE_RULE,
+	TRIAGE_UNREADABLE,
+} from "../build/errors";
+import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
+import {
+	CONNECTION_CHANGED,
+	NO_KNOWLEDGE,
+	NO_TARGET_ROLES,
+	REPLIES_UNREADABLE,
+	SEARCH_CHANGED,
+	SEARCH_FAILED,
+	SEARCH_TIMED_OUT,
+} from "../search/errors";
+import { ROLE_SEARCH } from "../search/procedure";
+import { OVERRIDES_UNREADABLE } from "./procedure";
+
+// What a run says in English, for the API, MCP and the chat. The web says the same from the codes in the user's language
+// (`apps/web/src/features/runs/words.ts`), and its test compares every sentence here with its own.
+
+/** Each procedure's step names, by step key. */
+export const STEP_LABELS: Record<string, Record<string, string>> = {
+	[RESUME_PACKAGE]: {
+		setup: "Save the posting",
+		draft: "Draft",
+		fit_draft: "Fit the draft",
+		mechanical_draft: "Check the draft",
+		editor: "Editor",
+		fit_editor: "Fit the edited resume",
+		mechanical_editor: "Check the edited resume",
+		review_1: "Review round 1",
+		triage_1: "Triage",
+		fit_triage: "Fit the revised resume",
+		mechanical_triage: "Check the revised resume",
+		review_2: "Review round 2",
+		answers: "Application answers",
+		finish: "Finish",
+	},
+	[ROLE_SEARCH]: {
+		setup: "Check your preferences",
+		find: "Look for new roles",
+		shortlist: "Pick which to read",
+		read: "Check they're open",
+		terms: "Read the terms",
+		score: "Score against Knowledge",
+		finish: "Finish",
+	},
+};
+const labels = new Map(
+	Object.entries(STEP_LABELS).map(([procedure, names]) => [procedure, new Map(Object.entries(names))]),
+);
+export const stepLabel = (key: string, position: number, procedure: string = RESUME_PACKAGE) =>
+	labels.get(procedure)?.get(key) ?? `Step ${position + 1}`;
+
+export const NOTES: Record<RunNoteCode, string> = {
+	waiting: "Waiting for the provider limit to reset.",
+	"provider-limit": "The provider limit prevented a review.",
+	"no-review": "No review was recorded.",
+	"shared-model": "Shares a model with another contributor.",
+};
+
+const lengthFacts = ({ pages = 0, target = 0, lengthFrom }: RunFailureValues) => ({ pages, target, from: lengthFrom });
+
+/** Every failure's sentence. Every one ends with a full stop: more text follows it on the job and in the report. */
+const FAILURES: Record<RunFailureCode, string | ((values: RunFailureValues) => string)> = {
+	unknown: "The run could not finish.",
+	status: ({ status }) => `Status ${status}.`,
+	"request-failed": "The AI request failed. Check your connection and retry the build.",
+	"timed-out":
+		"The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step.",
+	"connection-unavailable": CONNECTION_UNAVAILABLE,
+	"no-connection": "Add an AI connection and test it, then retry the build.",
+	"models-unreadable": OVERRIDES_UNREADABLE,
+	"lanes-changed": LANES_CHANGED,
+	"copy-unavailable": COPY_GONE,
+	"copy-public": COPY_PUBLIC,
+	"copy-locked": "This build's resume copy is locked. Unlock it, then retry the build.",
+	"copy-changed": "The reviewed resume changed. Start a new build.",
+	"posting-closed": "The posting is closed.",
+	"application-gone": "The application is gone.",
+	"no-resume": "Create a resume for the build to start from.",
+	"worker-stopped": "The worker stopped while running this step.",
+	"procedure-changed": "The procedure changed since this run started.",
+	"procedure-gone": "This run's procedure no longer exists.",
+	"package-too-large":
+		"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
+	"shared-id": `${SHARED_ID} an id, so the build can't tell them apart. Re-create one of them in the resume, then choose Start over.`,
+	"draft-unreadable":
+		"The model's answer couldn't be read. Retry to ask again. If it keeps failing, choose another model for the writer in Settings and start over.",
+	"draft-refused": "The draft failed the claim check.",
+	"draft-unsupported":
+		"The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over.",
+	"editor-unreadable": `${EDITOR_UNREADABLE} Retry to ask the editor for a new reply.`,
+	"editor-refused": "The editor made a change that failed the claim check.",
+	"triage-unreadable": `${TRIAGE_UNREADABLE} Retry to ask for a new triage reply.`,
+	"triage-refused":
+		"A triage edit failed the claim check. Retry asks triage again. After changing facts or rules, choose Start over.",
+	"review-timeout": "Too few reviews came in after 24 hours. Check your provider limits before retrying.",
+	"few-reviewers": "Too few reviewers answered.",
+	"no-facts": NO_FACTS,
+	"layout-fails": LAYOUT_FAILS,
+	"layout-failed": "The resume did not fit after layout adjustments.",
+	"base-too-long": (values) => baseTooLong({ ...lengthFacts(values), layoutPages: values.layoutPages ?? 0 }),
+	"nothing-to-remove": (values) => nothingToRemove(lengthFacts(values)),
+	"still-too-long": (values) => stillTooLong(lengthFacts(values)),
+	"still-too-short": (values) => tooShortText({ ...lengthFacts(values), lastPage: `${values.lastPage}%` }),
+	"search-connection-changed": CONNECTION_CHANGED,
+	"search-no-knowledge": NO_KNOWLEDGE,
+	"search-no-target-roles": NO_TARGET_ROLES,
+	"search-replies-unreadable": REPLIES_UNREADABLE,
+	"search-timed-out": SEARCH_TIMED_OUT,
+	"search-changed": SEARCH_CHANGED,
+	"search-failed": SEARCH_FAILED,
+};
+
+export function failureText(code: RunFailureCode, values: RunFailureValues = {}) {
+	const text = FAILURES[code];
+	return typeof text === "string" ? text : text(values);
+}
+
+/** The errors saved as the sentence they show. */
+const savedAsShown = new Map(
+	(
+		[
+			"request-failed",
+			"connection-unavailable",
+			"no-connection",
+			"models-unreadable",
+			"lanes-changed",
+			"copy-unavailable",
+			"copy-public",
+			"copy-locked",
+			"posting-closed",
+			"application-gone",
+			"no-resume",
+			"worker-stopped",
+			"procedure-changed",
+			"procedure-gone",
+			"package-too-large",
+			"search-connection-changed",
+			"search-no-knowledge",
+			"search-no-target-roles",
+			"search-replies-unreadable",
+			"search-timed-out",
+			"search-changed",
+			"search-failed",
+		] as const
+	).map((code) => [failureText(code), code]),
+);
+
+function classify(error: string | null): { code: RunFailureCode; values?: RunFailureValues } {
+	if (!error) return { code: "unknown" };
+	const shown = savedAsShown.get(error);
+	if (shown) return { code: shown };
+	const status = /^Status ([45]\d\d)$/.exec(error)?.[1];
+	if (status) return { code: "status", values: { status: Number(status) } };
+	const length = lengthMessage(error);
+	if (length) return length;
+	const few = error.startsWith("Fewer reviewers answered");
+	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
+	if (error.startsWith(CALL_TIMEOUT_PREFIX) || (few && error.includes(CALL_TIMEOUT_PREFIX)))
+		return { code: "timed-out" };
+	if (error.startsWith(EDITOR_UNREADABLE)) return { code: "editor-unreadable" };
+	if (error.startsWith(TRIAGE_UNREADABLE)) return { code: "triage-unreadable" };
+	if (error.startsWith(TRIAGE_BROKE_RULE)) return { code: "triage-refused" };
+	if (error.startsWith("reviewer ") && error.includes(REVIEW_TIMEOUT)) return { code: "review-timeout" };
+	if (error.startsWith(EDITOR_BROKE_RULE)) return { code: "editor-refused" };
+	if (error.startsWith(SHARED_ID)) return { code: "shared-id" };
+	if (
+		error.startsWith(DRAFT_UNREADABLE) ||
+		// How runs that failed before said it.
+		error.startsWith("The claim gate refused the draft twice: The reply must be one JSON object")
+	)
+		return { code: "draft-unreadable" };
+	if (error.startsWith("The claim gate refused")) return { code: "draft-refused" };
+	if (error.startsWith(SUPPORT_REFUSED)) return { code: "draft-unsupported" };
+	// Runs that failed before the messages above.
+	if (error.startsWith("The layout still fails after three fixes:")) return { code: "layout-failed" };
+	if (few) return { code: "few-reviewers" };
+	if (error.startsWith("The resume copy is no longer")) return { code: "copy-changed" };
+	return { code: "unknown" };
+}
+
+/** What a failed run says about its error: the code and values the web translates, and the same in English. */
+export function failure(error: string | null) {
+	const { code, values = null } = classify(error);
+	return { code, values, text: failureText(code, values ?? undefined) };
+}
+
+const roles = (count: number) => `${count} ${count === 1 ? "role" : "roles"}`;
+/** A count of zero is left out, except the first. */
+const counted = (counts: [number, string][]) =>
+	`${counts
+		.filter(([count], index) => index === 0 || count > 0)
+		.map(([count, what]) => `${count} ${what}`)
+		.join(", ")}.`;
+
+/** One line for a finished step. */
+export function summaryText(summary: RunSummary): string {
+	switch (summary.code) {
+		case "skipped":
+			return "Skipped.";
+		case "posting-saved":
+			return "Posting saved.";
+		case "draft":
+			return { "core-fit": "Core fit.", intersection: "Intersection.", stretch: "Stretch." }[summary.classification];
+		case "pages":
+			return `Pages: ${summary.pages} of ${summary.target} targeted.`;
+		case "terms":
+			return `${summary.matched} of ${summary.total} terms matched.`;
+		case "edited":
+			return summary.changed ? "Revised the draft." : "No changes to the draft.";
+		case "reviewers":
+			return `${summary.answered} of ${summary.total} recorded reviewers answered.`;
+		case "answers":
+			return summary.drafted
+				? `${summary.drafted} ${summary.drafted === 1 ? "answer" : "answers"} drafted.`
+				: "No answers drafted.";
+		case "note-prepared":
+			return "Prepared the targeting note.";
+		case "targets":
+			return `Looking for ${summary.roles} target ${summary.roles === 1 ? "role" : "roles"}.`;
+		case "chosen":
+			return summary.roles ? `Chose ${roles(summary.roles)}.` : "No roles to read.";
+		case "titles": {
+			const { titles, companies, web } = summary;
+			return [
+				counted([
+					[titles, titles === 1 ? "new title" : "new titles"],
+					[summary.over, "past the limit"],
+					[summary.dropped, "dropped on pay or office days"],
+					[companies, companies === 1 ? "company couldn't be read" : "companies couldn't be read"],
+				]),
+				web ? "" : "Web search was skipped.",
+				web?.failed ? `${web.failed} web ${web.failed === 1 ? "search" : "searches"} failed.` : "",
+				web?.cutShort ? "Web search was cut short." : "",
+			]
+				.filter(Boolean)
+				.join(" ");
+		}
+		case "shortlist":
+			return counted([
+				[summary.picked, "picked"],
+				[summary.now, "to read now"],
+				[summary.waiting, "waiting for the next search"],
+				[summary.missed, "not looked at"],
+			]);
+		case "opened":
+			return counted([
+				[summary.open, "open"],
+				[summary.closed, "closed"],
+				[summary.unchecked, "couldn't be checked"],
+				[summary.notOne, "not a posting"],
+				[summary.known, "already known"],
+			]);
+		case "terms-read":
+			return counted([
+				[summary.read, "read"],
+				[summary.kept, "read before"],
+				[summary.failed, "failed"],
+				[summary.left, "left for the next search"],
+			]);
+		case "scored":
+			return counted([
+				[summary.scored, "scored"],
+				[summary.leftOut, "left out by a dealbreaker"],
+				[summary.failed, "failed"],
+				[summary.left, "left for the next search"],
+			]);
+		case "found":
+			return counted([
+				[summary.terms, "with terms"],
+				[summary.scored, "scored"],
+				[summary.good, "at or above your lowest score"],
+				[summary.leftOut, "left out by a dealbreaker"],
+				[summary.closed, "closed"],
+				[summary.failed, "failed"],
+				[summary.left, "left for the next search"],
+			]);
+	}
+}

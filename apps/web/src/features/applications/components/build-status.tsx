@@ -95,7 +95,7 @@ export function BuildStatusControl({ application, size = "compact", className }:
 			>
 				{queued && <Icon name="check" size={compact ? 10 : 13} />}
 			</span>
-			<Trans>Build</Trans>
+			<Trans context="Checkbox that queues a job for a resume build">Build</Trans>
 		</button>
 	);
 }

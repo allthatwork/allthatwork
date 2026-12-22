@@ -1,0 +1,177 @@
+import type { RunFailureValues, RunSummary } from "@reactive-resume/schema/runs";
+import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { i18n } from "@lingui/core";
+import fc from "fast-check";
+import {
+	failureText as serverFailure,
+	NOTES,
+	STEP_LABELS,
+	summaryText,
+} from "@reactive-resume/api/features/runs/words";
+import { RUN_FAILURE_CODES, RUN_NOTE_CODES, runSummarySchema } from "@reactive-resume/schema/runs";
+import { failureText, pauseText, reviewerNote, stepName, stepSummary } from "./words";
+import { getLocaleMessages } from "@/libs/locale";
+
+/** Stands in for the server's English, so a sentence can't pass by falling back to it. */
+const FALLBACK = "The server's own sentence";
+const count = fc.nat({ max: 5000 });
+
+const failureValues: fc.Arbitrary<Required<RunFailureValues>> = fc.record({
+	status: fc.integer({ min: 400, max: 599 }),
+	pages: count,
+	target: count,
+	layoutPages: count,
+	lastPage: fc.nat({ max: 100 }),
+	lengthFrom: fc.constantFrom("resume" as const, "account" as const),
+});
+
+type Code = RunSummary["code"];
+/** Every summary the server can send, with any values. A new code without one here doesn't compile. */
+const summaries: { [C in Code]: fc.Arbitrary<Omit<Extract<RunSummary, { code: C }>, "code">> } = {
+	skipped: fc.constant({}),
+	"posting-saved": fc.constant({}),
+	draft: fc.record({ classification: fc.constantFrom("core-fit", "intersection", "stretch") }),
+	pages: fc.record({ pages: count, target: count }),
+	terms: fc.record({ matched: count, total: count }),
+	edited: fc.record({ changed: fc.boolean() }),
+	reviewers: fc.record({ answered: count, total: count }),
+	answers: fc.record({ drafted: count }),
+	"note-prepared": fc.constant({}),
+	targets: fc.record({ roles: count }),
+	chosen: fc.record({ roles: count }),
+	titles: fc.record({
+		titles: count,
+		over: count,
+		dropped: count,
+		companies: count,
+		web: fc.option(fc.record({ failed: count, cutShort: fc.boolean() })),
+	}),
+	shortlist: fc.record({ picked: count, now: count, waiting: count, missed: count }),
+	opened: fc.record({ open: count, closed: count, unchecked: count, notOne: count, known: count }),
+	"terms-read": fc.record({ read: count, kept: count, failed: count, left: count }),
+	scored: fc.record({ scored: count, leftOut: count, failed: count, left: count }),
+	found: fc.record({
+		terms: count,
+		scored: count,
+		good: count,
+		leftOut: count,
+		closed: count,
+		failed: count,
+		left: count,
+	}),
+};
+const summaryOf = (code: Code) => summaries[code].map((values) => ({ code, ...values }) as RunSummary);
+const summaryCodes = runSummarySchema.options.map((option) => option.shape.code.value);
+const steps = Object.entries(STEP_LABELS).flatMap(([procedure, labels]) =>
+	Object.entries(labels).map(([key, label]) => [procedure, key, label] as const),
+);
+
+const showFailure = (failureCode: (typeof RUN_FAILURE_CODES)[number], values: RunFailureValues | null) =>
+	failureText({ failure: FALLBACK, failureCode, failureValues: values });
+const showSummary = (summaryCode: RunSummary) => stepSummary({ summary: FALLBACK, summaryCode });
+const showNote = (noteCode: (typeof RUN_NOTE_CODES)[number]) => reviewerNote({ note: FALLBACK, noteCode });
+const showStep = (procedure: string, key: string) => stepName(procedure, { key, position: 0, label: FALLBACK });
+const postingPause = { kind: "needs-input", posting: true, explanation: FALLBACK } as const;
+
+beforeEach(() => i18n.loadAndActivate({ locale: "en-US", messages: {} }));
+afterEach(() => i18n.activate("en-US"));
+
+describe("in English, every text the server can send reads as the server's own", () => {
+	it.each(steps)("%s step %s", (procedure, key, label) => {
+		expect(showStep(procedure, key)).toBe(label);
+	});
+	it.each(RUN_FAILURE_CODES)("failure %s", (code) => {
+		fc.assert(
+			fc.property(failureValues, (values) => {
+				expect(showFailure(code, values)).toBe(serverFailure(code, values));
+			}),
+		);
+	});
+	it.each(RUN_NOTE_CODES)("reviewer's note %s", (code) => {
+		expect(showNote(code)).toBe(NOTES[code]);
+	});
+	it.each(summaryCodes)("summary %s", (code) => {
+		fc.assert(
+			fc.property(summaryOf(code), (summary) => {
+				expect(showSummary(summary)).toBe(summaryText(summary));
+			}),
+		);
+	});
+});
+
+describe("in German, no text the server can send stays in English", () => {
+	beforeEach(async () => i18n.loadAndActivate(await getLocaleMessages("de-DE")));
+
+	it.each(steps)("%s step %s", (procedure, key, label) => {
+		const name = showStep(procedure, key);
+		expect(name).not.toBe(FALLBACK);
+		expect(name).not.toBe(label);
+	});
+	// "Status 429." is the same in German.
+	it.each(RUN_FAILURE_CODES.filter((code) => code !== "status"))("failure %s", (code) => {
+		fc.assert(
+			fc.property(failureValues, (values) => {
+				const text = showFailure(code, values);
+				expect(text).not.toBe(FALLBACK);
+				expect(text).not.toMatch(/\b(the|this|Start over|Retry|Settings|resume)\b/);
+				expect(text).not.toBe(serverFailure(code, values));
+			}),
+		);
+	});
+	it.each(RUN_NOTE_CODES)("reviewer's note %s", (code) => {
+		expect(showNote(code)).not.toBe(FALLBACK);
+		expect(showNote(code)).not.toBe(NOTES[code]);
+	});
+	it.each(summaryCodes)("summary %s", (code) => {
+		fc.assert(
+			fc.property(summaryOf(code), (summary) => {
+				const text = showSummary(summary);
+				expect(text).not.toBe(FALLBACK);
+				expect(text).not.toMatch(/\b(the|of|read|left|failed|couldn't|search|roles?|titles?)\b/);
+				expect(text).not.toBe(summaryText(summary));
+			}),
+		);
+	});
+	it("the pause's explanation", () => {
+		expect(pauseText(postingPause)).toBe(
+			"Fügen Sie den Text der Stellenanzeige ein oder einen öffentlichen HTTPS-Link, der sich ohne Anmeldung öffnet.",
+		);
+		expect(pauseText({ ...postingPause, posting: false })).toBe("Dieser Schritt braucht eine Eingabe von Ihnen.");
+	});
+	it("follows a language change at once", () => {
+		expect(showNote("no-review")).toBe("Es wurde keine Prüfung erfasst.");
+		i18n.activate("en-US");
+		expect(showNote("no-review")).toBe(NOTES["no-review"]);
+	});
+});
+
+describe("a code this version doesn't know", () => {
+	// A newer server's answer: the types promise these can't happen, a deploy says they can.
+	const newer = <T>(value: unknown) => value as T;
+
+	it("shows the server's English in every function", () => {
+		expect(stepName("resume-package", { key: "newer", position: 3, label: FALLBACK })).toBe(FALLBACK);
+		expect(stepName("newer-procedure", { key: "setup", position: 3, label: FALLBACK })).toBe(FALLBACK);
+		expect(showFailure(newer("newer"), { pages: 1, target: 1 })).toBe(FALLBACK);
+		expect(showFailure(newer("newer"), null)).toBe(FALLBACK);
+		expect(showNote(newer("newer"))).toBe(FALLBACK);
+		expect(showSummary(newer({ code: "newer" }))).toBe(FALLBACK);
+		expect(showSummary(newer({ code: "draft", classification: "newer" }))).toBe(FALLBACK);
+		expect(pauseText(newer({ kind: "newer", posting: true, explanation: FALLBACK }))).toBe(FALLBACK);
+	});
+	it("shows it for a known failure without the values its sentence needs", () => {
+		for (const code of ["status", "base-too-long", "nothing-to-remove", "still-too-long", "still-too-short"] as const) {
+			expect(showFailure(code, null)).toBe(FALLBACK);
+			expect(showFailure(code, { lengthFrom: "resume" })).toBe(FALLBACK);
+		}
+		expect(showFailure("still-too-short", { pages: 1, target: 2 })).toBe(FALLBACK);
+	});
+	it("names a step by its position when the server does", () => {
+		expect(stepName("other", { key: "newer", position: 3, label: "Step 4" })).toBe("Step 4");
+	});
+	it("shows nothing where the server sends nothing", () => {
+		expect(stepSummary({ summary: null, summaryCode: null })).toBeNull();
+		expect(reviewerNote({ note: null, noteCode: null })).toBeNull();
+		expect(failureText({ failure: null, failureCode: null, failureValues: null })).toBeNull();
+	});
+});

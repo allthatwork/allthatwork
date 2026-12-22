@@ -129,7 +129,18 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect((await attention()).runs).toEqual([]);
 		await work(registry);
 		expect((await attention()).runs).toMatchObject([
-			{ run: { status: "failed", stoppedAt: 0, step: "Save the posting" } },
+			{
+				run: {
+					procedure: "resume-package",
+					status: "failed",
+					stoppedAt: 0,
+					step: "Save the posting",
+					stepKey: "setup",
+					failureCode: "unknown",
+					failureValues: null,
+					scores: [],
+				},
+			},
 		]);
 		// A hidden tab comes back with the earlier pause still displayed.
 		await threads.update({ userId, id: thread.id, read: true, readMessageId });
@@ -317,7 +328,9 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 				],
 			},
 		});
-		expect(await list()).toMatchObject([{ run: { id: "built", summary: "Reviewers 89%" } }]);
+		expect(await list()).toMatchObject([
+			{ run: { id: "built", summary: "Reviewers 89%", scores: [89], stepKey: null, failureCode: null } },
+		]);
 		expect((await threads.attention({ userId })).runs).toEqual([]);
 	});
 
@@ -705,7 +718,16 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			const failed = "The AI search failed. The run could not finish.";
 			expect(await texts()).toEqual([paused, failed]);
 			const [thread] = await list();
-			expect(thread).toMatchObject({ run: { id, status: "failed", summary: "At step 1, Finish" } });
+			expect(thread).toMatchObject({
+				run: {
+					id,
+					procedure: "role-search",
+					status: "failed",
+					summary: "At step 1, Finish",
+					stepKey: "finish",
+					failureCode: "unknown",
+				},
+			});
 			expect(await attention()).toMatchObject({
 				unread: 1,
 				total: 1,

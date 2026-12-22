@@ -12,7 +12,8 @@ import { ATTENTION_RUNS_MAX } from "../agent/limits";
 import { liveSearchThread } from "../agent/live";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
-import { failure, membersOf, pauseInfo, stepLabel } from "../runs/display";
+import { membersOf, pauseInfo } from "../runs/display";
+import { failure, stepLabel } from "../runs/words";
 import { ROLE_SEARCH } from "../search/procedure";
 
 // The step a paused or failed run stopped at.
@@ -123,6 +124,8 @@ function project({ build, stopped, reviews }: Stopped & Partial<Pick<Row, "revie
 	const pause = status === "paused" && build.pause ? pauseInfo(build.pause, procedure === RESUME_PACKAGE) : null;
 	const step = stopped ? stepLabel(stopped.key, stopped.position, procedure) : null;
 	const stoppedAt = stopped?.position ?? null;
+	const why = status === "failed" ? failure(build.error) : null;
+	const scores = status === "completed" ? membersOf(reviews ?? []).flatMap(({ score }) => score ?? []) : [];
 	const summary = () => {
 		switch (status) {
 			case "paused":
@@ -132,13 +135,9 @@ function project({ build, stopped, reviews }: Stopped & Partial<Pick<Row, "revie
 						? "Needs the posting"
 						: "Needs input";
 			case "failed":
-				return step && stoppedAt !== null ? `At step ${stoppedAt + 1}, ${step}` : failure(build.error);
-			case "completed": {
-				const scores = membersOf(reviews ?? []).flatMap((member) =>
-					member.score === null ? [] : [member.score + "%"],
-				);
-				return scores.length ? "Reviewers " + scores.join(", ") : "Resume package";
-			}
+				return step && stoppedAt !== null ? `At step ${stoppedAt + 1}, ${step}` : failure(build.error).text;
+			case "completed":
+				return scores.length ? "Reviewers " + scores.map((score) => score + "%").join(", ") : "Resume package";
 			case "running":
 				return "Building the package";
 			case "queued":
@@ -147,7 +146,19 @@ function project({ build, stopped, reviews }: Stopped & Partial<Pick<Row, "revie
 				return "Canceled";
 		}
 	};
-	return { id, status, pause, stoppedAt, step, summary: summary() };
+	return {
+		id,
+		procedure,
+		status,
+		pause,
+		stoppedAt,
+		step,
+		stepKey: stopped?.key ?? null,
+		failureCode: why?.code ?? null,
+		failureValues: why?.values ?? null,
+		scores,
+		summary: summary(),
+	};
 }
 
 export async function conversationRuns(userId: string, ids: string[]) {

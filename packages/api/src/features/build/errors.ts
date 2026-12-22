@@ -1,3 +1,4 @@
+import type { RunFailureCode, RunFailureValues } from "@reactive-resume/schema/runs";
 import { APICallError, RetryError } from "ai";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { StepFailed } from "../runs/procedure";
@@ -47,32 +48,60 @@ export const nothingToRemove = ({ pages, target, from }: LengthFacts) =>
 export const stillTooLong = ({ pages, target, from }: LengthFacts) =>
 	`The resume still runs to ${pageCount(pages)} ${AFTER_TRIES}, and its length is set to ${target}. Retry asks again. Or raise Resume length in ${place(from)} and choose Start over.`;
 
-/** Too short after the last try. `lastPageFill` is 0 to 1. */
-export const stillTooShort = ({ pages, target, from, lastPageFill }: LengthFacts & { lastPageFill: number }) =>
-	`The resume is still too short ${AFTER_TRIES}: ${pageCount(pages)} for a length of ${target}, the last page ${percent.format(lastPageFill)} full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in ${place(from)}, then choose Start over.`;
+/** Too short after the last try. `lastPage` is how full the last page is, such as "35%". */
+export const tooShortText = ({ pages, target, from, lastPage }: LengthFacts & { lastPage: string }) =>
+	`The resume is still too short ${AFTER_TRIES}: ${pageCount(pages)} for a length of ${target}, the last page ${lastPage} full. Retry asks again. Or add facts in Career → Knowledge or lower Resume length in ${place(from)}, then choose Start over.`;
+/** The same from the measured page: `lastPageFill` is 0 to 1. */
+export const stillTooShort = ({ lastPageFill, ...facts }: LengthFacts & { lastPageFill: number }) =>
+	tooShortText({ ...facts, lastPage: percent.format(lastPageFill) });
 
-/** Every wording of the messages above (0 pages is the plural), any number in place of theirs. The one with the base's layout comes before the one without. */
+/**
+ * Every wording of the messages above (0 pages is the plural), any number in place of theirs, and what those numbers are
+ * in order. The one with the base's layout comes before the one without.
+ */
 const lengthMessages = (["account", "resume"] as const)
 	.flatMap((from) =>
 		[0, 1].flatMap((pages) => {
 			const facts = { pages, target: 0, from };
 			return [
-				baseTooLong({ ...facts, layoutPages: 1 }),
-				baseTooLong({ ...facts, layoutPages: 0 }),
-				nothingToRemove(facts),
-				stillTooLong(facts),
-				stillTooShort({ ...facts, lastPageFill: 0 }),
+				lengthPattern("base-too-long", baseTooLong({ ...facts, layoutPages: 1 }), from, [
+					"pages",
+					"target",
+					"pages",
+					"layoutPages",
+				]),
+				lengthPattern("base-too-long", baseTooLong({ ...facts, layoutPages: 0 }), from, ["pages", "target", "pages"]),
+				lengthPattern("nothing-to-remove", nothingToRemove(facts), from, ["pages", "target"]),
+				lengthPattern("still-too-long", stillTooLong(facts), from, ["pages", "target"]),
+				lengthPattern("still-too-short", stillTooShort({ ...facts, lastPageFill: 0 }), from, [
+					"pages",
+					"target",
+					"lastPage",
+				]),
 			];
 		}),
 	)
-	.concat(NO_FACTS, LAYOUT_FAILS)
-	.map((message) => new RegExp(`^${escapeRegex(message).replace(/\d+/g, "\\d+")}`));
+	.concat(lengthPattern("no-facts", NO_FACTS), lengthPattern("layout-fails", LAYOUT_FAILS));
 
-/** The length message a run's error starts with, without the name and the checks after it, or null. */
-export function lengthMessage(error: string) {
-	for (const message of lengthMessages) {
-		const found = message.exec(error);
-		if (found) return found[0];
+function lengthPattern(
+	code: RunFailureCode,
+	message: string,
+	lengthFrom?: LengthFrom,
+	numbers: Exclude<keyof RunFailureValues, "lengthFrom">[] = [],
+) {
+	return { code, lengthFrom, numbers, start: new RegExp(`^${escapeRegex(message).replace(/\d+/g, "(\\d+)")}`) };
+}
+
+/** The length message a run's error starts with, as its code and its numbers without the name and the checks after it, or null. */
+export function lengthMessage(error: string): { code: RunFailureCode; values?: RunFailureValues } | null {
+	for (const { code, lengthFrom, numbers, start } of lengthMessages) {
+		const found = start.exec(error);
+		if (!found) continue;
+		if (!lengthFrom) return { code };
+		return {
+			code,
+			values: { lengthFrom, ...Object.fromEntries(numbers.map((name, index) => [name, Number(found[index + 1])])) },
+		};
 	}
 	return null;
 }

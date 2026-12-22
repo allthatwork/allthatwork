@@ -633,9 +633,20 @@ describe("on a phone", () => {
 	});
 });
 
+/** What the server adds beside a run's English texts. */
+const coded = {
+	procedure: "resume-package",
+	stepKey: null,
+	failureCode: null,
+	failureValues: null,
+	scores: new Array<number>(),
+};
+
 it("filters builds, chats and waiting conversations, with a link for each waiting company", async () => {
 	const paused = {
+		...coded,
 		id: "p",
+		stepKey: "setup",
 		status: "paused",
 		step: "Save the posting",
 		stoppedAt: 0,
@@ -643,7 +654,9 @@ it("filters builds, chats and waiting conversations, with a link for each waitin
 		summary: "Needs the posting",
 	} as const;
 	const failed = {
+		...coded,
 		id: "f",
+		stepKey: "editor",
 		status: "failed",
 		step: "Editor",
 		stoppedAt: 4,
@@ -656,7 +669,7 @@ it("filters builds, chats and waiting conversations, with a link for each waitin
 		row("f", "Orrin Systems", at, { scope: "application", run: failed }),
 		row("b", "Halden Robotics", at, {
 			scope: "application",
-			run: { ...failed, id: "b", status: "completed", summary: "Reviewers 88%, 91%" },
+			run: { ...failed, id: "b", status: "completed", scores: [88, 91], summary: "Reviewers 88%, 91%" },
 		}),
 		row("gone", "No run", at, { scope: "application", run: null }),
 		row("chat", "A chat", at),
@@ -703,6 +716,97 @@ it("filters builds, chats and waiting conversations, with a link for each waitin
 	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
 });
 
+it("shows no sentence of the server's with German active, for a run of every status", async () => {
+	const step = { step: "Editor", stepKey: "editor", stoppedAt: 4, pause: null } as const;
+	const none = { step: null, stoppedAt: null, pause: null } as const;
+	const limit = (provider: string | null) => ({ kind: "provider-limit", provider, until: null }) as const;
+	const input = (posting: boolean) => ({ kind: "needs-input", posting, explanation: "Paste it" }) as const;
+	const runs: [NonNullable<Row["run"]>, string][] = [
+		[{ ...coded, ...none, id: "queued", status: "queued", summary: "Queued" }, "In der Warteschlange"],
+		[
+			{ ...coded, ...none, id: "running", status: "running", summary: "Building the package" },
+			"Das Paket wird erstellt",
+		],
+		[{ ...coded, ...none, id: "canceled", status: "canceled", summary: "Canceled" }, "Abgebrochen"],
+		[
+			{ ...coded, ...none, id: "posting", status: "paused", pause: input(true), summary: "Needs the posting" },
+			"Pausiert · braucht die Stellenanzeige",
+		],
+		[
+			{ ...coded, ...none, id: "input", status: "paused", pause: input(false), summary: "Needs input" },
+			"Pausiert · braucht eine Eingabe",
+		],
+		[
+			{ ...coded, ...none, id: "limit", status: "paused", pause: limit("Work key"), summary: "Work key hit its limit" },
+			"Pausiert · Work key hat das Limit erreicht",
+		],
+		[
+			{ ...coded, ...none, id: "someone", status: "paused", pause: limit(null), summary: "The provider hit its limit" },
+			"Pausiert · Der Anbieter hat das Limit erreicht",
+		],
+		[
+			{ ...coded, ...step, id: "failed", status: "failed", summary: "At step 5, Editor" },
+			"Fehlgeschlagen · bei Schritt 5, Lektorat",
+		],
+		[
+			{ ...coded, ...none, id: "why", status: "failed", failureCode: "worker-stopped", summary: "The worker stopped." },
+			"Fehlgeschlagen · Der Hintergrundprozess wurde während dieses Schritts beendet.",
+		],
+		[
+			{ ...coded, ...none, id: "scores", status: "completed", scores: [88, 91], summary: "Reviewers 88%, 91%" },
+			"Erstellt · Prüfer 88 %, 91 %",
+		],
+		[{ ...coded, ...none, id: "built", status: "completed", summary: "Resume package" }, "Erstellt · Lebenslauf-Paket"],
+	];
+	const search = {
+		...coded,
+		id: "search",
+		procedure: "role-search",
+		status: "failed",
+		step: "Read the terms",
+		stepKey: "terms",
+		stoppedAt: 4,
+		pause: null,
+		summary: "At step 5, Read the terms",
+	} as const;
+	const run = (id: string) => {
+		const found = runs.find(([{ id: other }]) => other === id)?.[0];
+		if (!found) throw new Error(id);
+		return found;
+	};
+	const { getLocaleMessages } = await import("@/libs/locale");
+	i18n.loadAndActivate(await getLocaleMessages("de-DE"));
+	try {
+		api.threads = runs.map(([run]) =>
+			row(run.id, `Halden ${run.id}`, "2026-12-17T18:00:00Z", { scope: "application", run }),
+		);
+		api.attention = {
+			unread: 0,
+			total: 4,
+			runs: [
+				{ applicationId: "1", threadId: "posting", company: "Fennel", role: "", run: run("posting") },
+				{ applicationId: "2", threadId: "input", company: "Orrin", role: "", run: run("input") },
+				{ applicationId: "3", threadId: "failed", company: "Halden", role: "", run: run("failed") },
+				{ applicationId: null, threadId: "search", company: "", role: "", run: search },
+			],
+		};
+		show("new");
+		const waiting = await screen.findByText("4 Läufe warten auf Sie.");
+		expect(waiting.parentElement?.textContent).toBe(
+			"4 Läufe warten auf Sie. Fennel braucht die Stellenanzeige. Orrin braucht eine Eingabe. Halden ist bei „Lektorat“ fehlgeschlagen. KI-Suche ist bei „Konditionen lesen“ fehlgeschlagen.",
+		);
+		const text = (document.body.textContent ?? "").replaceAll("\u00a0", " ");
+		for (const [{ summary, step }, german] of runs) {
+			expect(text).toContain(german);
+			expect(document.body.innerHTML).not.toContain(summary);
+			if (step) expect(document.body.innerHTML).not.toContain(step);
+		}
+	} finally {
+		cleanup();
+		i18n.loadAndActivate({ locale: "en-US", messages: {} });
+	}
+});
+
 it.each([
 	["call", "a chat"],
 	["harbor", "an application's conversation"],
@@ -735,6 +839,7 @@ it("shows a provider wait in the account time zone, with a dot but no waiting ta
 			scope: "application",
 			unread: true,
 			run: {
+				...coded,
 				id: "limit",
 				status: "paused",
 				step: null,
@@ -756,7 +861,9 @@ it("shows a provider wait in the account time zone, with a dot but no waiting ta
 it("shows the failed build immediately and adds its unread dot only when the report arrives", async () => {
 	const { refreshReports } = await import("../runs/build-updates");
 	const failed = {
+		...coded,
 		id: "run",
+		stepKey: "editor",
 		status: "failed",
 		step: "Editor",
 		stoppedAt: 4,
@@ -1060,7 +1167,16 @@ describe("Show older conversations", () => {
 });
 
 it("links a waiting run without a conversation to Build on its application, and starts none", async () => {
-	const failed = { id: "f", status: "failed", step: "Editor", stoppedAt: 4, pause: null, summary: "At step 5, Editor" };
+	const failed = {
+		...coded,
+		id: "f",
+		stepKey: "editor",
+		status: "failed",
+		step: "Editor",
+		stoppedAt: 4,
+		pause: null,
+		summary: "At step 5, Editor",
+	};
 	api.attention = {
 		unread: 0,
 		total: 1,
@@ -1077,7 +1193,10 @@ it("links a waiting run without a conversation to Build on its application, and 
 
 it("names a failed AI search in the waiting line and marks its conversation as a chat that needs the user", async () => {
 	const failed = {
+		...coded,
 		id: "s",
+		procedure: "role-search",
+		stepKey: "terms",
 		status: "failed",
 		step: "Read the terms",
 		stoppedAt: 4,

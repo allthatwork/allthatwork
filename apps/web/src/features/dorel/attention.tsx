@@ -8,6 +8,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { useBuildUpdates } from "../runs/build-updates";
 import { RUN_POLL_MS } from "../runs/limits";
+import { failureText, stepName } from "../runs/words";
 import { useCareerTime } from "@/features/career/shared";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { orpc } from "@/libs/orpc/client";
@@ -125,7 +126,9 @@ export function WaitingLine({ short, onOpen, onBuild }: WaitingLineProps) {
 }
 
 function WaitingReason({ run }: RunProps) {
-	if (run.status === "failed") return run.step ? <Trans>failed at {run.step}.</Trans> : <Trans>failed.</Trans>;
+	const step = stoppedStep(run);
+	// The call stays inside the message: naming its value would change the message id and drop the translations.
+	if (run.status === "failed") return step ? <Trans>failed at {stoppedStep(run)}.</Trans> : <Trans>failed.</Trans>;
 	return run.pause?.kind === "needs-input" && run.pause.posting ? (
 		<Trans>needs the posting.</Trans>
 	) : (
@@ -134,23 +137,53 @@ function WaitingReason({ run }: RunProps) {
 }
 
 type RunProps = { run: Run };
+
+function stoppedStep({ procedure, step: label, stepKey: key, stoppedAt: position }: Run) {
+	return label && position !== null ? stepName(procedure, { key, position, label }) : null;
+}
+
+/** What a row says about its run after the status word, or instead of one while the run is active or canceled. */
+function runNote(run: Run) {
+	const { status, pause, scores, stoppedAt, summary } = run;
+	switch (status) {
+		case "queued":
+			return t`Queued`;
+		case "running":
+			return t`Building the package`;
+		case "canceled":
+			return t`Canceled`;
+		case "completed": {
+			const reviewers = scores.map((score) => t`${score}%`).join(", ");
+			return reviewers ? t`Reviewers ${reviewers}` : t`Resume package`;
+		}
+		case "failed": {
+			const step = stoppedStep(run);
+			return step && stoppedAt !== null
+				? t`at step ${stoppedAt + 1}, ${step}`
+				: failureText({ ...run, failure: summary });
+		}
+		case "paused":
+			if (pause?.kind === "needs-input") return pause.posting ? t`needs the posting` : t`needs input`;
+			if (pause?.kind === "provider-limit") {
+				const { provider } = pause;
+				return provider ? t`${provider} hit its limit` : t`The provider hit its limit`;
+			}
+			return summary;
+		default:
+			return summary;
+	}
+}
+
 export function RunStatus({ run }: RunProps) {
 	const { time } = useCareerTime();
-	const { status, pause, step, stoppedAt } = run;
+	const { status, pause } = run;
 	const failed = status === "failed";
 	const paused = status === "paused";
 	const built = status === "completed";
-	if (!failed && !paused && !built) return run.summary;
+	const note = runNote(run);
+	if (!failed && !paused && !built) return note;
 	const until = pause?.kind === "provider-limit" && pause.until ? time(pause.until) : null;
 	const word = failed ? t`Failed` : built ? t`Built` : until ? t`Paused until ${until}` : t`Paused`;
-	const note =
-		failed && step && stoppedAt !== null
-			? t`at step ${stoppedAt + 1}, ${step}`
-			: pause?.kind === "needs-input"
-				? pause.posting
-					? t`needs the posting`
-					: t`needs input`
-				: run.summary;
 	const color = failed ? "text-danger-text" : built ? "text-success-text" : "text-warn-text";
 	return (
 		<span className="flex items-center gap-1">

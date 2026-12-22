@@ -6,6 +6,7 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
 import { BuildActions, resetTime } from "./build-actions";
 import { isSearch } from "./queries";
+import { reviewerNote, stepNameOf, stepSummary } from "./words";
 import { List } from "@/components/calm/list-row";
 import { useCareerTime } from "@/features/career/shared";
 
@@ -45,10 +46,8 @@ export function BuildProgress({ run, card }: BuildProgressProps) {
 	const number = current === undefined ? null : current + 1;
 	const progress = number === null ? t`${done} of ${total} steps` : t`at step ${number} of ${total}`;
 	const finished = finishedAt && time.when(finishedAt);
-	const stopped =
-		card && stoppedAt !== null
-			? (run.steps.find((step) => step.position === stoppedAt)?.display.label ?? t`Not recorded`)
-			: null;
+	const at = run.steps.find((step) => step.position === stoppedAt);
+	const stopped = card && stoppedAt !== null ? (at ? stepNameOf(run, at) : t`Not recorded`) : null;
 	const pause = run.display.pause;
 	const reset =
 		card && pause?.kind === "provider-limit"
@@ -82,7 +81,8 @@ type StepRowProps = { step: Step; run: Build };
 
 function StepRow({ step, run }: StepRowProps) {
 	const [open, setOpen] = useState(false);
-	const { label, summary, model, durationMs, members } = step.display;
+	const { model, durationMs, members } = step.display;
+	const summary = stepSummary(step.display);
 	const stopped = run.display.stoppedAt === step.position;
 	const state = stopped
 		? run.status
@@ -96,7 +96,7 @@ function StepRow({ step, run }: StepRowProps) {
 		<>
 			<Icon name={icon} size={16} className={cn("mt-0.5 shrink-0", color)} />
 			<span className="text-ink-3 tabular-nums">{step.position + 1}</span>
-			<span>{label}</span>
+			<span>{stepNameOf(run, step)}</span>
 			<span className="sr-only">{state === "completed" ? t`Done` : word}</span>
 		</>
 	);
@@ -132,7 +132,7 @@ function StepRow({ step, run }: StepRowProps) {
 				</span>
 				<span className="col-start-2 row-start-1 text-end text-ink-2 tabular-nums @min-[440px]:col-start-3">
 					<span className="sr-only">
-						<Trans>Time</Trans>{" "}
+						<Trans context="How long a build step took">Time</Trans>{" "}
 					</span>
 					{duration(durationMs) ?? t`Unknown`}
 				</span>
@@ -141,6 +141,7 @@ function StepRow({ step, run }: StepRowProps) {
 				members.map((member) => {
 					const verdict = member.verdict && { yes: t`Yes`, no: t`No`, maybe: t`Maybe` }[member.verdict];
 					const score = member.score;
+					const note = reviewerNote(member);
 					const result =
 						member.status === "limited" ? t`Provider limit` : member.status === "failed" ? t`Failed` : t`Reviewed`;
 					return (
@@ -149,10 +150,9 @@ function StepRow({ step, run }: StepRowProps) {
 								<strong>{member.letter}</strong>
 								{" · "}
 								{[score === null ? null : t`${score}%`, verdict ?? result].filter(Boolean).join(" · ")}
-								{member.note &&
-									(member.status !== "limited" || (stopped && run.display.pause?.kind === "provider-limit")) && (
-										<p className="text-ink-2">{member.note}</p>
-									)}
+								{note && (member.status !== "limited" || (stopped && run.display.pause?.kind === "provider-limit")) && (
+									<p className="text-ink-2">{note}</p>
+								)}
 							</div>
 							<span className="col-span-2 font-mono text-xs text-ink-2">{member.model ?? t`Not recorded`}</span>
 						</div>
@@ -170,7 +170,7 @@ export function BuildSteps({ run, inline = false, stale = false }: BuildStepsPro
 	);
 	const first = (pending[0]?.position ?? 0) + 1;
 	const last = (pending.at(-1)?.position ?? 0) + 1;
-	const labels = pending.map((s) => s.display.label).join(", ");
+	const labels = pending.map((s) => stepNameOf(run, s)).join(", ");
 	const actions = (
 		<BuildActions
 			key={run.id + run.status + (run.status === "paused" ? run.updatedAt.getTime() : "")}
@@ -192,7 +192,7 @@ export function BuildSteps({ run, inline = false, stale = false }: BuildStepsPro
 						<Trans>Model</Trans>
 					</span>
 					<span className="text-end">
-						<Trans>Time</Trans>
+						<Trans context="How long a build step took">Time</Trans>
 					</span>
 				</div>
 				<List role="list" aria-label={isSearch(run) ? t`Search steps` : t`Build steps`} tight>

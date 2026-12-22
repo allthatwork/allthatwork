@@ -28,6 +28,7 @@
 		"./features/mcp/transport": "./src/features/mcp/transport.ts",
 		"./features/career/jobs": "./src/features/career/jobs.ts",
 		"./features/dorel/reports": "./src/features/dorel/reports.ts",
+		"./features/runs/words": "./src/features/runs/words.ts",
 		"./features/runs/worker": "./src/features/runs/worker.ts",
 		"./features/runs/resume-build": "./src/features/runs/resume-build.ts",
 		"./features/search/procedure": "./src/features/search/procedure.ts"

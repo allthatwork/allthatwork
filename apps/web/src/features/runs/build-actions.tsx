@@ -13,6 +13,7 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { announceBuild, detailKey, refreshBuild, refreshReports } from "./build-updates";
 import { active, isSearch, latestBuild, useBuildScope, useLatestBuild } from "./queries";
 import { SwitchModel, useModelSwitch } from "./switch-model";
+import { failureText, pauseText, stepNameOf } from "./words";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { useCareerTime } from "@/features/career/shared";
@@ -33,7 +34,7 @@ function keptSteps(run: Build) {
 	if (last > 1 && kept.every((p, i) => p === i)) return t`Steps 1 to ${last} are kept.`;
 	const names = run.steps
 		.filter((s) => kept.includes(s.position))
-		.map((s) => s.display.label)
+		.map((s) => stepNameOf(run, s))
 		.join(", ");
 	return t`Kept: ${names}.`;
 }
@@ -272,7 +273,8 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 		<SwitchModel from={modelSwitch} busy={busy} onChoose={(choice) => send({ kind: "switch", choice })} />
 	);
 	const waiting = modelSwitch?.groups.length === 1 ? modelSwitch.groups[0]?.letter : null;
-	const step = run.steps.find((s) => s.position === stoppedAt)?.display.label;
+	const at = run.steps.find((s) => s.position === stoppedAt);
+	const step = at && stepNameOf(run, at);
 	const provider = pause?.kind === "provider-limit" ? pause.provider : null;
 	const until = pause?.kind === "provider-limit" && pause.until ? resetTime(time, pause.until) : null;
 	const problem = job.isError || latest.isError;
@@ -303,7 +305,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 				<div className="grid gap-1 rounded-md border border-line bg-danger-soft p-3">
 					<h4 className="font-semibold text-danger-text">{step ? t`${step} failed` : t`Build failed`}</h4>
 					<p>
-						{display.failure} {keptSteps(run)}{" "}
+						{failureText(display)} {keptSteps(run)}{" "}
 						{step && allowed && t`Retry starts at ${step} with what this build read at the start.`}{" "}
 						{allowed && canBuild && t`Start over reads your resume, length and facts again.`}
 					</p>
@@ -352,7 +354,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 					) : (
 						<>
 							<h4 className="font-semibold text-warn-text">{pause?.posting ? t`Needs the posting` : t`Needs input`}</h4>
-							<p>{pause?.explanation}</p>
+							<p>{pause && pauseText(pause)}</p>
 							{(allowed || keepDraft) && pause?.posting && (
 								<label htmlFor={postingId} className="grid gap-1 font-medium">
 									<Trans>Posting text or link</Trans>
@@ -375,7 +377,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 											disabled={busy || !posting.trim()}
 											onClick={() => send({ kind: "resume", input: posting.trim() })}
 										>
-											<Trans>Resume</Trans>
+											<Trans context="Button that goes on with a paused run">Resume</Trans>
 										</Button>
 									)}
 									{pause?.posting && (
