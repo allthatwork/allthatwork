@@ -154,7 +154,7 @@ export async function shortlist(context: StepContext): Promise<StepResult> {
 	const { run, inputs } = context;
 	const { targetRoles, locations } = inputs.setup as SetupOutput;
 	const { batches, lookedAt } = inputs.find as FindOutput;
-	const [limits, { priorities }, saved] = await Promise.all([
+	const [limits, { priorities, maxOfficeDays, dealbreakers }, saved] = await Promise.all([
 		careerService.aiLimits(run.userId),
 		careerService.profile(run.userId),
 		savedLinks(context),
@@ -168,7 +168,14 @@ export async function shortlist(context: StepContext): Promise<StepResult> {
 			answered++;
 			continue;
 		}
-		const text = JSON.stringify({ targetRoles, places: locations, priorities, titles: batch.map(sentTitle) });
+		const text = JSON.stringify({
+			targetRoles,
+			places: locations,
+			priorities,
+			maxOfficeDays,
+			maxTravelPercent: dealbreakers.maxTravelPercent,
+			titles: batch.map(sentTitle),
+		});
 		let asked: Awaited<ReturnType<typeof askModel<string[]>>>;
 		try {
 			asked = await askModel(context, "fast", limits, spent, () => ({

@@ -12,6 +12,8 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { FOUND_BY_IN_APP_SEARCH } from "@reactive-resume/schema/applications/data";
 import { careerProfileDataSchema } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { truncateCascade } from "../../test-database";
@@ -76,11 +78,20 @@ vi.mock("../boards/ats", async (original) => ({
 	fetchBoard: boardFetch,
 }));
 type Asked = { text: string; prompt: unknown; model: string; action: string; maxOutputTokens: number | undefined };
-type ScoreSent = { posting: { text: string }; facts: { id: string }[]; stories: { id: string }[] };
+type ScoreSent = {
+	today: string;
+	preferences: object;
+	jobs: { title: string; company: string; period: string }[];
+	posting: { text: string };
+	facts: { id: string }[];
+	stories: { id: string }[];
+};
 type TitlesSent = {
 	targetRoles: string[];
 	places: string[];
 	priorities: string;
+	maxOfficeDays: number | null;
+	maxTravelPercent: number | null;
 	titles: { id: string; title: string; company: string; place: string }[];
 };
 const ai = vi.hoisted(() => ({
@@ -170,6 +181,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	let runs: typeof import("../runs/service").runsService;
 	let worker: typeof import("../runs/worker");
 	let jobs: typeof import("../career/jobs").careerJobs;
+	let career: typeof import("../career/service").careerService;
 	let providers: typeof import("../ai-providers/service").aiProvidersService;
 	let procedure: typeof import("./procedure");
 	let admin: Pool;
@@ -198,6 +210,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		({ runsService: runs } = await import("../runs/service"));
 		worker = await import("../runs/worker");
 		({ careerJobs: jobs } = await import("../career/jobs"));
+		({ careerService: career } = await import("../career/service"));
 		({ aiProvidersService: providers } = await import("../ai-providers/service"));
 	}, 60_000);
 
@@ -821,8 +834,8 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			action: "role-search",
 			sent: {
 				terms: silent,
-				targetRoles: ["Platform engineer"],
-				priorities: "Calm teams",
+				preferences: { targetRoles: ["Platform engineer"], priorities: "Calm teams", maxOfficeDays: 2 },
+				jobs: [],
 				facts: [{ id: "kubernetes", text: "Ran Kubernetes clusters" }],
 			},
 		});
@@ -852,6 +865,106 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		const office = (await roleOf("office")).assessment;
 		expect(office).toMatchObject({ status: "terms", runId: id });
 		expect(office).not.toHaveProperty("score");
+	});
+
+	describe("the jobs a score is sent", () => {
+		/** A resume with one job at `company`, changed `days` days ago. */
+		const resume = async (id: string, days: number, values: Partial<typeof tables.resume.$inferInsert> = {}) => {
+			const { experience } = defaultResumeData.sections;
+			const job = {
+				id: "job",
+				hidden: false,
+				company: `Company ${id}`,
+				position: "Engineer",
+				location: "SECRET town",
+				period: "2013 – Present",
+				website: { url: "", label: "", inlineLink: false },
+				description: "<ul><li>SECRET bullet</li></ul>",
+				roles: [],
+			};
+			await getDb()
+				.insert(tables.resume)
+				.values({
+					id,
+					userId: "alice",
+					name: "SECRET resume",
+					slug: id,
+					data: {
+						...defaultResumeData,
+						basics: { ...defaultResumeData.basics, name: "SECRET name", email: "secret@example.test", phone: "SECRET" },
+						summary: { ...defaultResumeData.summary, content: "<p>SECRET summary</p>" },
+						sections: { ...defaultResumeData.sections, experience: { ...experience, items: [job] } },
+					},
+					updatedAt: ago(days * 24),
+					...values,
+				});
+		};
+		const base = (baseResumeId: string) => career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId }));
+		const sentJobs = async () => {
+			await role("one", { firstSeenAt: ago(1) });
+			await role("two", { firstSeenAt: ago(2) });
+			expect((await drive((await start()).id)).status).toBe("completed");
+			expect(ai.scoring).toHaveLength(2);
+			expect(ai.scoring[1]?.sent.jobs).toEqual(ai.scoring[0]?.sent.jobs);
+			return ai.scoring[0]?.sent.jobs.map(({ company }) => company);
+		};
+		const ignored = async () => {
+			await getDb()
+				.insert(tables.application)
+				.values({ id: "app", userId: "alice", company: "Fictional", role: "Engineer" });
+			await resume("made-for-a-job", 0, { applicationId: "app" });
+			await resume("trashed", 0, { trashedAt: new Date() });
+			await resume("archived", 0, { archivedAt: new Date() });
+			await resume("bobs", 0, { userId: "bob" });
+		};
+
+		it("come from the resume rules' base, over a newer resume, with nothing else of it", async () => {
+			await prefer({ maxOfficeDays: 1, dealbreakers: { maxTravelPercent: 20 } });
+			await resume("chosen", 30);
+			await resume("newest", 1);
+			await base("chosen");
+			expect(await sentJobs()).toEqual(["Company chosen"]);
+			expect(ai.scoring[0]?.sent).toMatchObject({
+				today: new Date().toISOString().slice(0, 10),
+				preferences: { maxOfficeDays: 1, maxTravelPercent: 20 },
+				jobs: [{ title: "Engineer", company: "Company chosen", period: "2013 – Present" }],
+			});
+			expect(JSON.stringify([...ai.scoring, ...ai.asked, ...ai.picking])).not.toMatch(/secret/i);
+		});
+
+		it("come from the newest resume not made for an application without a base", async () => {
+			await ignored();
+			await resume("older", 9);
+			await resume("newest", 3);
+			expect(await sentJobs()).toEqual(["Company newest"]);
+		});
+
+		it("come from that one too once the base is in Trash", async () => {
+			await resume("chosen", 1);
+			await resume("other", 5);
+			await base("chosen");
+			await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "chosen"));
+			expect(await sentJobs()).toEqual(["Company other"]);
+		});
+
+		it("are none without a resume to take them from", async () => {
+			await ignored();
+			expect(await sentJobs()).toEqual([]);
+		});
+
+		it("are none on a resume that can't be read, and the roles are scored all the same", async () => {
+			await resume("broken", 1, { data: { sections: "not a resume" } as never });
+			expect(await sentJobs()).toEqual([]);
+		});
+
+		it("are read once for a step, however many roles it scores", async () => {
+			await resume("only", 1);
+			ai.score = async () => {
+				await getDb().delete(tables.resume);
+				return scoring();
+			};
+			expect(await sentJobs()).toEqual(["Company only"]);
+		});
 	});
 
 	it("scores a role it left out once the dealbreaker is cleared, without reading its terms again", async () => {
@@ -1393,6 +1506,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 				locations: ["Lisbon"],
 				priorities: "Calm teams",
 				maxOfficeDays: 2,
+				dealbreakers: { maxTravelPercent: 20 },
 			});
 			await watch("Harbor", [], { checkedAt: null });
 			await watch("Quarry", [posted("old-quarry", "Kept by the board", { firstSeenAt: ago(24 * 20) })], {
@@ -1457,6 +1571,8 @@ describe.skipIf(!databaseUrl)("role search", () => {
 				targetRoles: ["Platform engineer"],
 				places: ["Lisbon"],
 				priorities: "Calm teams",
+				maxOfficeDays: 2,
+				maxTravelPercent: 20,
 				titles: expect.arrayContaining([
 					{ id: expect.any(String), title: "Keeper of the lights", company: "Harbor", place: "Lisbon" },
 					{ id: expect.any(String), title: "Platform Engineer", company: "Marlow", place: "" },

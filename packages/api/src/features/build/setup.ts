@@ -13,6 +13,7 @@ import { aiProvidersService } from "../ai-providers/service";
 import { activeApplications } from "../applications/access";
 import { fetchJobPosting, isPostingLink, PostingFetchError, postingClosed } from "../applications/posting";
 import { careerService } from "../career/service";
+import { latestPlainResumeId } from "../documents/latest-plain";
 import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
 import { needsInput, StepFailed } from "../runs/procedure";
@@ -296,7 +297,7 @@ async function resumeCopy(
 			? linked?.id
 			: undefined) ??
 		linkedSource ??
-		resumes.find((resume) => live(resume) && !resume.applicationId)?.id;
+		(await latestPlainResumeId(userId));
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
 	await rememberSelection(copyId);
 	return copyOf(baseId);

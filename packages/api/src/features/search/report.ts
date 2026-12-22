@@ -24,7 +24,7 @@ const REASONS: Record<Reason, string> = {
 	clearance: "security clearance",
 	seniority: "seniority",
 	hiringSystem: "the hiring system",
-	score: "a score below your lowest",
+	score: "a score below your minimum",
 };
 
 /** The reason most of the roles were left out for. Of two as common, the first in the order above. */

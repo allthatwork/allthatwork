@@ -157,7 +157,7 @@ export type CareerProfileData = z.infer<typeof careerProfileDataSchema>;
 
 /**
  * The preferences the AI reads. Who builds resumes and with which models are settings for the runner, and code checks
- * the AI search's dealbreakers and lowest score, so no prompt needs them.
+ * the AI search's dealbreakers and lowest score. The search adds the travel limit itself, the one it has to explain.
  */
 export const preferencesForAi = <T extends CareerProfileData>({
 	buildModels: _models,
