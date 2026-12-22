@@ -143,6 +143,9 @@ const FONTS = ["DM Serif Text", "Figtree", "IBM Plex Serif", "Instrument Serif",
 	label: value,
 }));
 
+const LONG_MODEL = "accounts/example/models/writer-large-instruct-preview-202612";
+const LONG_OPTIONS = [LONG_MODEL, "writer-small", "writer-medium"].map((value) => ({ value, label: value }));
+
 const SAVE_STATES: { note: string; tone?: string; icon?: "cloud-slash" | "cloud-warning" | "lock"; text: ReactNode }[] =
 	[
 		{ note: "saved · resting, no icon, no colour", text: "Saved · 1 page · Public" },
@@ -956,6 +959,10 @@ function KitPage() {
 						options={providerOptions}
 						placeholder="Choose a provider"
 					/>
+				</Group>
+				<Group title="Combobox with a long option">
+					<Combobox aria-label="Model" options={LONG_OPTIONS} defaultValue={LONG_MODEL} />
+					<Combobox columns={2} aria-label="Model (two columns)" options={LONG_OPTIONS} defaultValue={LONG_MODEL} />
 				</Group>
 				<Group title="Interactive menu and toast">
 					<Row>

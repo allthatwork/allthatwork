@@ -57,7 +57,7 @@ export function ProviderModel({ id, provider, value, onChange, label, hint = tru
 				<ComboboxGroupLabel className="px-2.5 py-1.5 text-xs font-medium text-ink-3">{label}</ComboboxGroupLabel>
 				{listed.map((model) => (
 					<ComboboxItem key={model.id} value={model}>
-						<span className="grid gap-0.5">
+						<span className="grid min-w-0 gap-0.5">
 							<span>{model.name}</span>
 							<span className="text-xs text-ink-3">
 								{model.id}
