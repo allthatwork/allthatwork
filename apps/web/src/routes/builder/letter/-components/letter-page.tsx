@@ -41,7 +41,7 @@ function useDeepStable<T>(value: T) {
 
 /**
  * The letter on the desk, as it prints: sender header, recipient and date, greeting, body and sign-off. A draft
- * shows in place on a green wash, tagged; History shows a version read-only; Design previews a hovered template.
+ * shows in place, highlighted and tagged; History shows a version read-only; Design previews a hovered template.
  */
 export function LetterPage() {
 	const letter = useLetterEditorStore((state) => state.letter);
@@ -205,7 +205,7 @@ type LetterOverlayProps = { pageIndex: number; pageMap: PageMap | undefined; ite
 
 /**
  * Pointer layer over the page: the sender's header leads to From, the letter to its body in the panel. A draft
- * lies on a green wash, tagged "not kept yet", until it's kept.
+ * is highlighted and tagged "not kept yet", until it's kept.
  */
 function LetterOverlay({ pageIndex, pageMap, itemId, draft }: LetterOverlayProps) {
 	const [mode, setMode] = useLetterMode();

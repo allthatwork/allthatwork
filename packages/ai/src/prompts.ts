@@ -99,7 +99,9 @@ const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");
 const improveSystemPrompt = readWriterPrompt("improve-system.md");
 const improveUserPromptTemplate = readPrompt("improve-user.md");
-const letterDraftSystemPrompt = `${safetySystemPrompt}\n\n${readWriterPrompt("letter-draft-system.md")}`;
+/** Starts the line after a letter's body that says what to check. No letter holds it. */
+const letterCheckMarker = "<<<CHECK>>>";
+const letterDraftSystemPrompt = `${safetySystemPrompt}\n\n${readWriterPrompt("letter-draft-system.md").replace("{{CHECK_MARKER}}", letterCheckMarker)}`;
 // The follow-up message to a recruiter; `generatePlainText` puts the safety rules first.
 const followUpSystemPrompt = readWriterPrompt("follow-up-system.md");
 const pdfParserUserPrompt = readPrompt("pdf-parser-user.md");
@@ -122,6 +124,7 @@ export {
 	improveSystemPrompt,
 	improveUserPromptTemplate,
 	interviewReviewSystemPrompt,
+	letterCheckMarker,
 	letterDraftSystemPrompt,
 	pdfParserSystemPrompt,
 	pdfParserUserPrompt,

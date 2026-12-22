@@ -242,11 +242,13 @@ export const coverLettersRouter = {
 			operationId: "draftCoverLetter",
 			summary: "Draft a cover letter's body",
 			description:
-				"Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed. The default stream contains only strings.",
+				"Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed; with `includeNote`, a final `note` event says what to check before keeping the draft, when there is something. The default stream contains only strings.",
 			successDescription: "The draft, streamed as text.",
 		})
 		.input(coverLetterDto.draft.input)
 		.output(eventIterator(coverLetterDraftChunkSchema))
 		.use(aiRequestRateLimit)
-		.handler(({ context, input, signal }) => draftLetterBody({ ...input, userId: context.user.id, signal })),
+		.handler(({ context, input, signal }) =>
+			draftLetterBody({ ...input, userId: context.user.id, noteLocale: context.locale, signal }),
+		),
 };

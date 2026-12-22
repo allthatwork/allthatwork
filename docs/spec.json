@@ -113736,7 +113736,7 @@
 			"post": {
 				"operationId": "draftCoverLetter",
 				"summary": "Draft a cover letter's body",
-				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed. The default stream contains only strings.",
+				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed; with `includeNote`, a final `note` event says what to check before keeping the draft, when there is something. The default stream contains only strings.",
 				"deprecated": true,
 				"tags": [
 					"Cover Letters",
@@ -113782,6 +113782,10 @@
 									"includeRewrite": {
 										"type": "boolean",
 										"description": "Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text."
+									},
+									"includeNote": {
+										"type": "boolean",
+										"description": "End with a `note` event when the draft has something to check before keeping it."
 									}
 								}
 							}
@@ -113829,6 +113833,19 @@
 															},
 															"required": [
 																"rewrite"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"note": {
+																	"type": "string",
+																	"minLength": 1,
+																	"description": "What to check before keeping the draft; never part of the letter."
+																}
+															},
+															"required": [
+																"note"
 															]
 														}
 													]
@@ -204987,7 +205004,7 @@
 			"post": {
 				"operationId": "createCoverLetterDraft",
 				"summary": "Draft a cover letter's body",
-				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed. The default stream contains only strings.",
+				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed; with `includeNote`, a final `note` event says what to check before keeping the draft, when there is something. The default stream contains only strings.",
 				"tags": [
 					"Cover Letters",
 					"AI"
@@ -205032,6 +205049,10 @@
 									"includeRewrite": {
 										"type": "boolean",
 										"description": "Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text."
+									},
+									"includeNote": {
+										"type": "boolean",
+										"description": "End with a `note` event when the draft has something to check before keeping it."
 									}
 								}
 							}
@@ -205079,6 +205100,19 @@
 															},
 															"required": [
 																"rewrite"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"note": {
+																	"type": "string",
+																	"minLength": 1,
+																	"description": "What to check before keeping the draft; never part of the letter."
+																}
+															},
+															"required": [
+																"note"
 															]
 														}
 													]

@@ -57,6 +57,7 @@ export const coverLetterDraftChunkSchema = z.union([
 	z.object({
 		rewrite: z.string().min(1).describe("The whole body again, with stock phrases fixed; replaces the text."),
 	}),
+	z.object({ note: z.string().min(1).describe("What to check before keeping the draft; never part of the letter.") }),
 ]);
 export type CoverLetterDraftChunk = z.infer<typeof coverLetterDraftChunkSchema>;
 
@@ -176,6 +177,10 @@ export const coverLetterDto = {
 				.describe(
 					"Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text.",
 				),
+			includeNote: z
+				.boolean()
+				.optional()
+				.describe("End with a `note` event when the draft has something to check before keeping it."),
 		}),
 	},
 	refreshStyle: { input: revisionSchema.extend({ resumeId: z.string().min(1) }), output: coverLetterSchema },

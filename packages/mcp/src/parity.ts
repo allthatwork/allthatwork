@@ -313,6 +313,7 @@ function parityToolContract(path: string, procedure: AnyProcedure): ParityToolCo
 		const properties = inputJson.properties as Record<string, unknown>;
 		delete properties.includeProvenance;
 		delete properties.includeRewrite;
+		delete properties.includeNote;
 		inputJson.additionalProperties = false;
 	}
 	// MCP requires object inputs; optional/default API inputs become ordinary objects.

@@ -1,3 +1,4 @@
+import type { LetterDraft } from "./store";
 import type { CoverLetter } from "@reactive-resume/schema/cover-letter/data";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { ORPCError } from "@orpc/client";
@@ -54,7 +55,7 @@ function deferred<T>() {
 	return { promise, resolve, reject };
 }
 
-function* chunks(...parts: (string | { aiOperationId: string } | { rewrite: string })[]) {
+function* chunks(...parts: (string | { aiOperationId: string } | { rewrite: string } | { note: string })[]) {
 	yield* parts;
 }
 
@@ -325,7 +326,7 @@ describe("drafts", () => {
 		mocks.draft.mockResolvedValue(chunks("I'm applying", " for the role."));
 		await startLetterDraft();
 		expect(mocks.draft).toHaveBeenCalledWith(
-			{ id: "letter", variant: "draft", includeProvenance: true, includeRewrite: true },
+			{ id: "letter", variant: "draft", includeProvenance: true, includeRewrite: true, includeNote: true },
 			expect.anything(),
 		);
 		expect(store().draft).toEqual({
@@ -461,6 +462,61 @@ describe("drafts", () => {
 			aiOperationIds: [],
 			versions: [{ text: "Earlier legacy", aiOperationIds: [] }],
 		});
+	});
+
+	it("keeps each version's own note, through a revision, Stop and a reload, and out of its text", async () => {
+		const stored = new Map<string, string>();
+		vi.stubGlobal("sessionStorage", {
+			getItem: (key: string) => stored.get(key) ?? null,
+			setItem: (key: string, value: string) => stored.set(key, value),
+			removeItem: (key: string) => stored.delete(key),
+		});
+		const reload = () => {
+			useLetterEditorStore.setState({ letter: null, draft: { phase: "idle" } });
+			store().load(letter);
+		};
+		mocks.draft.mockResolvedValueOnce(chunks("First.", { rewrite: "First, fixed." }, { note: "Check Kafka." }));
+		await startLetterDraft();
+		expect(store().draft).toMatchObject({ phase: "ready", text: "First, fixed.", note: "Check Kafka." });
+		reload();
+		expect(store().draft).toMatchObject({ phase: "ready", text: "First, fixed.", note: "Check Kafka." });
+
+		// A revision without a note doesn't take the one before it.
+		mocks.draft.mockResolvedValueOnce(chunks("Second."));
+		await startLetterDraft("shorter", "First, fixed.");
+		expect(store().draft).toMatchObject({
+			text: "Second.",
+			versions: [{ text: "First, fixed.", note: "Check Kafka." }],
+		});
+		expect(store().draft).toHaveProperty("note", undefined);
+		mocks.draft.mockResolvedValueOnce(chunks("Third.", { note: "Check the team size." }));
+		await startLetterDraft("personal", "Second.");
+		reload();
+		const { phase: _phase, ...ready } = store().draft as Extract<LetterDraft, { phase: "ready" | "streaming" }>;
+		expect([...ready.versions, ready].map(({ text, note }) => [text, note])).toEqual([
+			["First, fixed.", "Check Kafka."],
+			["Second.", undefined],
+			["Third.", "Check the team size."],
+		]);
+		// An older app still reads the versions as text.
+		expect(JSON.parse(stored.get("letter-draft:account-a:letter") ?? "null").versions).toEqual([
+			"First, fixed.",
+			"Second.",
+		]);
+
+		// Stop with nothing written, and a failed run, both go back to the last version and its note.
+		mocks.draft.mockReturnValueOnce(new Promise(() => {}));
+		void startLetterDraft("shorter", "Third.");
+		await vi.waitFor(() => expect(mocks.draft).toHaveBeenCalledTimes(4));
+		expect(store().draft).not.toHaveProperty("note");
+		stopLetterDraft();
+		expect(store().draft).toMatchObject({ phase: "ready", text: "Third.", note: "Check the team size." });
+		mocks.draft.mockRejectedValueOnce(new Error("Provider down"));
+		await startLetterDraft("shorter", "Third.");
+		dismissLetterDraftFailure();
+		reload();
+		expect(store().draft).toMatchObject({ phase: "ready", text: "Third.", note: "Check the team size." });
+		vi.unstubAllGlobals();
 	});
 
 	it("keeps the earlier draft beside a Shorter one, and goes back to it when a later run fails (A3-15)", async () => {

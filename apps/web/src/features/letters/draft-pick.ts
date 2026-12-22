@@ -30,7 +30,11 @@ export const pickDraftVersion = (draft: LetterDraft, index: number) =>
 
 /** The version of a draft to show, out of `all`: the one picked, or the newest. While it streams there's only that. */
 export function shownDraftVersion(draft: Extract<LetterDraft, { text: string }>, pick: DraftPick | null) {
-	const current: CoverLetterDraftVersion = { text: draft.text, aiOperationIds: draft.aiOperationIds ?? [] };
+	const current: CoverLetterDraftVersion = {
+		text: draft.text,
+		aiOperationIds: draft.aiOperationIds ?? [],
+		note: draft.note,
+	};
 	const all = draft.phase === "streaming" ? [current] : [...draft.versions, current];
 	const index = pick?.draft === draft ? pick.index : all.length - 1;
 	return { shown: all[index] ?? current, index, all };

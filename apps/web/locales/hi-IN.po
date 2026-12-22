@@ -5988,10 +5988,12 @@ msgstr "दूसरी जाँचें"
 msgid "Check any PDF, no account needed"
 msgstr "किसी भी PDF की जाँच करें, किसी खाते की आवश्यकता नहीं है"
 
+#. placeholder {0}: shown.note
 #. placeholder {0}: withoutCheckThat(item.note)
 #. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Check before accepting: {0}"
 msgstr "स्वीकार करने से पहले जाँचें: {0}"
 
@@ -24336,8 +24338,8 @@ msgid "The draft failed the claim check."
 msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
-msgid "The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text you typed."
-msgstr "मसौदा पेज पर हल्के हरे रंग में दिखता है। आपके स्वीकार करने तक कुछ नहीं रखा जाता, और यह आपके टाइप किए टेक्स्ट की जगह कभी नहीं लेता।"
+msgid "The draft is highlighted on the page. Nothing is kept until you accept, and it never replaces text you typed."
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over."

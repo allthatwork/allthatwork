@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import fc from "fast-check";
+import { letterCheckMarker } from "@reactive-resume/ai/prompts";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 
 const service = vi.hoisted(() => ({
@@ -42,12 +44,13 @@ vi.mock("ai", async (original) => ({
 	generateText: service.generateText,
 }));
 
-const { draftLetterBody } = await import("./draft");
+const { collectLetterDraft, draftLetterBody } = await import("./draft");
 
 const streams = (...chunks: string[]) =>
 	service.streamText.mockImplementation(() => ({
 		stream: (async function* () {
 			for (const text of chunks) yield { type: "text-delta", text };
+			yield { type: "finish", finishReason: "stop" };
 		})(),
 	}));
 const replies = (texts: Record<string, string>) =>
@@ -211,5 +214,163 @@ describe("the wording pass over a finished letter", () => {
 			code: "GATEWAY_TIMEOUT",
 		});
 		expect(service.generateText).not.toHaveBeenCalled();
+	});
+});
+
+describe("the note on what to check", () => {
+	type Cut = "provider" | "connection" | "limit" | "output cap" | "early end";
+	const body = "I'd like to join as an engineer.\n\nI'd be glad to talk.";
+	const note = "The resume only lists Kafka. Check that you used it.";
+	const reply = `${body}\n\n${letterCheckMarker} ${note}`;
+	const draft = (values: Partial<Parameters<typeof draftLetterBody>[0]> = {}) =>
+		draftLetterBody({ id: "letter", userId: "user-1", variant: "draft", ...values } as never);
+	const cutAt = (at: number, by: Cut) =>
+		service.streamText.mockImplementation(({ abortSignal }: { abortSignal: AbortSignal }) => ({
+			stream: (async function* () {
+				yield { type: "text-delta", text: reply.slice(0, at) };
+				if (by === "provider") yield { type: "error", error: new Error("Provider down") };
+				if (by === "connection") throw new TypeError("terminated");
+				if (by === "output cap") yield { type: "finish", finishReason: "length" };
+				if (by === "limit")
+					await new Promise<void>((resolve) => abortSignal.addEventListener("abort", () => resolve(), { once: true }));
+			})(),
+		}));
+
+	/** The connection closes without an error, and without saying the reply is finished. */
+	const endsEarly = (...parts: string[]) =>
+		service.streamText.mockImplementation(() => ({
+			stream: (async function* () {
+				for (const text of parts) yield { type: "text-delta", text };
+			})(),
+		}));
+
+	it("never lets the marker or the note into the letter, however the reply is split or cut", async () => {
+		// Pieces that look like the marker's beginning, and spaces that could be the ones before it.
+		const piece = fc.oneof(
+			fc.constantFrom("<", "<<", "CHECK>>>", " ", "\n\n", "\n- ", "\n**", "---", "é", "👍"),
+			fc.string({ maxLength: 12 }),
+		);
+		const texts = fc
+			.array(piece, { maxLength: 12 })
+			.map((pieces) => `Dear reader${pieces.join("")}.`)
+			.filter((text) => !text.includes("<<<"));
+		await fc.assert(
+			fc.asyncProperty(
+				texts,
+				fc.constantFrom("", " ", "\n", "\n\n", " \n\n "),
+				fc.string({ maxLength: 60 }).map((text) => `Check ${text.replaceAll("<", "")}.`),
+				fc.array(fc.nat(200), { maxLength: 12 }),
+				fc.option(fc.nat(200), { nil: undefined }),
+				async (letter, gap, said, splits, cut) => {
+					const whole = `${letter}${gap}${letterCheckMarker} ${said}`;
+					const sent = whole.slice(0, cut);
+					const points = [0, ...splits.map((at) => at % (sent.length + 1)).sort((a, b) => a - b), sent.length];
+					const parts = points.slice(1).map((end, index) => sent.slice(points[index], end));
+					if (cut === undefined) streams(...parts);
+					else endsEarly(...parts);
+					const events = await Array.fromAsync(await draft({ includeNote: true }));
+					const text = events.filter((event) => typeof event === "string").join("");
+					if (sent.length >= letter.length) expect(text).toBe(letter);
+					else expect(letter.startsWith(text)).toBe(true);
+					const notes = events.filter((event) => typeof event !== "string");
+					expect(notes).toEqual(cut === undefined ? [{ note: said }] : []);
+
+					const older = await Array.fromAsync(await draft());
+					expect(older.every((event) => typeof event === "string")).toBe(true);
+					expect(older.join("")).toBe(text);
+				},
+			),
+			{ numRuns: 300 },
+		);
+	});
+
+	it("sends an older client the body only", async () => {
+		streams(
+			...Array.from({ length: Math.ceil(reply.length / 7) }, (_, index) => reply.slice(index * 7, index * 7 + 7)),
+		);
+		const events = await Array.fromAsync(await draft());
+		expect(events.every((event) => typeof event === "string")).toBe(true);
+		expect(events.join("")).toBe(body);
+		expect(JSON.stringify(service.streamText.mock.calls)).not.toContain("The check line's language");
+	});
+
+	it("asks for the note in the user's language, the letter staying in its own", async () => {
+		streams(reply);
+		await Array.fromAsync(await draft({ includeNote: true, noteLocale: "ro-RO" }));
+		const asked = JSON.stringify(service.streamText.mock.calls);
+		expect(asked).toContain("Write in en-US.");
+		expect(asked).toContain("Write the check line, if any, in ro-RO.");
+	});
+
+	it("gives the wording pass the body alone, and sends the note last", async () => {
+		const stock = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
+		const plain = "I led 3 launches and used Kafka to cut costs by 40%.";
+		streams(`${stock}\n\n${letterCheckMarker} ${note}`);
+		replies({ p0: plain });
+		const events = await Array.fromAsync(await draft({ includeRewrite: true, includeNote: true }));
+		expect(events).toEqual([stock, { rewrite: plain }, { note }]);
+		const asked = JSON.stringify(service.generateText.mock.calls);
+		expect(asked).not.toContain(note);
+		expect(asked).not.toContain(letterCheckMarker);
+	});
+
+	it("changes nothing for a reply without one", async () => {
+		streams(body);
+		expect(await Array.fromAsync(await draft({ includeRewrite: true, includeNote: true }))).toEqual([body]);
+		streams(`${body}\n\n${letterCheckMarker} `);
+		expect((await Array.fromAsync(await draft({ includeNote: true }))).join("|")).toBe(body);
+	});
+
+	it.each<Cut>(["provider", "connection", "limit", "output cap", "early end"])(
+		"keeps the whole letter, without its note, when the %s cuts the note",
+		async (by) => {
+			service.limits = { requestTimeoutSeconds: 0.05 };
+			cutAt(reply.length - 10, by);
+			expect(await Array.fromAsync(await draft({ includeRewrite: true, includeNote: true }))).toEqual([body]);
+		},
+	);
+
+	it.each<Cut>(["provider", "connection", "limit"])(
+		"still fails when the %s cuts the reply before the marker is clear, showing none of it",
+		async (by) => {
+			service.limits = { requestTimeoutSeconds: 0.05 };
+			cutAt(reply.indexOf(letterCheckMarker) + 2, by);
+			const events: unknown[] = [];
+			await expect(
+				(async () => {
+					for await (const event of await draft({ includeNote: true })) events.push(event);
+				})(),
+			).rejects.toMatchObject({ code: by === "limit" ? "GATEWAY_TIMEOUT" : "BAD_GATEWAY" });
+			expect(events).toEqual([body]);
+		},
+	);
+
+	it.each([
+		`<<<CHECK_START>>> ${note} <<<CHECK_END>>>`,
+		`<<<Check>>> ${note}`,
+		`<<<CHECK>> ${note}`,
+		`<<< CHECK >>> ${note}`,
+		`<<<CHECK ${note}`,
+		`<<<CHECK>>>: ${note}`,
+		`**<<<CHECK>>>** ${note}`,
+		`**<<<CHECK>>> ${note}**`,
+		`- <<<CHECK>>> ${note}`,
+		`---\n\n<<<CHECK>>> ${note}`,
+		`\`<<<CHECK>>>\` ${note}`,
+	])("still ends the letter when the model writes %j", async (line) => {
+		streams(...`${body}\n\n${line}`);
+		const events = await Array.fromAsync(await draft({ includeNote: true }));
+		expect(events.filter((event) => typeof event === "string").join("")).toBe(body);
+		expect(events.at(-1)).toEqual({ note });
+	});
+
+	it("is collected beside the text, never in it", async () => {
+		streams(reply);
+		expect(await collectLetterDraft(await draft({ includeNote: true }))).toEqual({
+			text: body,
+			note,
+			aiOperationIds: [],
+		});
+		expect(await collectLetterDraft(await draft())).toEqual({ text: body, note: null, aiOperationIds: [] });
 	});
 });
