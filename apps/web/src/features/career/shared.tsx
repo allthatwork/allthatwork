@@ -695,3 +695,6 @@ export function MemoryProposal(props: MemoryProposalProps) {
 /** A meeting place in the middle of a sentence ("· video call."): the generic kinds read in lower case. */
 export const midSentence = (place: string | undefined) =>
 	place && /^(video|phone) call$/i.test(place.trim()) ? place.trim().toLocaleLowerCase() : place;
+
+/** A drafted answer's note is shown after "Check before accepting:", so it doesn't start with "Check that" again. */
+export const withoutCheckThat = (note: string) => note.replace(/^\s*check that\s+/i, "");

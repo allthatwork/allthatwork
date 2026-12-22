@@ -43,7 +43,13 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 		resume: { id: "resume", data: defaultResumeData, updatedAt: new Date(), isLocked: false },
 		sets: [],
 		letter: null,
-		answers: [{ question: "Notice period?", answer: { answer: "Two weeks", factIds: [] }, note: null }],
+		answers: [
+			{
+				question: "Notice period?",
+				answer: { answer: "Two weeks", factIds: [] },
+				note: "Check that your contract says so.",
+			},
+		],
 		failed: [],
 	};
 	sessionStorage.setItem("career-draft:owner:prepare-review:job", JSON.stringify(review));
@@ -54,6 +60,7 @@ it("keeps a prepared answer beside the existing answers without crypto.randomUUI
 	);
 	fireEvent.click(screen.getByRole("button", { name: "Prepare drafts" }));
 	expect(workspace.save).not.toHaveBeenCalled();
+	expect(await screen.findByText("Check before accepting: your contract says so.")).toBeVisible();
 	fireEvent.click(await screen.findByRole("button", { name: "Keep answer" }));
 	await waitFor(() => expect(workspace.save).toHaveBeenCalled());
 	expect(await screen.findByText("Kept")).toBeVisible();

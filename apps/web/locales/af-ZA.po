@@ -1152,8 +1152,8 @@ msgstr "{0} van {1} toepaslike toetse geslaag"
 msgid "{0} of {1} applicable checks passed."
 msgstr "{0} van {1} toepaslike toetse geslaag."
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} characters"
 msgstr "{0} van {1} karakters"
@@ -1207,8 +1207,8 @@ msgstr "{0} van {1} vereistes het bewyse · {checked} nagegaan teen {factWords}"
 msgid "{0} of {1} terms found"
 msgstr "{0} van {1} terme gevind"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} words"
 msgstr "{0} van {1} woorde"
@@ -5846,8 +5846,10 @@ msgstr "Kontroleer nog een"
 msgid "Check any PDF, no account needed"
 msgstr "Gaan enige PDF na, geen rekening nodig nie"
 
-#. placeholder {0}: proposal.note
+#. placeholder {0}: withoutCheckThat(item.note)
+#. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/prepare-review.tsx
 msgid "Check before accepting: {0}"
 msgstr "Kontroleer voordat jy aanvaar: {0}"
 
@@ -26340,7 +26342,7 @@ msgstr "Gebruik jou voorkeure en die rolle wat gevind is"
 msgid "Uses your stories and applications"
 msgstr "Gebruik jou stories en aansoeke"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: factLabels( proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []), ).join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "Gebruik: {0}"

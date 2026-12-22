@@ -51,6 +51,13 @@ const LIMIT_APPROXIMATE =
 	/(?:^|[\s(~])(?:about|around|approximately|approx\.?|environ|ungefähr|etwa|aproximadamente|alrededor de|cerca de|~|ca\.?|circa|около|حوالي|تقريبا)\s*$/iu;
 
 /**
+ * A whole number: "1500", or grouped in threes the way the app's languages write it ("1,500", "1.500", "1 500",
+ * "1'500"). It never starts inside another number, so what isn't clearly one of these ("1,50", "v2.500") doesn't match.
+ */
+const LIMIT_NUMBER =
+	/(?<!\d|\d[.,'’٬])(?<number>(?<!\p{L})[1-9]\d{0,2}(?<separator>[.,'’٬ \u00a0\u2009\u202f])\d{3}(?:\k<separator>\d{3})*|\d+)/u;
+
+/**
  * A word or character limit stated in an application question, in the languages the app ships. Only an explicit
  * number next to a unit counts; "150 applications" or a year is not a limit. Floors ("at least 150 words") are not
  * caps, so they are not shown as a maximum. A character limit wins over a parenthetical/word conversion when both are
@@ -62,10 +69,10 @@ export function answerLimit(question: string): { kind: "words" | "characters"; m
 		{ kind: "words" as const, unit: LIMIT_WORDS },
 		{ kind: "characters" as const, unit: LIMIT_CHARACTERS },
 	]) {
-		// "150 words", "150-word", "150 palabras", "max. 200 Zeichen", "100 слов", "100 كلمة".
-		const pattern = new RegExp(`(\\d{1,4})\\s*(?:-\\s*)?(?:${unit.source})`, "giu");
+		// "150 words", "150-word", "150 palabras", "max. 200 Zeichen", "1,500 characters", "100 слов", "100 كلمة".
+		const pattern = new RegExp(`${LIMIT_NUMBER.source}\\s*(?:-\\s*)?(?:${unit.source})`, "giu");
 		for (const match of question.matchAll(pattern)) {
-			const max = Number(match[1]);
+			const max = Number(match.groups?.number?.replace(/\D/g, ""));
 			if (!Number.isInteger(max) || max <= 0 || max > 10_000) continue;
 			// Only a qualifier immediately before this number/unit qualifies it. A period in "approx." or "min." is
 			// part of the qualifier, while "Tell us about yourself in 150 words" is an ordinary cap.
@@ -90,6 +97,18 @@ export function answerLimit(question: string): { kind: "words" | "characters"; m
 			a.index - b.index,
 	);
 	return ranked[0] ? { kind: ranked[0].kind, max: ranked[0].max } : null;
+}
+
+/** A text's length in words or characters, the way an application form counts it. */
+export const answerSize = (text: string, kind: "words" | "characters") =>
+	kind === "words" ? text.split(/\s+/).filter(Boolean).length : [...text].length;
+
+/** A text measured against the limit its question states, or null when the question states none. */
+export function answerFit(question: string, text: string) {
+	const limit = answerLimit(question);
+	if (!limit) return null;
+	const size = answerSize(text, limit.kind);
+	return { ...limit, size, over: size > limit.max };
 }
 
 export const normalizeAnswerText = (value: string) =>

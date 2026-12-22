@@ -322,6 +322,100 @@ describe("model output past a cap", () => {
 	});
 });
 
+describe("a form answer and its question's limit", () => {
+	const task = { task: "answer", question: "Why us? (max 500 characters)", answer: "" } as const;
+	const sized = (length: number, letter = "a") => ({ text: letter.repeat(length), factIds: ["f1"], note: null });
+	/** Answers the model's requests in order; an Error fails its request. */
+	async function answered(replies: unknown[], { limits = {}, signal }: { limits?: object; signal?: AbortSignal } = {}) {
+		mocks.context = { ...contextWith({}), facts, limits: { ...aiLimitsSchema.parse({}), ...limits } };
+		const next = [...replies];
+		mocks.generate
+			.mockReset()
+			.mockImplementation(async (_model, _prompt, parser: { parse: (value: unknown) => unknown }, options: unknown) => {
+				const reply = next.shift();
+				if (typeof reply === "function") return reply(options);
+				if (reply instanceof Error) throw reply;
+				return parser.parse(reply);
+			});
+		const result = await generateCareer({
+			userId: "u1",
+			applicationId: "a1",
+			locale: "en-US",
+			task,
+			...(signal ? { signal } : {}),
+		});
+		return result.answer;
+	}
+	/** A model call that never answers and stops with its signal, as a provider's does. */
+	const hangs = ({ signal }: { signal: AbortSignal }) =>
+		new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true }));
+	beforeEach(() => {
+		mocks.fix.mockReset().mockRejectedValue(new Error("No fix was expected."));
+	});
+
+	it("asks once more when the draft is over, naming its size and the limit, and returns the second reply", async () => {
+		const answer = await answered([sized(512), { ...sized(480, "b"), factIds: ["f2"], note: "The dates." }]);
+		expect(answer).toMatchObject({ text: "b".repeat(480), factIds: ["f2"], note: "The dates." });
+		expect(mocks.generate).toHaveBeenCalledTimes(2);
+		expect(lastPrompt()).toContain("text has 512 characters, and the question's limit is 500.");
+		expect(lastPrompt()).toContain("a".repeat(512));
+	});
+
+	it("returns the second reply whole when it's over too, and asks no third time", async () => {
+		expect((await answered([sized(512), sized(505, "b")]))?.text).toBe("b".repeat(505));
+		expect(mocks.generate).toHaveBeenCalledTimes(2);
+	});
+
+	it("asks once for an answer at its limit", async () => {
+		expect((await answered([sized(500)]))?.text).toHaveLength(500);
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the first draft when the second request fails or comes back empty", async () => {
+		expect((await answered([sized(512), new Error("Provider down")]))?.text).toBe("a".repeat(512));
+		expect((await answered([sized(512), sized(0)]))?.text).toBe("a".repeat(512));
+	});
+
+	it("keeps the first draft at the time limit during the second request, and stops when the user does", async () => {
+		const answer = await answered([sized(512), hangs], { limits: { actionTimeoutSeconds: 0.05 } });
+		expect(answer?.text).toBe("a".repeat(512));
+		const stop = new AbortController();
+		const stopped = answered([sized(512), hangs], { signal: stop.signal });
+		await vi.waitFor(() => expect(mocks.generate).toHaveBeenCalledTimes(2));
+		stop.abort();
+		await expect(stopped).rejects.toMatchObject({ name: "AbortError" });
+	});
+
+	it("keeps the unchecked wording when only the checked one is over", async () => {
+		// The wording check measures UTF-16 units and a form counts characters, so an emoji leaves room to grow.
+		const stock = "I spearheaded 3 launches 🚀🚀🚀🚀🚀🚀.";
+		const longer = "I conscientiously led 3 launches.";
+		mocks.fix.mockResolvedValue(JSON.stringify({ texts: [{ id: "p0", text: longer, left: "" }] }));
+		const max = [...stock].length;
+		const ask = (limit: number) =>
+			run({ task: "answer", question: `Launches? (max ${limit} characters)`, answer: "" } as never, {
+				text: stock,
+				factIds: [],
+			});
+		expect([...longer].length).toBeGreaterThan(max);
+		expect((await ask(max)).result.answer?.text).toBe(stock);
+		expect((await ask(max + 50)).result.answer?.text).toBe(longer);
+	});
+
+	it("tells the model what the employer mustn't read, and how the note starts", async () => {
+		await answered([sized(10)]);
+		const prompt = lastPrompt();
+		for (const rule of [
+			"never mention Knowledge, evidence or facts in it",
+			'never write "shown here"',
+			"Never state in text that the user hasn't done something, lacks it or would have to learn it, unless a fact or their own draft says so",
+			"Put what is missing in note, and say plainly what the user should state themselves.",
+			'start it with the thing to check, without "Check" or "Check that"',
+		])
+			expect(prompt).toContain(rule);
+	});
+});
+
 describe("the writing rules and the wording pass", () => {
 	const stock = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
 	const plain = "I led 3 launches and used Kafka to cut costs by 40%.";

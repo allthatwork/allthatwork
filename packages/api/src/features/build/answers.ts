@@ -14,7 +14,7 @@ import { buildAnswersSystemPrompt } from "@reactive-resume/ai/prompts";
 import { db } from "@reactive-resume/db/client";
 import { application } from "@reactive-resume/db/schema";
 import { claimPattern, numberKey, numbersIn, PLACEHOLDERS } from "@reactive-resume/resume/claim-gate";
-import { answerLimit, normalizeAnswerText } from "@reactive-resume/schema/application-answers";
+import { answerFit, answerLimit, normalizeAnswerText } from "@reactive-resume/schema/application-answers";
 import { buildAnswersReplySchema } from "@reactive-resume/schema/build";
 import { WORKSPACE_ANSWERS } from "@reactive-resume/schema/career";
 import { promptStory } from "@reactive-resume/utils/knowledge";
@@ -141,9 +141,8 @@ function heldBack(field: FormField) {
 }
 
 const tooLong = (label: string, text: string) => {
-	const limit = answerLimit(label);
-	const size = limit?.kind === "words" ? text.split(/\s+/).filter(Boolean).length : [...text].length;
-	if (limit && size > limit.max) return `it is over the limit of ${limit.max} ${limit.kind}`;
+	const fit = answerFit(label, text);
+	if (fit?.over) return `it is over the limit of ${fit.max} ${fit.kind}`;
 	if (text.length > WORKSPACE_ANSWERS.answerChars) return `it is over ${WORKSPACE_ANSWERS.answerChars} characters`;
 	return null;
 };

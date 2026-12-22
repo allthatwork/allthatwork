@@ -6,7 +6,7 @@ import type { CareerWorkspace } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -950,9 +950,12 @@ it("commits a typed question on Draft and measures the proposal against the ques
 	fireEvent.change(screen.getByRole("textbox", { name: "Question from the form" }), {
 		target: { value: "Describe reliability (150 words max)" },
 	});
+	// Pressing Draft keeps the field's focus: leaving it would move the button before the click lands.
+	expect(fireEvent.mouseDown(screen.getByRole("button", { name: "Draft" }))).toBe(false);
 	await act(async () => {
 		fireEvent.click(screen.getByRole("button", { name: "Draft" }));
 	});
+	expect(screen.queryByRole("textbox", { name: "Question from the form" })).toBeNull();
 	expect(api.save.mock.calls.at(-1)?.[0]).toMatchObject({
 		answers: [expect.objectContaining({ question: "Describe reliability (150 words max)" })],
 	});
@@ -964,6 +967,123 @@ it("commits a typed question on Draft and measures the proposal against the ques
 	);
 	expect(await screen.findByText("Check before accepting: Check the ownership claim.")).toBeTruthy();
 	expect(screen.getByText("3 of 150 words")).toBeTruthy();
+});
+
+describe("a drafted form answer", () => {
+	const answers = (...questions: string[]) => {
+		api.data.workspace = {
+			...EMPTY_WORKSPACE,
+			answers: questions.map((question, index) => ({ id: `q${index}`, question, answer: "", factIds: [] })),
+		};
+	};
+	const draft = async (reply: { text: string; factIds?: string[]; note?: string | null }) => {
+		api.generate.mockResolvedValue({ item: null, answer: { factIds: [], note: null, ...reply } });
+		mount(<ApplyTab {...props} />);
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button", { name: /^(Draft|Tighten)$/ }));
+		});
+		await screen.findByRole("button", { name: "Accept" });
+	};
+	/** The review box as it reads: the words, with a break where the text has one. */
+	const box = () => {
+		const text = document.querySelector("p.whitespace-pre-line")?.textContent ?? "";
+		return text
+			.replace(/ *\n */g, "\n")
+			.replace(/ +/g, " ")
+			.trim();
+	};
+
+	it("is offered with an amber count when it's over the limit", async () => {
+		answers("Why us? (max 500 characters)");
+		await draft({ text: "a".repeat(512) });
+		const count = screen.getByText("512 of 500 characters");
+		expect(count).toHaveClass("text-warn-text");
+		expect(screen.getByRole("button", { name: "Accept" })).toBeEnabled();
+		expect(box()).toBe("a".repeat(512));
+	});
+
+	it("shows its paragraphs and single line breaks", async () => {
+		answers("Why us?");
+		const text = "First one.\n\nSecond one.\n\nThird one:\n- a line\n- another\n\nFourth one.";
+		await draft({ text });
+		expect(box()).toBe(text);
+	});
+
+	it.each([
+		["the same paragraphs", "One old.\n\nTwo.", "One new.\n\nTwo.", "One new. old.\n\nTwo."],
+		["a paragraph cut from the middle", "One.\n\nGone now.\n\nTwo.", "One.\n\nTwo.", "One.\n\nGone now.\n\nTwo."],
+		["the last paragraph cut", "One.\n\nGone now.", "One.", "One.\n\nGone now."],
+		["two paragraphs joined", "One.\n\nTwo.", "One. Two.", "One. Two."],
+		[
+			"two joined with new words",
+			"I ran it.\n\nThen left.",
+			"I ran it well. Then left.",
+			"I ran it well. it. Then left.",
+		],
+		["a paragraph split in two", "One. Two.", "One.\n\nTwo.", "One.\n\nTwo."],
+	])("keeps the draft's paragraphs beside removed words: %s", async (_name, before, after, shown) => {
+		api.data.workspace = {
+			...EMPTY_WORKSPACE,
+			answers: [{ id: "q0", question: "Why us?", answer: before, factIds: [] }],
+		};
+		await draft({ text: after });
+		expect(box()).toBe(shown);
+	});
+
+	it("names each fact it uses once, with enough of it to tell two apart", async () => {
+		const start = "At Larkfield Freight, wrote the rollout controller that every product team";
+		api.data.facts = [
+			{ id: "f1", text: `${start} uses to stop bad releases` },
+			{ id: "f2", text: `${start} reads the documentation of` },
+			{ id: "f3", text: "Holds the Certified Kubernetes Administrator certificate" },
+			{ id: "f4", text: "Holds the Certified Kubernetes Administrator certificate" },
+		];
+		answers("Why us?");
+		await draft({ text: "Because.", factIds: ["f1", "f2", "f3", "f4", "f1"] });
+		const labels = (screen.getByText(/^Uses: /).textContent ?? "").replace("Uses: ", "").split(" · ");
+		expect(labels).toHaveLength(3);
+		expect(new Set(labels).size).toBe(3);
+		expect(labels[0]).toContain("uses to stop");
+		expect(labels[2]).toBe("Holds the Certified Kubernetes Administrator certificate");
+	});
+
+	it("cuts a long fact at a word near 60 characters", async () => {
+		api.data.facts = [
+			{ id: "f1", text: "At Larkfield Freight, wrote the rollout controller that every product team uses daily" },
+		];
+		answers("Why us?");
+		await draft({ text: "Because.", factIds: ["f1"] });
+		expect(screen.getByText("Uses: At Larkfield Freight, wrote the rollout controller that…")).toBeTruthy();
+	});
+
+	it("hides the line about linked facts until it's accepted or rejected", async () => {
+		answers("Why us?");
+		await draft({ text: "Because." });
+		expect(screen.queryByText("No facts linked yet")).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: "Reject" }));
+		expect(await screen.findByText("No facts linked yet")).toBeTruthy();
+	});
+
+	it("shows a note without a second 'Check that'", async () => {
+		answers("Why us?");
+		await draft({ text: "Because.", note: "Check that the second paragraph matches how you moved each service." });
+		expect(
+			screen.getByText("Check before accepting: the second paragraph matches how you moved each service."),
+		).toBeTruthy();
+	});
+
+	it("counts in the unit of each question's limit until a click switches every question", () => {
+		answers("Why us? (max 500 characters)", "Why you? (max 50 words)", "Anything else?");
+		mount(<ApplyTab {...props} />);
+		expect(screen.getByRole("button", { name: "0 of 500 characters" })).toBeTruthy();
+		expect(screen.getByRole("button", { name: "0 of 50 words" })).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "0 words" }));
+		expect(screen.getByRole("button", { name: "0 of 500 characters" })).toBeTruthy();
+		expect(screen.getAllByRole("button", { name: "0 characters" })).toHaveLength(2);
+		fireEvent.click(screen.getByRole("button", { name: "0 of 500 characters" }));
+		expect(screen.getByRole("button", { name: "0 of 50 words" })).toBeTruthy();
+		expect(screen.getAllByRole("button", { name: "0 words" })).toHaveLength(2);
+	});
 });
 
 it("confirms a Saved-to-Interview move as one change before anything is written", async () => {
