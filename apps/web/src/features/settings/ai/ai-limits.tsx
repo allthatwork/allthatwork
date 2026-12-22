@@ -4,6 +4,7 @@ import { t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouteContext } from "@tanstack/react-router";
 import { useId, useState } from "react";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { Button } from "@reactive-resume/ui/components/button";
@@ -32,12 +33,41 @@ type LimitSpec = { name: Field; label: ReactNode; unit: string; blank?: Blank };
 type LimitGroup = { legend: ReactNode; description?: ReactNode; limits: LimitSpec[] };
 
 export function AiLimitsSection() {
+	const { flags } = useRouteContext({ strict: false });
 	const characters = t`characters`;
 	const seconds = t`seconds`;
 	const requirements = t`requirements`;
 	const calls = t`calls`;
 	const tokens = t`tokens`;
 	const automatic = t`Automatic`;
+	const providerDefault = { placeholder: t`Provider default`, hint: t`Blank uses your provider's default.` };
+	// On a server without built-in builds these limits do nothing.
+	const buildLimits: LimitGroup[] = flags?.builtInBuilds
+		? [
+				{
+					legend: <Trans>Resume builds</Trans>,
+					description: (
+						<Trans>Applies to each AI call a resume build makes. Raise the time limit for a slow local model.</Trans>
+					),
+					limits: [
+						{
+							name: "buildCallTimeoutSeconds",
+							label: <Trans>Time limit for one build call</Trans>,
+							unit: seconds,
+						},
+						{
+							name: "buildOutputTokens",
+							label: <Trans>Length of each build call's answer</Trans>,
+							unit: tokens,
+							blank: providerDefault,
+						},
+						{ name: "buildPostingChars", label: <Trans>Posting in each build call</Trans>, unit: characters },
+						{ name: "buildFactChars", label: <Trans>Facts in each build call</Trans>, unit: characters },
+						{ name: "buildStoryChars", label: <Trans>Stories in each build call</Trans>, unit: characters },
+					],
+				},
+			]
+		: [];
 
 	return (
 		<SettingsSection
@@ -183,6 +213,7 @@ export function AiLimitsSection() {
 							},
 						],
 					},
+					...buildLimits,
 					{
 						legend: <Trans>Voice</Trans>,
 						limits: [
@@ -214,7 +245,7 @@ export function AiLimitsSection() {
 								name: "jsonOutputTokens",
 								label: <Trans>Length of structured answers</Trans>,
 								unit: tokens,
-								blank: { placeholder: t`Provider default`, hint: t`Blank uses your provider's default.` },
+								blank: providerDefault,
 							},
 						],
 					},

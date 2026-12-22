@@ -4431,6 +4431,10 @@ msgid "Applied. The application is updated."
 msgstr "ପ୍ରୟୋଗ ହେଲା। ଆବେଦନ ଅପଡେଟ୍ ହୋଇଛି।"
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Applies to each AI call a resume build makes. Raise the time limit for a slow local model."
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Applies to every request that has no limit of its own above: Writing review, Improve, reading PDF and Word files, and drafting letters."
 msgstr ""
 
@@ -10333,6 +10337,10 @@ msgid "Facts in each action"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Facts in each build call"
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Facts returned by one knowledge search"
 msgstr ""
 
@@ -13280,6 +13288,10 @@ msgid "Length is not a defect, and there is no universal one-page rule. Keep the
 msgstr "ଲମ୍ବ ଏକ ତ୍ରୁଟି ନୁହେଁ, ଏବଂ କୌଣସି ସାର୍ବଜନୀନ ଏକ-ପୃଷ୍ଠା ନିୟମ ନାହିଁ। ଯେଉଁ ପୃଷ୍ଠାଗୁଡ଼ିକ ନିଜର ସ୍ଥାନ ଅର୍ଜନ କରନ୍ତି ସେଗୁଡ଼ିକୁ ରଖନ୍ତୁ।"
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Length of each build call's answer"
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Length of each model call's answer"
 msgstr ""
 
@@ -15930,6 +15942,7 @@ msgstr "ଆପଣଙ୍କ ରେଜ୍ୟୁମେରେ ନାହିଁ"
 msgid "Not in your resume · add only if true"
 msgstr "ତୁମର ରେଜୁମ୍ ରେ ନୁହେଁ · କେବଳ ସତ ହେଲେ ଯୋଗ କର |"
 
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
 msgstr ""
@@ -17805,6 +17818,10 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Posting in each action"
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Posting in each build call"
 msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -19815,6 +19832,7 @@ msgid "resume builder"
 msgstr "ଜୀବନବୃତ୍ତାନ୍ତ ତିଆରି"
 
 #: src/features/ai/usage.tsx
+#: src/features/settings/ai/ai-limits.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Resume builds"
 msgstr ""
@@ -22870,6 +22888,10 @@ msgid "Stories in each action"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
+msgid "Stories in each build call"
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
 msgid "Stories returned by one knowledge search"
 msgstr ""
 
@@ -24876,6 +24898,10 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Time limit for Fit, Apply and other actions"
+msgstr ""
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "Time limit for one build call"
 msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
