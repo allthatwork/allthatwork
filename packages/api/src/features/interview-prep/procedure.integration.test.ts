@@ -390,6 +390,234 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 		expect((await saved()).items[0]?.outdated).toBe(true);
 	});
 
+	const verdictsOf = (name: string) => [
+		{ tag: "contradicted" as const, text: `In ${name} you said 1200 machines. Your Knowledge says 600.` },
+		{ tag: "observation" as const, text: "Ines allows 8 seconds of a blank screen at most." },
+	];
+	/** A debrief as it is saved: what was typed, and what the review of it found. */
+	const debrief = (name: string, values: Partial<typeof tables.careerArtifact.$inferInsert> = {}) => ({
+		id: name,
+		userId: "alice",
+		applicationId: "app",
+		interviewId: "past",
+		title: name,
+		data: {
+			kind: "debrief" as const,
+			round: `Round ${name}`,
+			question: `Question asked in ${name}`,
+			answer: `Transcript typed for ${name}`,
+			landed: "mixed" as const,
+			title: `Title of ${name}`,
+			verdicts: verdictsOf(name),
+			nextRound: `Advice after ${name}`,
+			priority: `Priority after ${name}`,
+			remember: `Remember from ${name}`,
+			plan: [{ day: "mon" as const, minutes: 10, task: `Task from ${name}` }],
+		},
+		evidence: { factIds: ["corrected"], storyIds: [] },
+		inputVersion: "v1",
+		createdAt: new Date(Date.now() - 24 * HOUR_MS),
+		...values,
+	});
+	/** Every fact last changed long ago, so no debrief is older than a change to Knowledge. */
+	const settleKnowledge = () => db().update(tables.careerFact).set({ updatedAt: BEFORE });
+	const message = () => {
+		const [user] = (JSON.parse(brief()) as { role: string; content: { text: string }[] }[]).filter(
+			(entry) => entry.role === "user",
+		);
+		return JSON.parse(user?.content[0]?.text ?? "{}") as {
+			earlierRounds?: { round: string; date: string }[];
+			preferences?: Record<string, unknown>;
+		};
+	};
+	const roundsSent = () => message().earlierRounds?.map(({ round }) => round);
+
+	it("sends what the earlier rounds found and what Preferences allow, and trusts neither as evidence", async () => {
+		await settleKnowledge();
+		const data = careerProfileDataSchema.parse({
+			maxOfficeDays: 1,
+			builtInBuilds: true,
+			buildModels: { mode: "manual", writer: "w", reviewers: ["a", "b"] },
+		});
+		await db().update(tables.careerProfile).set({ data }).where(eq(tables.careerProfile.userId, "alice"));
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		models.behave.set("made-up-w", [
+			briefed({
+				talkingPoints: [{ text: "You ran 1200 machines.", factIds: ["corrected"] }, ...REPLY.talkingPoints],
+				gaps: [
+					{ text: "You said 1200 machines.", status: "closed", answer: "I ran 1200.", factIds: ["corrected"] },
+					{ text: "Ines allows 8 seconds.", status: "narrower", answer: "I ran 600.", factIds: ["corrected"] },
+				],
+			}),
+		]);
+		const run = await begin();
+		expect(await drive(run.id)).toMatchObject({ status: "completed", error: null });
+
+		expect(message().earlierRounds).toEqual([
+			{
+				round: "Round first",
+				date: expect.any(String),
+				verdicts: verdictsOf("first"),
+				nextRound: "Advice after first",
+				priority: "Priority after first",
+				remember: "Remember from first",
+			},
+		]);
+		for (const typed of ["Transcript typed", "Question asked", "Title of", "Task from"])
+			expect(JSON.stringify(models.asked)).not.toContain(typed);
+		expect(message().preferences).toMatchObject({ maxOfficeDays: 1, timezone: "UTC" });
+		expect(message().preferences).not.toHaveProperty("buildModels");
+		// The reviewers stay blind to it.
+		const reviews = JSON.stringify(models.asked.filter((call) => call.model !== "made-up-w"));
+		for (const text of ["1200", "8 seconds", "maxOfficeDays"]) expect(reviews).not.toContain(text);
+
+		const { data: review } = await onlyReview();
+		expect(review.talkingPoints).toEqual(REPLY.talkingPoints);
+		expect(review.gaps).toEqual([
+			{ text: "You said 1200 machines.", status: "open", answer: "", factIds: ["corrected"] },
+			{ text: "Ines allows 8 seconds.", status: "narrower", answer: "I ran 600.", factIds: ["corrected"] },
+		]);
+	});
+
+	it("reads the newest three debriefs of this application's earlier rounds, and no others", async () => {
+		await settleKnowledge();
+		await db()
+			.insert(tables.application)
+			.values({ id: "other", userId: "alice", company: "Other", role: "Engineer", activity: [] });
+		await db()
+			.insert(tables.careerArtifact)
+			.values([
+				...[5, 2, 4, 3].map((hours) =>
+					debrief(`${hours} hours ago`, { createdAt: new Date(Date.now() - hours * HOUR_MS) }),
+				),
+				debrief("another application", { applicationId: "other", interviewId: null }),
+				debrief("no application", { applicationId: null, interviewId: null }),
+				debrief("this round", { interviewId: "next" }),
+				debrief("a later round", { interviewId: "later" }),
+				debrief("a deleted round", { interviewId: "gone" }),
+			]);
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual(["Round 2 hours ago", "Round 3 hours ago", "Round 4 hours ago"]);
+	});
+
+	it.each([
+		["corrected", { text: "Speaks two invented languages." }, ["Round first"]],
+		["switched off", { status: "excluded" }, []],
+		["kept for another application", { applicationId: "other" }, []],
+	] as const)("sends a debrief from before a fact was %s: %j", async (_name, change, sent) => {
+		await settleKnowledge();
+		await db()
+			.insert(tables.application)
+			.values({ id: "other", userId: "alice", company: "Other", role: "Engineer", activity: [] });
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		await career.updateFact("alice", { id: "old", ...change });
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual(sent);
+	});
+
+	it("doesn't send a debrief from before a correction the review isn't told about", async () => {
+		await settleKnowledge();
+		// Corrected after the debrief and before the version was sent: today's wording is all the review compares.
+		const [at, saved] = [new Date("2026-11-08T12:00:00.000Z"), new Date("2026-11-05T12:00:00.000Z")];
+		await db()
+			.update(tables.careerFact)
+			.set({
+				text: "Ran a made-up migration.",
+				revisions: [
+					{
+						text: "Ran the secret Willow migration.",
+						at: at.toISOString(),
+						category: "accomplishment",
+						applicationId: null,
+					},
+				],
+			})
+			.where(eq(tables.careerFact.id, "old"));
+		await db()
+			.insert(tables.careerArtifact)
+			.values(debrief("first", { createdAt: saved }));
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual([]);
+	});
+
+	it("still sends a debrief after a change to a fact this job never read", async () => {
+		await settleKnowledge();
+		await db()
+			.insert(tables.application)
+			.values({ id: "other", userId: "alice", company: "Other", role: "Engineer", activity: [] });
+		await db()
+			.insert(tables.careerFact)
+			.values([
+				fact("others", "Kept for the other job.", { applicationId: "other" }),
+				fact("others-off", "Also kept for the other job.", { applicationId: "other" }),
+			]);
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		await career.updateFact("alice", { id: "others", text: "Kept for the other job, reworded." });
+		await career.updateFact("alice", { id: "others-off", status: "excluded" });
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual(["Round first"]);
+	});
+
+	it("keeps a number the call sent elsewhere, though an earlier round has it too", async () => {
+		await settleKnowledge();
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		const data = { ...debrief("first").data, nextRound: "Next is 60 minutes. They want 2 office days." };
+		await db().update(tables.careerArtifact).set({ data });
+		const profile = tables.careerProfile;
+		await db()
+			.update(profile)
+			.set({ data: sql`jsonb_set(${profile.data}, '{maxOfficeDays}', '2')` });
+		const doubts = ["They want 2 office days a week."];
+		models.behave.set("made-up-w", [briefed({ headline: "You have 60 minutes: open with the farm.", doubts })]);
+		await drive((await begin()).id);
+		expect((await onlyReview()).data).toMatchObject({ headline: "You have 60 minutes: open with the farm.", doubts });
+	});
+
+	it("doesn't send a debrief from before a fact was forgotten, or one that used a fact this job leaves out", async () => {
+		await settleKnowledge();
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		await career.saveOverride("alice", { applicationId: "app", factId: "corrected", mode: "exclude" });
+		models.behave.set("made-up-w", [briefed({ changes: [], gaps: [], talkingPoints: [] })]);
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual([]);
+		await db().delete(tables.careerFactOverride);
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual(["Round first"]);
+		await career.forgetFact("alice", "old");
+		await drive((await begin()).id);
+		expect(roundsSent()).toEqual([]);
+	});
+
+	it("finishes a review set up before it read earlier rounds with the message it had", async () => {
+		await settleKnowledge();
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		const run = await begin();
+		await drive(run.id, "setup");
+		const step = tables.careerRunStep;
+		await db()
+			.update(step)
+			.set({ output: sql`${step.output} - 'readsEarlierRounds'` })
+			.where(and(eq(step.runId, run.id), eq(step.key, "setup")));
+		expect(await drive(run.id)).toMatchObject({ status: "completed", error: null });
+		expect(message()).not.toHaveProperty("earlierRounds");
+		expect(message()).not.toHaveProperty("preferences");
+		const { data } = await onlyReview();
+		expect(data).toMatchObject({ headline: REPLY.headline, talkingPoints: REPLY.talkingPoints });
+	});
+
+	it("cuts a long headline to a row, and names the job when it repeats what only an earlier round said", async () => {
+		await settleKnowledge();
+		await db().insert(tables.careerArtifact).values(debrief("first"));
+		const headline = "They will go deep on failover, and your resume never mentions it, so be ready to explain it";
+		models.behave.set("made-up-w", [briefed({ headline }), briefed({ headline: "Lead with 1200 machines." })]);
+		await drive((await begin()).id);
+		await drive((await begin()).id);
+		expect((await saved()).items.map((item) => item.title)).toEqual([
+			"Fictional Robotics · Platform Engineer",
+			"They will go deep on failover, and your resume never mentions it…",
+		]);
+	});
+
 	it("builds the job while its review waits at a provider limit, then saves the review once", async () => {
 		models.behave.set("made-up-a", [limited, scored(72, "yes")]);
 		models.behave.set("made-up-b", [limited, scored(64, "maybe")]);

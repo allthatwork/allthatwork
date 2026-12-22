@@ -459,6 +459,36 @@ async function invalidateMemory(userId: string, id: string, tx: DbOrTx, forgotte
 	);
 }
 
+/**
+ * When a fact this application could read last stopped reaching the AI, or was corrected before `since`. A later
+ * correction doesn't count: an interview review compares the wording at `since` with today's, so it is sent both.
+ */
+async function hiddenAt(userId: string, { applicationId, since }: { applicationId: string; since: Date }) {
+	const facts = await db
+		.select({
+			applicationId: tables.careerFact.applicationId,
+			status: tables.careerFact.status,
+			revisions: tables.careerFact.revisions,
+			updatedAt: tables.careerFact.updatedAt,
+		})
+		.from(tables.careerFact)
+		.where(
+			and(
+				eq(tables.careerFact.userId, userId),
+				or(sql`${tables.careerFact.status} <> 'active'`, sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`),
+			),
+		);
+	const readHere = (id: string | null | undefined) => !id || id === applicationId;
+	const times = facts.flatMap((fact) => {
+		// Forgetting a fact drops where it was kept before, so a forgotten one always counts.
+		if (fact.status === "forgotten") return [fact.updatedAt];
+		if (![fact, ...fact.revisions].some((kept) => readHere(kept.applicationId))) return [];
+		if (fact.status !== "active" || !readHere(fact.applicationId)) return [fact.updatedAt];
+		return fact.revisions.map((revision) => new Date(revision.at)).filter((at) => at <= since);
+	});
+	return times.length ? new Date(Math.max(...times.map(Number))) : undefined;
+}
+
 type FactRow = typeof tables.careerFact.$inferSelect;
 
 async function keepReach(
@@ -786,21 +816,30 @@ export const careerService = {
 		const { text, id } = await sourceText(userId, source, applicationId);
 		return source.quote.trim() && text.includes(source.quote) ? { ...source, id } : null;
 	},
-	memoryCutoff: async (userId: string) => {
-		const [row] = await db
-			.select({ at: tables.careerFact.updatedAt })
-			.from(tables.careerFact)
-			.where(
-				and(
-					and(
-						eq(tables.careerFact.userId, userId),
-						availableApplicationContext(userId, tables.careerFact.applicationId),
-					),
-					or(sql`${tables.careerFact.status} <> 'active'`, sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`),
-				),
-			)
-			.orderBy(desc(tables.careerFact.updatedAt))
-			.limit(1);
+	/**
+	 * When a fact was last corrected or stopped reaching the AI: text written before it may repeat what it said. An
+	 * interview review passes its application and date, which count fewer changes (`hiddenAt`).
+	 */
+	memoryCutoff: async (userId: string, review?: { applicationId: string; since: Date }) => {
+		const [row] = review
+			? [{ at: await hiddenAt(userId, review) }]
+			: await db
+					.select({ at: tables.careerFact.updatedAt })
+					.from(tables.careerFact)
+					.where(
+						and(
+							and(
+								eq(tables.careerFact.userId, userId),
+								availableApplicationContext(userId, tables.careerFact.applicationId),
+							),
+							or(
+								sql`${tables.careerFact.status} <> 'active'`,
+								sql`jsonb_array_length(${tables.careerFact.revisions}) > 0`,
+							),
+						),
+					)
+					.orderBy(desc(tables.careerFact.updatedAt))
+					.limit(1);
 		const groups = await db
 			.select({ group: tables.careerFactGroup.group, at: tables.careerFactGroup.updatedAt })
 			.from(tables.careerFactGroup)

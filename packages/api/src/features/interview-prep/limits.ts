@@ -19,5 +19,11 @@ export const MISSING_FACTS_MAX = 8;
 /** Times the writer is asked again when its reply can't be read: once, as the draft step does. */
 export const BRIEF_RERUNS = 1;
 
+/** Debriefs of earlier rounds the brief reads, the newest first: enough for the rounds before a final one. */
+export const EARLIER_ROUNDS_MAX = 3;
+
+/** The headline's most words: a row in Library shows about this many. */
+export const HEADLINE_WORDS = 12;
+
 /** The headline's most characters, as `interviewReviewSchema` has it: one line in Library. */
 export const HEADLINE_CHARS = 200;

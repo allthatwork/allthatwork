@@ -114,6 +114,8 @@ export async function setup({ run, signal }: StepContext) {
 			lineup,
 			sha256,
 			inputVersion: version,
+			// A run set up before the brief read earlier rounds has no such field, and finishes with the message it had.
+			readsEarlierRounds: true as boolean | undefined,
 		},
 	};
 }

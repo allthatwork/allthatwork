@@ -16,6 +16,7 @@ import {
 	DOUBTS_MAX,
 	GAPS_MAX,
 	HEADLINE_CHARS,
+	HEADLINE_WORDS,
 	MISSING_FACTS_MAX,
 	TALKING_POINTS_MAX,
 } from "./limits";
@@ -32,6 +33,13 @@ export function emptyFieldsOf(card: Card, interviewId: string): InterviewReview[
 		...(card.salary?.trim() ? [] : (["salary"] as const)),
 		...(interview?.type === "interview" && !interview.participants.length ? (["interviewers"] as const) : []),
 	];
+}
+
+/** The headline in at most `HEADLINE_WORDS` words: the prompt asks for them, and a longer one is cut. */
+export function shortHeadline(text: string) {
+	const words = text.trim().split(/\s+/u);
+	const cut = words.slice(0, HEADLINE_WORDS).join(" ");
+	return (words.length > HEADLINE_WORDS ? `${cut.replace(/[\s.,;:!?–—-]+$/u, "")}…` : cut).slice(0, HEADLINE_CHARS);
 }
 
 const citedFacts = (review: Pick<InterviewReview, "changes" | "gaps" | "talkingPoints">) => [
@@ -64,9 +72,9 @@ export async function finish({ run, inputs, lockRun }: StepContext): Promise<Ste
 		const changes = brief.changes.filter((change) => reaching.has(change.factId));
 		const data = interviewReviewSchema.parse({
 			kind: "interview-review",
-			// The headline names no facts, so once one is gone it can't be trusted not to repeat it.
-			headline:
-				reaching.size === cited.length ? brief.headline : `${card.company} · ${card.role}`.slice(0, HEADLINE_CHARS),
+			// The headline names no facts, so once one is gone it can't be trusted not to repeat it. An empty one repeated
+			// a number that only an earlier round had.
+			headline: shortHeadline((reaching.size === cited.length && brief.headline) || `${card.company} · ${card.role}`),
 			resume: { source: setup.resume.source, name: setup.resume.name, date: setup.resume.date },
 			reviewers: review.reviewers.map(({ answeredModel, model, fit, verdict, independent }) => ({
 				model: answeredModel ?? model,
