@@ -168,25 +168,34 @@ function refusalOf(
 	return null;
 }
 
+/** Sends the prompt to the model that wrote the texts and returns the reply's text. */
+type WriteFix = (prompt: { system: string; prompt: string }) => Promise<string>;
+
 /**
  * Scores the texts and has the flagged ones fixed in one call to the connection that wrote them, with no fallback: a
  * second model would be a second writer. With nothing flagged no model is called. Only an aborted signal is thrown on.
- * The ids must be unique.
+ * The ids must be unique. A caller outside a build passes `write`, which makes the call its own way.
  */
 export async function writingPass({
 	texts,
 	posting,
 	rules,
 	writtenBy,
+	write,
 	userId,
 	signal,
 }: Sources & {
 	texts: readonly WritingText[];
-	/** The connection that wrote the texts and the model it answered as. */
-	writtenBy: Pick<WrittenBy, "connection" | "model">;
 	userId: string;
 	signal: AbortSignal;
-}): Promise<WritingPass> {
+} & (
+		| {
+				/** The connection that wrote the texts and the model it answered as. */
+				writtenBy: Pick<WrittenBy, "connection" | "model">;
+				write?: undefined;
+		  }
+		| { write: WriteFix; writtenBy?: undefined }
+	)): Promise<WritingPass> {
 	const pass: WritingPass = { texts: [], error: null, operationIds: [], usage: {} };
 	// What the pass was doing, so a failure says what broke and never repeats a provider's own words.
 	let failure = WRITING_CHECK_FAILED;
@@ -204,23 +213,31 @@ export async function writingPass({
 			posting: posting.slice(0, limits.buildPostingChars),
 			rules: { approvedWordings: rules.approvedWordings, rejectedClaims: rules.rejectedClaims },
 		};
-		const reply = await callWriter({
-			userId,
-			system: buildWritingSystemPrompt,
-			content: [{ type: "text", text: JSON.stringify(message) }],
-			signal,
-			lineup: { writer: writtenBy.connection, fallbacks: [] },
-		});
-		signal.throwIfAborted();
-		if ("pause" in reply) return { ...pass, error: WRITING_LIMITED };
-		pass.operationIds.push(reply.operationId);
-		pass.usage = reply.usage;
+		const prompt = JSON.stringify(message);
+		let replied: string;
+		if (write) {
+			replied = await write({ system: buildWritingSystemPrompt, prompt });
+			signal.throwIfAborted();
+		} else {
+			const reply = await callWriter({
+				userId,
+				system: buildWritingSystemPrompt,
+				content: [{ type: "text", text: prompt }],
+				signal,
+				lineup: { writer: writtenBy.connection, fallbacks: [] },
+			});
+			signal.throwIfAborted();
+			if ("pause" in reply) return { ...pass, error: WRITING_LIMITED };
+			pass.operationIds.push(reply.operationId);
+			pass.usage = reply.usage;
 
-		// A connection that routes to several models can answer with another one, and the reviewers must not share it.
-		if (reply.answeredModel !== writtenBy.model) return { ...pass, error: WRITING_OTHER_MODEL };
+			// A connection that routes to several models can answer with another one, and the reviewers must not share it.
+			if (reply.answeredModel !== writtenBy.model) return { ...pass, error: WRITING_OTHER_MODEL };
+			replied = reply.text;
+		}
 
 		failure = WRITING_UNREADABLE;
-		const fixes = new Map(callJson(buildWritingReplySchema, reply.text).texts.map((fix) => [fix.id, fix]));
+		const fixes = new Map(callJson(buildWritingReplySchema, replied).texts.map((fix) => [fix.id, fix]));
 
 		failure = WRITING_CHECK_FAILED;
 		const known = knownNames([posting, ...texts.map(({ text }) => text)]);

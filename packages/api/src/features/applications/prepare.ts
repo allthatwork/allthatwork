@@ -6,7 +6,7 @@ import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
 import { actionDeadline } from "../ai/request-limits";
 import { generateCareer } from "../career/generate";
 import { careerService } from "../career/service";
-import { draftLetterBody } from "../cover-letters/draft";
+import { collectLetterDraft, draftLetterBody } from "../cover-letters/draft";
 import { coverLetterService } from "../cover-letters/service";
 import { resumeService } from "../resume/service";
 import { reviewApplicationResume } from "./resume-review";
@@ -68,16 +68,13 @@ export async function prepareApplication(
 			id: draftLetter.id,
 			variant: "draft",
 			includeProvenance: true,
+			includeRewrite: true,
 			signal,
 		});
-		let text = "";
-		const ids: string[] = [];
-		for await (const part of stream) {
-			if (typeof part === "string") text += part;
-			else ids.push(part.aiOperationId);
-		}
-		signal.throwIfAborted();
-		return { document: draftLetter, text: text.trim(), aiOperationIds: ids };
+		const drafted = await collectLetterDraft(stream);
+		// A draft the time limit cut has thrown by now, so a limit reached since then keeps it.
+		input.signal?.throwIfAborted();
+		return { document: draftLetter, ...drafted };
 	};
 	const [letter, answers] = await Promise.all([
 		letterResult().catch(() => {
@@ -113,7 +110,7 @@ export async function prepareApplication(
 			}),
 		),
 	]);
-	signal.throwIfAborted();
+	input.signal?.throwIfAborted();
 	return {
 		threadId: tailoring.conversation?.thread.id ?? null,
 		assistantText: (tailoring.conversation?.messages ?? [])

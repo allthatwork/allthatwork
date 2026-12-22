@@ -7,6 +7,10 @@ const readPrompt = (filename: string) => {
 	return readFileSync(new URL(`./prompts/${filename}`, import.meta.url), "utf-8");
 };
 
+// How text the user will send is worded: the patterns `checkWriting` finds, said once in each prompt that writes some.
+export const writingRulesPrompt = readPrompt("writing-rules.md").trim();
+const readWriterPrompt = (filename: string) => readPrompt(filename).replace("{{WRITING_RULES}}", writingRulesPrompt);
+
 // ponytail: single template with per-source substitutions; produced text is identical per source type
 const parserTemplate = `${safetySystemPrompt}\n\n${readPrompt("parser-system.md")}`;
 
@@ -50,9 +54,9 @@ export const dorelSystemPrompt = readPrompt("dorel-system.md")
 	.replaceAll("{{ASSISTANT_NAME}}", ASSISTANT_NAME)
 	.replaceAll("{{APP_NAME}}", APP_NAME);
 
-const assistantSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("assistant-system.md")}`;
-export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readPrompt("career-system.md")}`;
-const atsReviewSystemPrompt = readPrompt("ats-review-system.md");
+const assistantSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readWriterPrompt("assistant-system.md")}`;
+export const careerSystemPromptTemplate = `${safetySystemPrompt}\n\n${dorelSystemPrompt}\n\n${readWriterPrompt("career-system.md")}`;
+const atsReviewSystemPrompt = readWriterPrompt("ats-review-system.md");
 // The resume build's writer; `callModel` puts the safety rules first.
 const buildDraftSystemPrompt = readPrompt("build-draft.md");
 // The fit steps' whole-bullet moves, and the editor pass over the rendered pages.
@@ -86,9 +90,11 @@ export function buildReviewerPrompt(input: { date: string; posting: string; resu
 }
 const atsReviewUserPromptTemplate = readPrompt("ats-review-user.md");
 const docxParserUserPrompt = readPrompt("docx-parser-user.md");
-const improveSystemPrompt = readPrompt("improve-system.md");
+const improveSystemPrompt = readWriterPrompt("improve-system.md");
 const improveUserPromptTemplate = readPrompt("improve-user.md");
-const letterDraftSystemPrompt = `${safetySystemPrompt}\n\n${readPrompt("letter-draft-system.md")}`;
+const letterDraftSystemPrompt = `${safetySystemPrompt}\n\n${readWriterPrompt("letter-draft-system.md")}`;
+// The follow-up message to a recruiter; `generatePlainText` puts the safety rules first.
+const followUpSystemPrompt = readWriterPrompt("follow-up-system.md");
 const pdfParserUserPrompt = readPrompt("pdf-parser-user.md");
 
 export {
@@ -102,6 +108,7 @@ export {
 	buildWritingSystemPrompt,
 	docxParserSystemPrompt,
 	docxParserUserPrompt,
+	followUpSystemPrompt,
 	improveSystemPrompt,
 	improveUserPromptTemplate,
 	letterDraftSystemPrompt,

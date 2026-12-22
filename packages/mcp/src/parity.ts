@@ -300,6 +300,13 @@ function parityToolContract(path: string, procedure: AnyProcedure): ParityToolCo
 		const properties = inputJson.properties as Record<string, unknown>;
 		properties[path === "agent.attachments.create" ? "data" : "file"] = z.toJSONSchema(fileInputSchema);
 	}
+	// This tool returns the draft's text alone, so it refuses the options that add other events.
+	if (path === "coverLetters.draft") {
+		const properties = inputJson.properties as Record<string, unknown>;
+		delete properties.includeProvenance;
+		delete properties.includeRewrite;
+		inputJson.additionalProperties = false;
+	}
 	// MCP requires object inputs; optional/default API inputs become ordinary objects.
 	delete inputJson.default;
 	const inputSchema = z.fromJSONSchema(inputJson);

@@ -26,6 +26,10 @@ export function actionDeadline(limits: Pick<AiLimits, "actionTimeoutSeconds">, s
 	return signal ? AbortSignal.any([signal, timeout]) : timeout;
 }
 
+/** Whether a time limit aborted the signal; a user's stop aborts with an AbortError instead. */
+export const isTimeLimit = (signal: AbortSignal) =>
+	signal.aborted && signal.reason instanceof DOMException && signal.reason.name === "TimeoutError";
+
 export const requestTimeoutError = (seconds: number) =>
 	new ORPCError("GATEWAY_TIMEOUT", {
 		message: `The AI didn't finish within the ${seconds}-second time limit. Raise "Time limit for other AI requests" in Settings → AI & developer → AI limits, or set a lower reasoning effort on the AI connection.`,

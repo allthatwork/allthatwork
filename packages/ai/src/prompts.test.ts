@@ -1,12 +1,10 @@
 import type z from "zod";
 import { describe, expect, it } from "vite-plus/test";
 import { buildDraftReplySchema, buildWritingReplySchema } from "@reactive-resume/schema/build";
-import {
-	buildDraftSystemPrompt,
-	buildReviewerPrompt,
-	buildTriageSystemPrompt,
-	buildWritingSystemPrompt,
-} from "./prompts";
+import * as prompts from "./prompts";
+import { checkWriting } from "./writing-check";
+
+const { buildDraftSystemPrompt, buildReviewerPrompt, buildTriageSystemPrompt, buildWritingSystemPrompt } = prompts;
 
 const input = {
 	date: "2026-12-18",
@@ -139,5 +137,52 @@ describe("buildWritingSystemPrompt", () => {
 			"`left` says in one line why a pattern stays",
 		])
 			expect(buildWritingSystemPrompt).toContain(rule);
+	});
+});
+
+describe("the writing rules", () => {
+	const { writingRulesPrompt } = prompts;
+	const holders = [
+		"assistantSystemPromptTemplate",
+		"atsReviewSystemPrompt",
+		"careerSystemPromptTemplate",
+		"followUpSystemPrompt",
+		"improveSystemPrompt",
+		"letterDraftSystemPrompt",
+	];
+
+	it("are once in each prompt that writes text the user sends, and in no other", () => {
+		const held = Object.entries(prompts).flatMap(([name, prompt]) => {
+			if (typeof prompt !== "string" || name === "writingRulesPrompt") return [];
+			expect(prompt, name).not.toContain("{{WRITING_RULES}}");
+			const times = prompt.split(writingRulesPrompt).length - 1;
+			return times ? [[name, times]] : [];
+		});
+		expect(held.sort()).toEqual(holders.map((name) => [name, 1]));
+	});
+
+	it("name every pattern the writing check looks for", () => {
+		expect(new Set(checkWriting(writingRulesPrompt).hits.map((hit) => hit.category))).toEqual(
+			new Set(["stock word", "stock phrase", "contrast", "closing clause", "empty intensifier", "placeholder"]),
+		);
+		// The check finds these two only in place: an opener where a sentence starts, and the dash itself.
+		expect(writingRulesPrompt).toContain('No sentence that opens with "Moreover", "Furthermore" or "Additionally".');
+		expect(writingRulesPrompt).toContain("No em dashes");
+	});
+
+	it("give way to facts, the posting's terms and the user's own wording, and hold nothing of one account's", () => {
+		expect(writingRulesPrompt).toContain(
+			"The rules give way to the facts, numbers, names, dates and links, to the posting's own terms, and to wording the user asks for or asks to keep.",
+		);
+		expect(writingRulesPrompt).not.toMatch(/\b(?:19|20)\d{2}\b/);
+	});
+
+	it("cover the suggested rewrites in the writing review, and text to send or save in chat", () => {
+		expect(prompts.atsReviewSystemPrompt).toContain("These are for the text of each `rewrite` you suggest");
+		expect(prompts.careerSystemPromptTemplate).toContain("When the user asks for text to send or save");
+	});
+
+	it("keep the follow-up message at 80 to 120 words", () => {
+		expect(prompts.followUpSystemPrompt).toContain("follow-up message (80-120 words) to a recruiter");
 	});
 });

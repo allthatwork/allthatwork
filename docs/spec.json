@@ -105501,7 +105501,7 @@
 			"post": {
 				"operationId": "draftCoverLetter",
 				"summary": "Draft a cover letter's body",
-				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; the default stream contains only strings.",
+				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed. The default stream contains only strings.",
 				"deprecated": true,
 				"tags": [
 					"Cover Letters",
@@ -105543,6 +105543,10 @@
 									"includeProvenance": {
 										"type": "boolean",
 										"description": "Emit an initial AI operation reference before text."
+									},
+									"includeRewrite": {
+										"type": "boolean",
+										"description": "Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text."
 									}
 								}
 							}
@@ -105577,6 +105581,19 @@
 															},
 															"required": [
 																"aiOperationId"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"rewrite": {
+																	"type": "string",
+																	"minLength": 1,
+																	"description": "The whole body again, with stock phrases fixed; replaces the text."
+																}
+															},
+															"required": [
+																"rewrite"
 															]
 														}
 													]
@@ -195812,7 +195829,7 @@
 			"post": {
 				"operationId": "createCoverLetterDraft",
 				"summary": "Draft a cover letter's body",
-				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; the default stream contains only strings.",
+				"description": "Streams a draft of the letter's body, as text, from its linked resume and its application's posting, using only facts from them. Nothing is saved. `shorter` and `personal` revise a previous draft. With `includeProvenance`, an initial event supplies the AI operation ID before text; with `includeRewrite`, the finished draft is checked for stock phrases, which can take a second AI request, and a last `rewrite` event holds the whole new body when it changed. The default stream contains only strings.",
 				"tags": [
 					"Cover Letters",
 					"AI"
@@ -195853,6 +195870,10 @@
 									"includeProvenance": {
 										"type": "boolean",
 										"description": "Emit an initial AI operation reference before text."
+									},
+									"includeRewrite": {
+										"type": "boolean",
+										"description": "Check the finished draft for stock phrases and, when a second AI request fixed some, end with a `rewrite` event that replaces the text."
 									}
 								}
 							}
@@ -195887,6 +195908,19 @@
 															},
 															"required": [
 																"aiOperationId"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"rewrite": {
+																	"type": "string",
+																	"minLength": 1,
+																	"description": "The whole body again, with stock phrases fixed; replaces the text."
+																}
+															},
+															"required": [
+																"rewrite"
 															]
 														}
 													]

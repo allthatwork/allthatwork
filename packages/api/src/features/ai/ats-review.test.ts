@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
+import { writingRulesPrompt } from "@reactive-resume/ai/prompts";
 import { MAX_EXTRACTED_TEXT_CHARS, MAX_FINDINGS, MAX_PASSAGE_CHARS, MAX_PASSAGES } from "./limits";
 
 const mocks = vi.hoisted(() => ({ generate: vi.fn() }));
@@ -12,7 +13,7 @@ describe("rewrite suggestions", () => {
 		section: null,
 		passageId: null,
 		issue: `Issue ${index}`,
-		rewrite: null,
+		rewrite: "Spearheaded and leveraged it.",
 		impact: "low",
 	}));
 	const review = (maxSuggestions: number) => {
@@ -35,6 +36,13 @@ describe("rewrite suggestions", () => {
 		expect(String(mocks.generate.mock.lastCall?.[1]?.prompt)).toContain("at most 12 suggestions");
 		expect((await review(25)).suggestions).toHaveLength(25);
 		expect(String(mocks.generate.mock.lastCall?.[1]?.prompt)).toContain("at most 25 suggestions");
+	});
+
+	it("makes one model call with the writing rules, and keeps the rewrites as the model wrote them", async () => {
+		mocks.generate.mockClear();
+		expect((await review(1)).suggestions[0]?.rewrite).toBe("Spearheaded and leveraged it.");
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(mocks.generate.mock.lastCall?.[1]?.system).toContain(writingRulesPrompt);
 	});
 
 	it("returns up to 30 through the API, the most the setting allows", () => {

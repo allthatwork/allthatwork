@@ -1,14 +1,18 @@
 import type { AiLimits } from "@reactive-resume/schema/career";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import fc from "fast-check";
+import { safetySystemPrompt, writingRulesPrompt } from "@reactive-resume/ai/prompts";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 
 const mocks = vi.hoisted(() => ({
 	generate: vi.fn(),
+	fix: vi.fn(),
+	assertVersion: vi.fn(async () => undefined),
 	save: vi.fn(),
 	context: null as unknown,
 }));
-vi.mock("../ai/application-generation", () => ({ generateJson: mocks.generate }));
+vi.mock("../ai/application-generation", () => ({ generateJson: mocks.generate, generatePlainText: mocks.fix }));
 vi.mock("../ai/service", () => ({ getModel: () => ({}) }));
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -27,7 +31,9 @@ vi.mock("./service", () => ({
 	careerService: {
 		context: async () => mocks.context,
 		saveSavedItem: mocks.save,
-		assertMemoryVersion: async () => undefined,
+		assertMemoryVersion: mocks.assertVersion,
+		aiLimits: async () => aiLimitsSchema.parse({}),
+		resumeRules: async () => resumeRulesSchema.parse({}),
 	},
 	hasFitEvidence: () => true,
 }));
@@ -308,6 +314,88 @@ describe("model output past a cap", () => {
 		});
 		expect(result.answer?.factIds).toEqual(facts.slice(0, 10).map((fact) => fact.id));
 	});
+});
+
+describe("the writing rules and the wording pass", () => {
+	const stock = "I spearheaded 3 launches and leveraged Kafka to cut costs by 40%.";
+	const plain = "I led 3 launches and used Kafka to cut costs by 40%.";
+	const replyWith = (text: string) => JSON.stringify({ texts: [{ id: "p0", text, left: "" }] });
+	beforeEach(() => {
+		mocks.fix.mockReset().mockRejectedValue(new Error("No fix was expected."));
+		mocks.assertVersion.mockClear();
+	});
+
+	it.each(Object.entries(overCap))("%s has the rules only when its text goes to an employer", async (name, entry) => {
+		await run(entry.task, entry.reply);
+		const { system } = (mocks.generate.mock.lastCall as [unknown, { system: string }])[1];
+		expect(system.split(writingRulesPrompt)).toHaveLength(name === "answer" || name === "reply" ? 2 : 1);
+		expect(system).not.toContain(safetySystemPrompt);
+		if (name !== "answer" && name !== "reply")
+			expect(system.endsWith('Use the spelling of the locale (en-US: "practice", not "practise").')).toBe(true);
+	});
+
+	it("fixes an answer in one more call, and leaves its note and facts as the draft gave them", async () => {
+		mocks.fix.mockResolvedValue(replyWith(plain));
+		const { result } = await run(overCap.answer.task, { text: stock, factIds: ["f1"], note: `Check: ${stock}` });
+		expect(result.answer).toMatchObject({ text: plain, factIds: ["f1"], note: `Check: ${stock}` });
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(mocks.fix).toHaveBeenCalledTimes(1);
+		// Still checked against the user's Knowledge after the pass, as the last thing before it's returned.
+		expect(mocks.assertVersion.mock.invocationCallOrder.at(-1)).toBeGreaterThan(
+			mocks.fix.mock.invocationCallOrder[0] ?? Number.POSITIVE_INFINITY,
+		);
+	});
+
+	it("returns a clean answer after one model call", async () => {
+		const { result } = await run(overCap.answer.task, { text: plain, factIds: [] });
+		expect(result.answer?.text).toBe(plain);
+		expect(mocks.generate).toHaveBeenCalledTimes(1);
+		expect(mocks.fix).not.toHaveBeenCalled();
+	});
+
+	it("returns the answer as drafted, with no error, when the fix call fails", async () => {
+		mocks.fix.mockRejectedValue(new Error("Provider down"));
+		const { result } = await run(overCap.answer.task, { text: stock, factIds: [] });
+		expect(result.answer?.text).toBe(stock);
+		expect(mocks.fix).toHaveBeenCalledTimes(1);
+	});
+
+	it("returns the answer as drafted at the time limit during the fix, and stops when the user does", async () => {
+		mocks.fix.mockImplementation(
+			(_model: unknown, _prompt: unknown, { signal }: { signal: AbortSignal }) =>
+				new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason), { once: true })),
+		);
+		mocks.generate.mockReset().mockResolvedValue({ text: stock, factIds: [], note: null });
+		const answer = (signal?: AbortSignal) =>
+			generateCareer({
+				userId: "u1",
+				applicationId: "a1",
+				locale: "en-US",
+				task: overCap.answer.task,
+				...(signal ? { signal } : {}),
+			});
+		mocks.context = { ...contextWith({}), limits: { ...aiLimitsSchema.parse({}), actionTimeoutSeconds: 0.05 } };
+		expect((await answer()).answer?.text).toBe(stock);
+		mocks.context = contextWith({});
+		const stop = new AbortController();
+		const stopped = answer(stop.signal);
+		await vi.waitFor(() => expect(mocks.fix).toHaveBeenCalledTimes(2));
+		stop.abort();
+		await expect(stopped).rejects.toMatchObject({ name: "AbortError" });
+	});
+
+	it.each(Object.entries(overCap).filter(([name]) => name !== "answer"))(
+		"makes one model call for %s, whatever it says",
+		async (name, { task, reply }) => {
+			const text = Object.fromEntries(
+				Object.entries(reply).map(([key, value]) => [key, typeof value === "string" && key !== "note" ? stock : value]),
+			);
+			const { saved } = await run(task, text);
+			if (name === "reply") expect(saved.data.reply).toBe(stock);
+			expect(mocks.generate).toHaveBeenCalledTimes(1);
+			expect(mocks.fix).not.toHaveBeenCalled();
+		},
+	);
 });
 
 describe("excerpt", () => {

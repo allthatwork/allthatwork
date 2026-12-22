@@ -1,4 +1,4 @@
-import type { CoverLetterDraftInput } from "../../dto/cover-letter";
+import type { CoverLetterDraftChunk, CoverLetterDraftInput } from "../../dto/cover-letter";
 import { ORPCError } from "@orpc/client";
 import { streamText } from "ai";
 import { letterDraftSystemPrompt } from "@reactive-resume/ai/prompts";
@@ -8,7 +8,8 @@ import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
 import { dataBlock } from "../ai/data-block";
-import { requestTimeoutError, sdkCallSettings } from "../ai/request-limits";
+import { fixWording } from "../ai/fix-wording";
+import { isTimeLimit, requestTimeoutError, sdkCallSettings } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { createAiUsage } from "../ai/usage";
 import { applicationService, assertApplicationVersion } from "../applications/service";
@@ -27,6 +28,7 @@ type DraftLetterInput = (
 			variant: "draft";
 			previous?: undefined;
 			includeProvenance?: boolean;
+			includeRewrite?: boolean;
 	  }
 ) & { userId: string; signal?: AbortSignal | undefined };
 
@@ -62,12 +64,11 @@ function buildLetterDraftPrompt(input: PromptInput): string {
 
 /**
  * Streams a draft of the letter's body from its resume and its application's posting. Nothing is saved: the client
- * shows the draft until it's kept or discarded, so a failure leaves the letter as it was. The whole draft runs within
- * "Time limit for other AI requests".
+ * shows the draft until it's kept or discarded, so a failure leaves the letter as it was. With `includeRewrite`, the
+ * finished draft is checked for stock phrases, and when that changed it the last event holds the whole new body. It all
+ * runs within "Time limit for other AI requests".
  */
-export async function draftLetterBody(
-	input: DraftLetterInput,
-): Promise<AsyncGenerator<string | { aiOperationId: string }>> {
+export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGenerator<CoverLetterDraftChunk>> {
 	const { userId } = input;
 	const letter = "id" in input ? await coverLetterService.getById({ id: input.id, userId }) : null;
 	const [resume, application] =
@@ -144,21 +145,45 @@ export async function draftLetterBody(
 			cause,
 		});
 
+	// A draft cut by a time limit, this request's or the caller's own, isn't the whole letter.
+	const throwIfCut = () => {
+		if (timedOut()) throw requestTimeoutError(limits.requestTimeoutSeconds);
+		if (input.signal && isTimeLimit(input.signal)) throw input.signal.reason;
+	};
+
 	// Resolve and authorize inside the request scope; oRPC iterates the result after that scope has ended.
 	return (async function* () {
+		let text = "";
 		try {
 			if (input.includeProvenance) yield { aiOperationId: usage.operationId };
 			for await (const part of result.stream) {
-				if (part.type === "text-delta") yield part.text;
-				else if (part.type === "error")
+				if (part.type === "text-delta") {
+					text += part.text;
+					yield part.text;
+				} else if (part.type === "error")
 					throw timedOut() ? requestTimeoutError(limits.requestTimeoutSeconds) : unreachable(part.error);
 			}
+			// A stream cut by a time limit can end without an error part.
+			throwIfCut();
+			if (!input.includeRewrite || input.signal?.aborted) return;
+			const rewrite = await fixWording({ text, application, model, userId, signal });
+			if (rewrite !== text) yield { rewrite };
 		} catch (error) {
+			throwIfCut();
 			if (input.signal?.aborted) return;
-			if (timedOut()) throw requestTimeoutError(limits.requestTimeoutSeconds);
 			throw error instanceof ORPCError ? error : unreachable(error);
 		}
-		// A stream cut by the time limit can end without an error part; the draft so far isn't the whole letter.
-		if (timedOut()) throw requestTimeoutError(limits.requestTimeoutSeconds);
 	})();
+}
+
+/** A letter's draft read to its end: its text, or the rewrite that replaced it, and the operations that wrote it. */
+export async function collectLetterDraft(draft: AsyncIterable<CoverLetterDraftChunk>) {
+	let text = "";
+	const aiOperationIds: string[] = [];
+	for await (const part of draft) {
+		if (typeof part === "string") text += part;
+		else if ("rewrite" in part) text = part.rewrite;
+		else aiOperationIds.push(part.aiOperationId);
+	}
+	return { text: text.trim(), aiOperationIds };
 }
