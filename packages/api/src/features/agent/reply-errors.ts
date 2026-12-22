@@ -1,6 +1,7 @@
 import { ORPCError } from "@orpc/client";
 import { AISDKError, APICallError, RetryError } from "ai";
 import { AGENT_REPLY_ERRORS } from "@reactive-resume/ai/tools/agent-tool-contracts";
+import { budgetErrorIn } from "../ai/budget";
 import { WebAccessError } from "../web-access/contracts";
 
 /**
@@ -8,6 +9,7 @@ import { WebAccessError } from "../web-access/contracts";
  * actionable, so only the HTTP status picks the wording; this server's own reasons (an ORPCError) pass through.
  */
 export function replyErrorMessage(error: unknown): string {
+	if (budgetErrorIn(error)) return AGENT_REPLY_ERRORS.serverBudget;
 	if (error instanceof ORPCError && error.message) return error.message;
 	const cause = RetryError.isInstance(error) ? error.lastError : error;
 	if (cause instanceof WebAccessError) return new WebAccessError(cause.reason).message;

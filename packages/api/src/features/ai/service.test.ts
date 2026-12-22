@@ -176,6 +176,7 @@ describe("AI chat service", () => {
 		await expect(result.text).resolves.toBe("Hello");
 		expect(check).toHaveBeenCalledBefore(reserve);
 		expect(reserve).toHaveBeenCalledExactlyOnceWith({
+			id: expect.any(String),
 			userId: "user",
 			operationId: "test",
 			action: "assistant",

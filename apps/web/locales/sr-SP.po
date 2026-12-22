@@ -2145,6 +2145,14 @@ msgstr "{missing, plural, one {# још без доказа} few {# још бе�
 msgid "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 msgstr "{missing, plural, one {Припремите одговоре за # недостатак} few {Припремите одговоре за # недостатка} other {Припремите одговоре за # недостатака}}"
 
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · {percent} of this month's budget used · starts again {date}"
+msgstr ""
+
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · This month's budget is used up · starts again {date}"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "{model} reads up to {formatted} tokens (from models.dev)."
 msgstr ""
@@ -28384,6 +28392,15 @@ msgstr "У међувремену сте направили измене. Кор
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "Достигли сте ограничење од {MAX_APPLICATION_LANES} фаза. Уклоните једну да бисте додали другу."
+
+#: src/features/applications/components/add-application-dialog.tsx
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again next month."
+msgstr ""
+
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again on {date}."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Your accent, read-only"

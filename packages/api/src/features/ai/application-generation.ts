@@ -3,6 +3,7 @@ import type z from "zod";
 import { ORPCError } from "@orpc/client";
 import { APICallError, generateText, RetryError } from "ai";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
+import { budgetErrorIn } from "./budget";
 import { aiDeadline, generateJson as sharedGenerateJson } from "./generate-json";
 import { sdkCallSettings } from "./request-limits";
 
@@ -65,6 +66,8 @@ export async function generatePlainText(
 		});
 		return text.trim();
 	} catch (error) {
+		const outOfBudget = budgetErrorIn(error);
+		if (outOfBudget) throw outOfBudget;
 		if (isAiProviderGatewayError(error)) throwAiProviderGatewayError(error);
 		throw error;
 	}

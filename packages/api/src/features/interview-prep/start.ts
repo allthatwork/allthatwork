@@ -21,12 +21,17 @@ type Start = {
 	/** The sent resume when left out. */
 	resumeId?: string | null | undefined;
 	locale: string;
+	/** Whether a schedule starts it. */
+	scheduled?: boolean | undefined;
 };
 
 const refuse = (message: string) => new ORPCError("PRECONDITION_FAILED", { message });
 
 /** Starts the review in the caller's transaction, or refuses with what is missing. */
-async function startReviewIn(tx: DbOrTx, { userId, applicationId, interviewId, resumeId, locale }: Start) {
+async function startReviewIn(
+	tx: DbOrTx,
+	{ userId, applicationId, interviewId, resumeId, locale, scheduled = false }: Start,
+) {
 	await lockUser(tx, userId);
 	const [application] = await tx
 		.select()
@@ -49,7 +54,12 @@ async function startReviewIn(tx: DbOrTx, { userId, applicationId, interviewId, r
 	if (!application.jobDescription?.trim()) throw refuse(NO_POSTING);
 	if (!(await hasUsableConnection(tx, userId))) throw refuse(NO_CONNECTION);
 
-	const input: z.infer<typeof startInputSchema> = { interviewId: chosen, resumeId: resumeId ?? null, locale };
+	const input: z.infer<typeof startInputSchema> = {
+		interviewId: chosen,
+		resumeId: resumeId ?? null,
+		locale,
+		scheduled,
+	};
 	return startRunIn(tx, { userId, applicationId, procedure: INTERVIEW_PREP, input });
 }
 
@@ -63,7 +73,7 @@ export const startInterviewReview = (input: Start) => db.transaction((tx) => sta
 export async function startScheduledReview(tx: DbOrTx, input: Start) {
 	if (!(await builtInBuildsOn(tx, input.userId))) return;
 	try {
-		await startReviewIn(tx, input);
+		await startReviewIn(tx, { ...input, scheduled: true });
 	} catch (error) {
 		// Every refusal is made before anything is written, so the caller's transaction goes on.
 		if (!(error instanceof ORPCError)) throw error;

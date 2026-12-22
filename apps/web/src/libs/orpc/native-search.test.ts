@@ -9,6 +9,7 @@ const provider = {
 	enabled: true,
 	testStatus: "success",
 	managed: false,
+	budget: null,
 };
 const api = {
 	ai: { capabilities: vi.fn() },

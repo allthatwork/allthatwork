@@ -50,7 +50,7 @@ import { useInvalidateApplications } from "@/features/applications/use-applicati
 import { SetUpAi } from "@/features/assistant/provider-setup";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
-import { toastError } from "@/libs/error-message";
+import { serverBudgetMessage, toastError } from "@/libs/error-message";
 import { D2, EASE, ENTER_CLASS } from "@/libs/motion";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -354,7 +354,8 @@ type Step =
 	| { name: "transcribing" }
 	| { name: "blocked" }
 	| { name: "failed"; message: string }
-	| { name: "error" };
+	/** The transcription didn't work; `budget` is the message when the server's AI budget is used up. */
+	| { name: "error"; budget: string | null };
 
 type SessionProps = {
 	application: WorkspaceTabProps["application"] | null;
@@ -492,9 +493,9 @@ function Session({
 			setSpoken({ id: result.id, text: result.text, seconds: next.seconds });
 			setStep({ name: "idle" });
 			if (!voice.settings.keep) setAudio(null);
-		} catch {
+		} catch (error) {
 			if (alive.current && transcription.current === request)
-				setStep(request.signal.aborted ? { name: "idle" } : { name: "error" });
+				setStep(request.signal.aborted ? { name: "idle" } : { name: "error", budget: serverBudgetMessage(error) });
 		}
 	};
 	const takeAudio = (file: File, seconds: number | null) => {
@@ -748,7 +749,7 @@ function Session({
 				) : step.name === "error" ? (
 					<Notice icon="warning-circle">
 						<span className="min-w-0 flex-1">
-							<Trans>Couldn't transcribe. Your recording is still here.</Trans>
+							{step.budget} <Trans>Couldn't transcribe. Your recording is still here.</Trans>
 						</span>
 						<span className="flex gap-1">
 							<Button size="sm" variant="secondary" onClick={() => audio && void transcribe(audio)}>

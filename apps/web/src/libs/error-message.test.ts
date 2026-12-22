@@ -73,6 +73,32 @@ describe("connection and reply failures", () => {
 	});
 });
 
+describe("the server's monthly AI budget", () => {
+	const refused = (timeZone: string) =>
+		new ORPCError("AI_BUDGET_REACHED", {
+			status: 429,
+			message: "The server's own text",
+			data: { resetAt: "2027-01-01T00:00:00.000Z", timeZone },
+		});
+
+	it("says when it starts again in the account's timezone, whatever text the action has of its own", () => {
+		const options = { fallback: "Couldn't review.", byCode: { AI_BUDGET_REACHED: "Never shown" } };
+		expect(getOrpcErrorMessage(refused("Asia/Tokyo"), options)).toBe(
+			"You've used this month's AI budget on this server. It starts again on January 1.",
+		);
+		// Midnight UTC is still the evening before there.
+		expect(getOrpcErrorMessage(refused("America/Los_Angeles"), options)).toContain("starts again on December 31.");
+	});
+
+	it("is said in a conversation too, where another connection isn't the way out", () => {
+		const error = new Error(AGENT_REPLY_ERRORS.serverBudget);
+		expect(getReadableErrorMessage(error, "fallback")).toBe(
+			"You've used this month's AI budget on this server. It starts again next month.",
+		);
+		expect(isProviderFailure(error)).toBe(false);
+	});
+});
+
 describe("getResumeErrorMessage", () => {
 	it("maps RESUME_LOCKED to the expected message", () => {
 		const error = new ORPCError("RESUME_LOCKED");

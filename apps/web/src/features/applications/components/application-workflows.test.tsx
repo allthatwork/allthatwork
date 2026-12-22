@@ -553,6 +553,27 @@ it("shows pasted text once when AI couldn't read it, and saves that text (J2-20)
 	await waitFor(() => expect(api.create.mock.calls[0]?.[0]).toMatchObject({ jobDescription: posting }));
 });
 
+it("says so when the server's AI budget is why AI didn't fill the details", async () => {
+	api.parsePosting.mockResolvedValue({
+		role: "",
+		company: "",
+		location: "",
+		salary: "",
+		requirements: [],
+		jobDescription: "A made-up posting",
+		filledBy: "none",
+		enrichmentWarning: "ai-budget",
+		postingSource: { method: "paste", format: "text", truncated: false, completeness: "unknown" },
+	});
+	mount(<AddApplicationDialog open onOpenChange={vi.fn()} onAdded={vi.fn()} />);
+	fireEvent.change(await screen.findByRole("textbox", { name: "Job link or posting text" }), {
+		target: { value: "A made-up posting" },
+	});
+	fireEvent.click(screen.getByRole("button", { name: "Read it" }));
+	await screen.findByText(/You've used this month's AI budget on this server\. It starts again next month\./);
+	expect(screen.getByText(/complete the fields manually/)).toBeTruthy();
+});
+
 it("shows the posting once when a link couldn't be read, its text was pasted and AI couldn't read that either (J2-20)", async () => {
 	const posting = "VP of Engineering\nFieldnote · Remote\nRun budget and vendor relationships.";
 	api.parsePosting

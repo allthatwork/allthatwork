@@ -17,6 +17,7 @@ import { secondsToMs } from "@reactive-resume/utils/time";
 import { protectedProcedure } from "../../context";
 import { aiVoiceRateLimit } from "../../middleware/rate-limit";
 import { aiProvidersService } from "../ai-providers/service";
+import { budgetErrorIn } from "../ai/budget";
 import { resolveAiBaseUrl } from "../ai/url-policy";
 import { createAiUsage, aiUsageTransport } from "../ai/usage";
 import { assertApplicationVersion } from "../applications/service";
@@ -172,7 +173,9 @@ export const careerVoiceRouter = {
 					.returning({ id: careerTranscript.id });
 				if (!row) throw new Error("Transcript was not saved.");
 				return { id: row.id, text };
-			} catch {
+			} catch (error) {
+				const outOfBudget = budgetErrorIn(error);
+				if (outOfBudget) throw outOfBudget;
 				throw new ORPCError("BAD_GATEWAY", {
 					message: "Couldn't transcribe the recording. It's still on this device, so try again or type your answer.",
 				});
@@ -251,7 +254,9 @@ export const careerVoiceRouter = {
 					telemetry: { recordInputs: false, recordOutputs: false },
 				});
 				return { audio: result.audio.base64, mediaType: result.audio.mediaType };
-			} catch {
+			} catch (error) {
+				const outOfBudget = budgetErrorIn(error);
+				if (outOfBudget) throw outOfBudget;
 				throw new ORPCError("BAD_GATEWAY", {
 					message: "Spoken audio is unavailable. Continue with the text question.",
 				});

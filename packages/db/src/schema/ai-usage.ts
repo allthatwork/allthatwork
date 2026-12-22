@@ -3,7 +3,7 @@ import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
 import { user } from "./auth";
 
-/** Inference transport attempts, including failures; never prompts, credentials, tokens or billing estimates. */
+/** Inference transport attempts, including failures; never prompts or credentials. */
 export const aiRequest = pg.pgTable(
 	"ai_request",
 	{
@@ -19,6 +19,11 @@ export const aiRequest = pg.pgTable(
 		label: pg.text("label").notNull(),
 		provider: pg.text("provider").notNull(),
 		model: pg.text("model").notNull(),
+		// What the provider reported; null when it didn't, and for speech.
+		inputTokens: pg.integer("input_tokens"),
+		outputTokens: pg.integer("output_tokens"),
+		// Millionths of a dollar at the operator's prices. Null without a monthly budget and for personal connections.
+		costMicros: pg.bigint("cost_micros", { mode: "number" }),
 		createdAt: pg.timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 	},
 	(t) => [pg.index().on(t.userId, t.createdAt), pg.index().on(t.userId, t.operationId)],

@@ -2,6 +2,7 @@ import type { Build } from "./queries";
 import type { ReportEvent } from "@reactive-resume/schema/runs";
 import { i18n } from "@lingui/core";
 import { plural, select, t } from "@lingui/core/macro";
+import { serverBudgetText } from "@/libs/error-message";
 
 // What a run says, in the user's language. The server sends each text as a code with its values and as an English
 // sentence. A code this version doesn't know shows that sentence, so every function ends with it. The messages are the
@@ -241,7 +242,7 @@ export function reviewerNote({ note, noteCode }: Pick<Step["display"]["members"]
 
 /** Why a run failed, with what to do about it. */
 export function failureText({ failure, failureCode, failureValues }: Failed) {
-	const { status, pages, target, layoutPages, lastPage, lengthFrom = "account" } = failureValues ?? {};
+	const { status, pages, target, layoutPages, lastPage, lengthFrom = "account", month, day } = failureValues ?? {};
 	switch (failureCode) {
 		case "unknown":
 			return t`The run could not finish.`;
@@ -321,6 +322,11 @@ export function failureText({ failure, failureCode, failureValues }: Failed) {
 			return t`The AI search changed since this one started. Start a new search.`;
 		case "search-failed":
 			return t`The AI search couldn't finish. Try again.`;
+		case "ai-budget":
+			// Any leap year: only the day shows.
+			return month === undefined || day === undefined
+				? failure
+				: serverBudgetText({ resetAt: new Date(Date.UTC(2000, month - 1, day)).toISOString(), timeZone: "UTC" });
 	}
 	// The rest are about the resume's length and need its page counts.
 	if (pages === undefined || target === undefined) return failure;

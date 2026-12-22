@@ -2145,6 +2145,14 @@ msgstr "{missing, plural, other {아직 근거 없음 #개}}"
 msgid "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 msgstr "{missing, plural, other {부족한 점 #개에 대한 답변 준비}}"
 
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · {percent} of this month's budget used · starts again {date}"
+msgstr ""
+
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · This month's budget is used up · starts again {date}"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "{model} reads up to {formatted} tokens (from models.dev)."
 msgstr ""
@@ -28384,6 +28392,15 @@ msgstr "그 이후 변경한 내용이 있습니다. 실행 취소를 사용해 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "단계가 최대 {MAX_APPLICATION_LANES}개에 도달했습니다. 새 단계를 추가하려면 하나를 삭제하세요."
+
+#: src/features/applications/components/add-application-dialog.tsx
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again next month."
+msgstr ""
+
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again on {date}."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Your accent, read-only"

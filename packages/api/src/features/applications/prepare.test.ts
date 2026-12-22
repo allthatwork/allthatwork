@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
 
 const mocks = vi.hoisted(() => ({ draft: vi.fn(), generate: vi.fn(), limits: vi.fn() }));
@@ -62,6 +63,25 @@ describe("preparing an application", () => {
 		expect(result.letter?.text).toBe("I leveraged Go.");
 		expect(result.answers[0]?.answer.answer).toBe("I leveraged Go.");
 		expect(result.failed).toEqual([]);
+	});
+
+	it("says when this month's AI budget cut it, and keeps the drafts finished before that", async () => {
+		const data = { resetAt: "2027-01-01T00:00:00.000Z", timeZone: "UTC" };
+		mocks.draft.mockResolvedValue(
+			(async function* () {
+				yield "I used Go.";
+			})(),
+		);
+		mocks.generate.mockRejectedValue(new ORPCError("AI_BUDGET_REACHED", { status: 429, data }));
+		expect(await prepare()).toMatchObject({
+			letter: { text: "I used Go." },
+			answers: [],
+			failed: ["question:1"],
+			budget: data,
+		});
+		mocks.draft.mockRejectedValue(new Error("Something else"));
+		mocks.generate.mockRejectedValue(new Error("Something else"));
+		expect(await prepare()).toMatchObject({ failed: ["question:1", "letter"], budget: null });
 	});
 
 	it("still ends when the user stops, or when the time limit cuts a draft", async () => {

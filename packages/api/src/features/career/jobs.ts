@@ -15,6 +15,7 @@ import { generateId } from "@reactive-resume/utils/string";
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { STALE_AGENT_RUN_TTL_MS } from "../agent/runs";
 import { aiProvidersService } from "../ai-providers/service";
+import { budgetErrorIn } from "../ai/budget";
 import { availableApplicationContext } from "../applications/access";
 import { activeApplications } from "../applications/access";
 import { syncFollowUp } from "../applications/follow-up";
@@ -1108,14 +1109,18 @@ export async function runCareerJobs() {
 		servedUsers.add(job.userId);
 		try {
 			await execute(job);
-		} catch {
+		} catch (error) {
+			// Trying again in minutes can't help a used-up budget: the schedule goes on at its next time.
+			const outOfBudget = budgetErrorIn(error);
 			const [failed] = await db
 				.update(tables.careerJob)
 				.set({
-					status: job.attempts >= 3 ? "failed" : "queued",
+					status: outOfBudget || job.attempts >= 3 ? "failed" : "queued",
 					lease: null,
 					leaseUntil: new Date(Date.now() + 300_000),
-					error: "This schedule failed. Check the selected provider and application, then review the schedule.",
+					error:
+						outOfBudget?.message ??
+						"This schedule failed. Check the selected provider and application, then review the schedule.",
 				})
 				.where(
 					and(

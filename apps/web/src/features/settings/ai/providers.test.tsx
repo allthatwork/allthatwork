@@ -48,6 +48,7 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ session: { user: { timezone: "Europe/Berlin" } } }),
 }));
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -57,6 +58,7 @@ type SavedProvider = RouterOutput["aiProviders"]["list"][number];
 
 const provider = (id: string, label: string, overrides: Partial<SavedProvider> = {}): SavedProvider => ({
 	managed: false,
+	budget: null,
 	id,
 	label,
 	provider: "openai",
@@ -172,6 +174,19 @@ it.each(["add", "edit"])("clears the typed key when the provider changes in %s",
 	fireEvent.click(screen.getByRole("combobox", { name: "Provider" }));
 	fireEvent.click(await screen.findByRole("option", { name: /Anthropic/ }));
 	await waitFor(() => expect(screen.getByLabelText("API key")).toHaveValue(""));
+});
+
+it.each([
+	["the model alone without a budget", null, "gpt-5"],
+	["how much of it is used", 42, "gpt-5 · 42% of this month's budget used · starts again January 1"],
+	["that nothing is used yet", 0, "gpt-5 · 0% of this month's budget used · starts again January 1"],
+	["that it is used up", 100, "gpt-5 · This month's budget is used up · starts again January 1"],
+])("the server's connection shows %s", async (_name, usedPercent, line) => {
+	const budget = usedPercent === null ? null : { usedPercent, resetAt: new Date("2027-01-01T00:00:00.000Z") };
+	api.list.mockResolvedValue([provider("server-ai", "Managed by your server", { managed: true, budget })]);
+	renderSection();
+	expect(await screen.findByText(line)).toBeTruthy();
+	expect(screen.getByText("Managed by your server")).toBeTruthy();
 });
 
 it("requires the Responses gateway URL and clears the key when the destination changes", async () => {

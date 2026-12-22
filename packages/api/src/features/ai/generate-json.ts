@@ -4,6 +4,7 @@ import { ORPCError } from "@orpc/client";
 import { generateText } from "ai";
 import { z } from "zod";
 import { safetySystemPrompt } from "@reactive-resume/ai/prompts";
+import { budgetErrorIn } from "./budget";
 import { sdkCallSettings } from "./request-limits";
 
 // A provider that stops responding can't hold a standalone request open forever. Streamed chats have their own budgets.
@@ -45,6 +46,8 @@ export async function generateJson<T>(
 		...sdkCallSettings({ ...options, signal: options?.signal ?? aiDeadline() }),
 		system: `${safetySystemPrompt}\n\n${system ?? ""}`,
 		messages: [{ role: "user", content: prompt }],
+	}).catch((error: unknown) => {
+		throw budgetErrorIn(error) ?? error;
 	});
 	return parseJsonReply(text, schema);
 }

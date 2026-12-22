@@ -3,6 +3,7 @@ import z from "zod";
 import { applicationReviewSchema } from "@reactive-resume/ai/application-review";
 import { askUserQuestionInputSchema, proposeEditsOutputSchema } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
+import { budgetErrorIn } from "../ai/budget";
 import { actionDeadline } from "../ai/request-limits";
 import { generateCareer } from "../career/generate";
 import { careerService } from "../career/service";
@@ -45,6 +46,13 @@ export async function prepareApplication(
 		}),
 	);
 	const failed: string[] = tailoring.generationStatus === "interrupted" ? ["tailoring"] : [];
+	let budget: z.infer<typeof prepareOutput>["budget"] = null;
+	const fail = (draft: string, error: unknown) => {
+		signal.throwIfAborted();
+		failed.push(draft);
+		budget ??= budgetErrorIn(error)?.data ?? null;
+		return null;
+	};
 	let selectedLetter = application.coverLetterId
 		? await coverLetterService.getById({ id: application.coverLetterId, userId: input.userId })
 		: null;
@@ -77,11 +85,7 @@ export async function prepareApplication(
 		return { document: draftLetter, ...drafted };
 	};
 	const [letter, answers] = await Promise.all([
-		letterResult().catch(() => {
-			signal.throwIfAborted();
-			failed.push("letter");
-			return null;
-		}),
+		letterResult().catch((error: unknown) => fail("letter", error)),
 		Promise.all(
 			input.questions.map(async (question, index) => {
 				try {
@@ -102,10 +106,8 @@ export async function prepareApplication(
 						},
 						note: result.answer.note,
 					};
-				} catch {
-					signal.throwIfAborted();
-					failed.push(`question:${index + 1}`);
-					return null;
+				} catch (error) {
+					return fail(`question:${index + 1}`, error);
 				}
 			}),
 		),
@@ -130,5 +132,6 @@ export async function prepareApplication(
 		letter,
 		answers: answers.filter((answer) => answer !== null),
 		failed,
+		budget,
 	};
 }

@@ -6,6 +6,7 @@ import { Link } from "@tanstack/react-router";
 import { createContext, use, Fragment, type ReactNode } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
+import { resetTime } from "../runs/build-actions";
 import { useBuildUpdates } from "../runs/build-updates";
 import { RUN_POLL_MS } from "../runs/limits";
 import { failureText, stepName } from "../runs/words";
@@ -175,14 +176,14 @@ function runNote(run: Run) {
 }
 
 export function RunStatus({ run }: RunProps) {
-	const { time } = useCareerTime();
+	const time = useCareerTime();
 	const { status, pause } = run;
 	const failed = status === "failed";
 	const paused = status === "paused";
 	const built = status === "completed";
 	const note = runNote(run);
 	if (!failed && !paused && !built) return note;
-	const until = pause?.kind === "provider-limit" && pause.until ? time(pause.until) : null;
+	const until = pause?.kind === "provider-limit" && pause.until ? resetTime(time, pause.until) : null;
 	const word = failed ? t`Failed` : built ? t`Built` : until ? t`Paused until ${until}` : t`Paused`;
 	const color = failed ? "text-danger-text" : built ? "text-success-text" : "text-warn-text";
 	return (

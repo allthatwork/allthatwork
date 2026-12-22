@@ -2145,6 +2145,14 @@ msgstr "{missing, plural, one {# എണ്ണത്തിന് ഇതുവര�
 msgid "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 msgstr "{missing, plural, one {# വിടവിനുള്ള ഉത്തരങ്ങൾ തയ്യാറാക്കുക} other {# വിടവുകൾക്കുള്ള ഉത്തരങ്ങൾ തയ്യാറാക്കുക}}"
 
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · {percent} of this month's budget used · starts again {date}"
+msgstr ""
+
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · This month's budget is used up · starts again {date}"
+msgstr ""
+
 #: src/features/career/knowledge/budget.tsx
 msgid "{model} reads up to {formatted} tokens (from models.dev)."
 msgstr ""
@@ -28384,6 +28392,15 @@ msgstr "അതിനുശേഷം നിങ്ങൾ മാറ്റങ്ങ�
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "നിങ്ങൾ {MAX_APPLICATION_LANES} ഘട്ടങ്ങളുടെ പരിധിയിലെത്തി. മറ്റൊന്ന് ചേർക്കാൻ ഒരു ഘട്ടം നീക്കം ചെയ്യുക."
+
+#: src/features/applications/components/add-application-dialog.tsx
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again next month."
+msgstr ""
+
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again on {date}."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Your accent, read-only"

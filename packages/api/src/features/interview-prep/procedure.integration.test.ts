@@ -3,7 +3,8 @@ import type { InterviewReview } from "@reactive-resume/schema/career";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { and, eq, sql } from "drizzle-orm";
@@ -103,6 +104,7 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 	let career: typeof import("../career/service").careerService;
 	let applications: typeof import("../applications/service").applicationService;
 	let start: typeof import("./start").startInterviewReview;
+	let startScheduled: typeof import("./start").startScheduledReview;
 	let resumeBuild: typeof import("../runs/resume-build");
 	let admin: Pool;
 	let pool: Pool;
@@ -129,7 +131,7 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 		worker = await import("../runs/worker");
 		({ careerService: career } = await import("../career/service"));
 		({ applicationService: applications } = await import("../applications/service"));
-		({ startInterviewReview: start } = await import("./start"));
+		({ startInterviewReview: start, startScheduledReview: startScheduled } = await import("./start"));
 		resumeBuild = await import("../runs/resume-build");
 		resumeBuild.enableResumeBuild();
 		// The first render starts the PDF renderer and reader: on a busy machine that alone can pass a test's time limit.
@@ -651,6 +653,78 @@ describe.skipIf(!databaseUrl)("the interview review", () => {
 			.where(and(eq(step.runId, review.id), sql`${step.pauseReason} is not null`));
 		expect(await drive(review.id)).toMatchObject({ status: "completed", error: null });
 		await onlyReview();
+	});
+
+	describe("out of this month's AI budget on the server's connection", () => {
+		const server = { AI_PROVIDER: "openai", AI_MODEL: "made-up-server", AI_API_KEY: "made-up-key" };
+		const budget = { AI_MONTHLY_BUDGET_USD: 1, AI_INPUT_USD_PER_MILLION: 1, AI_OUTPUT_USD_PER_MILLION: 5 };
+		const nextMonth = () => {
+			const now = new Date();
+			return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+		};
+		const refuse = () => {
+			throw new ORPCError("AI_BUDGET_REACHED", { status: 429, data: { resetAt: nextMonth().toISOString() } });
+		};
+		let saved: object;
+		beforeEach(async () => {
+			const { env } = await import("@reactive-resume/env/server");
+			saved = { ...env };
+			Object.assign(env, server, budget);
+			// The server's own connection is the default, and the only one, while the operator sets it.
+			await db().update(tables.aiProvider).set({ isDefault: false });
+			await db().insert(tables.aiRequest).values({
+				userId: "alice",
+				operationId: "earlier",
+				action: "assistant",
+				providerId: "server-ai:alice",
+				label: "Server AI",
+				provider: "openai",
+				model: "made-up-server",
+				costMicros: 1_000_000,
+			});
+		});
+		afterEach(async () => {
+			const { env } = await import("@reactive-resume/env/server");
+			for (const key of [...Object.keys(server), ...Object.keys(budget)]) Reflect.deleteProperty(env, key);
+			Object.assign(env, saved);
+		});
+		const schedule = async () => {
+			await db().transaction((tx) =>
+				startScheduled(tx as never, { userId: "alice", applicationId: "app", locale: "en-US" }),
+			);
+			const active = (await runs.forApplication("alice", "app")).find((run) => run.status === "queued");
+			if (!active) throw new Error("Nothing was started");
+			return active;
+		};
+
+		it.each([
+			["its reviewer is asked", []],
+			["its brief is written", [scored(72, "yes")]],
+		])("ends a scheduled review with that reason when %s, and the next one starts", async (_name, first) => {
+			for (let time = 0; time < 2; time++) {
+				models.behave.set("made-up-server", [...first, refuse]);
+				const ended = await drive((await schedule()).id);
+				expect(ended.status).toBe("failed");
+				expect(ended.error).toMatch(/^You've used this month's AI budget on this server\. It starts again on \w+ 1\.$/);
+			}
+		});
+
+		it("has a review the user started wait for next month", async () => {
+			models.behave.set("made-up-server", [scored(72, "yes"), refuse]);
+			expect(await drive((await begin()).id)).toMatchObject({
+				status: "paused",
+				pauseReason: { kind: "provider-limit", step: "brief", until: nextMonth().toISOString() },
+			});
+		});
+
+		it("still has a scheduled review wait while some budget is left and only the provider is at its limit", async () => {
+			await db().delete(tables.aiRequest);
+			models.behave.set("made-up-server", [scored(72, "yes"), limited]);
+			expect(await drive((await schedule()).id)).toMatchObject({
+				status: "paused",
+				pauseReason: { kind: "provider-limit", step: "brief" },
+			});
+		});
 	});
 
 	it.each([null, "queued", "running", "paused", "failed"] as const)(

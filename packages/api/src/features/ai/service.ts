@@ -34,18 +34,21 @@ import { AI_PROVIDER_DEFAULT_BASE_URLS, AI_PROVIDER_DISPLAY_NAMES, aiProviderSch
 import { extractDocxText } from "@reactive-resume/import/docx-text";
 import { withLinkTargets } from "@reactive-resume/import/review";
 import { extractPdf } from "../resume/pdf-analysis";
+import { budgetErrorIn, budgetFor } from "./budget";
 import { isDirectOpenAIProvider } from "./capabilities";
 import { aiDeadline } from "./generate-json";
 import { TEST_CONNECTION_REASONING_MAX_OUTPUT_TOKENS } from "./limits";
 import { sdkCallSettings } from "./request-limits";
 import { resolveAiBaseUrl } from "./url-policy";
-import { aiUsageTransport } from "./usage";
+import { aiUsageMiddleware, aiUsageTransport } from "./usage";
 
 const aiExtractionTemplate = buildAiExtractionTemplate();
 
 function logAndRethrow(context: string, error: unknown): never {
 	// SDK error objects may contain request bodies or a gateway's echo of the credential.
 	console.error(context);
+	const outOfBudget = budgetErrorIn(error);
+	if (outOfBudget) throw outOfBudget;
 	if (error instanceof Error) throw error;
 	throw new Error(`An unknown error occurred during ${context}.`);
 }
@@ -150,14 +153,20 @@ function withOllamaContext<T extends Exclude<LanguageModel, string>>(input: GetM
 	});
 }
 
+/** Saves what each call used on its request's row (see `aiUsageTransport`). */
+const withUsage = (model: Exclude<LanguageModel, string>) =>
+	wrapLanguageModel({ model, middleware: aiUsageMiddleware });
+
 export function getModel(input: GetModelInput) {
-	return withReasoning(input, withOllamaContext(input, createModel(input)));
+	return withUsage(withReasoning(input, withOllamaContext(input, createModel(input))));
 }
 
 function createModel(input: GetModelInput) {
 	const { provider, model, apiKey } = input;
 	const baseURL = resolveAiBaseUrl(input);
 	const settings = { apiKey, baseURL, ...aiUsageTransport(input.usage, provider, model) };
+	// These servers leave the tokens out of a streamed reply unless asked, and a budget would count only the reserve.
+	const includeUsage = budgetFor(input.usage) !== null;
 
 	// `openai-responses-compatible` is for gateways that only expose OpenAI's Responses API, not Chat Completions.
 	return match(provider)
@@ -165,7 +174,9 @@ function createModel(input: GetModelInput) {
 		.with("anthropic", () => createAnthropic(settings).languageModel(model))
 		.with("gemini", () => createGoogleGenerativeAI(settings).languageModel(model))
 		.with("vercel-ai-gateway", () => createGateway(settings).languageModel(model))
-		.with("openrouter", () => createOpenAICompatible({ name: "openrouter", ...settings }).languageModel(model))
+		.with("openrouter", () =>
+			createOpenAICompatible({ name: "openrouter", includeUsage, ...settings }).languageModel(model),
+		)
 		.with("mistral", () => createMistral(settings).languageModel(model))
 		.with("cohere", () => createCohere(settings).languageModel(model))
 		.with("xai", () => createXai(settings).languageModel(model))
@@ -176,7 +187,7 @@ function createModel(input: GetModelInput) {
 		.with("cerebras", () => createCerebras(settings).languageModel(model))
 		.with("perplexity", () => createPerplexity(settings).languageModel(model))
 		.with("openai-compatible", () =>
-			createOpenAICompatible({ name: "openai-compatible", ...settings }).languageModel(model),
+			createOpenAICompatible({ name: "openai-compatible", includeUsage, ...settings }).languageModel(model),
 		)
 		.with("openai-responses-compatible", () => {
 			// Always pass a string, including for keyless endpoints. An omitted key lets the SDK read OPENAI_API_KEY.
@@ -224,13 +235,15 @@ export function getAgentModel(input: GetModelInput) {
 	if (!isDirectOpenAIProvider(input)) return getModel(input);
 
 	// Direct OpenAI assistants use Responses for reasoning with function tools.
-	return withReasoning(
-		input,
-		createOpenAI({
-			apiKey: input.apiKey,
-			baseURL: resolveAiBaseUrl(input),
-			...aiUsageTransport(input.usage, input.provider, input.model),
-		}).responses(input.model),
+	return withUsage(
+		withReasoning(
+			input,
+			createOpenAI({
+				apiKey: input.apiKey,
+				baseURL: resolveAiBaseUrl(input),
+				...aiUsageTransport(input.usage, input.provider, input.model),
+			}).responses(input.model),
+		),
 	);
 }
 

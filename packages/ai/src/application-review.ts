@@ -43,5 +43,7 @@ export const applicationReviewSchema = z.object({
 		}),
 	),
 	failed: z.array(z.string()),
+	/** Set when drafts are missing because this month's AI budget on the server is used up. */
+	budget: z.object({ resetAt: z.string(), timeZone: z.string() }).nullable().default(null),
 });
 export type ApplicationReview = z.infer<typeof applicationReviewSchema>;

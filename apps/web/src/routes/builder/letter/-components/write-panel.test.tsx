@@ -6,6 +6,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -35,6 +36,7 @@ vi.mock("@/features/letters/store", () => ({
 	}),
 	discardLetterDraft: vi.fn(),
 	stopLetterDraft: vi.fn(),
+	dismissLetterDraftFailure: vi.fn(),
 	startLetterDraft: state.start,
 }));
 vi.mock("@/features/applications/queries", () => ({
@@ -182,6 +184,20 @@ it("stops accepting typing while the letter changed elsewhere, without hiding th
 	renderPanel();
 	expect(screen.queryByText(/This letter changed in another tab/)).toBeNull();
 	expect((screen.getByLabelText("Full name") as HTMLInputElement).closest("fieldset")?.disabled).toBe(false);
+});
+
+it("says when the server's AI budget starts again after a draft it stopped", () => {
+	const data = { resetAt: "2027-01-01T00:00:00.000Z", timeZone: "UTC" };
+	state.draft = {
+		phase: "failed",
+		versions: [],
+		error: new ORPCError("AI_BUDGET_REACHED", { status: 429, data }),
+		provider: "Server",
+	};
+	renderPanel();
+	expect(screen.getByRole("alert").textContent).toContain(
+		"You've used this month's AI budget on this server. It starts again on January 1. Nothing on the page changed.",
+	);
 });
 
 it("accepts or revises the displayed earlier draft with its own request sources", () => {

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { and, eq } from "drizzle-orm";
@@ -172,6 +173,12 @@ const refuses = (statusCode: number, headers: Record<string, string> = {}) =>
 		requestBodyValues: {},
 		statusCode,
 		responseHeaders: headers,
+	});
+const outOfBudget = (resetAt: Date) =>
+	new ORPCError("AI_BUDGET_REACHED", {
+		status: 429,
+		message: "You've used this month's AI budget on this server. It starts again on January 1.",
+		data: { resetAt: resetAt.toISOString() },
 	});
 const hours = (count: number) => count * 60 * 60_000;
 const ago = (count: number) => new Date(Date.now() - hours(count));
@@ -634,6 +641,17 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		expect(run.status).toBe("completed");
 		expect(outputs(run)["terms"]).toEqual({ read: 3, kept: 0, failed: 0, left: 0 });
 		expect([askedFor("Text of one"), askedFor("Text of two"), askedFor("Text of three")]).toEqual([1, 2, 1]);
+	});
+
+	it("started by hand, pauses until next month when the AI budget is used up", async () => {
+		await role("one");
+		const until = new Date(Date.now() + hours(200));
+		ai.reply = () => {
+			throw outOfBudget(until);
+		};
+		const paused = await drive((await start()).id);
+		expect(paused).toMatchObject({ status: "paused", display: { pause: { kind: "provider-limit", until } } });
+		expect(askedFor("Text of one")).toBe(1);
 	});
 
 	it("ends with what it has when the provider is still at its limit after 24 hours", async () => {
@@ -2080,6 +2098,21 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			await getDb().update(tables.careerNotification).set({ readAt: new Date() });
 			await runs.retryRun("alice", run);
 			expect((await drive(run)).status).toBe("failed");
+			expect(await notices()).toMatchObject([failed(job, schedule)]);
+		});
+
+		it("fails with the reason when the AI budget is used up, and stays on for its next time", async () => {
+			await role("one");
+			ai.reply = () => {
+				throw outOfBudget(new Date(Date.now() + hours(200)));
+			};
+			const { run, job, schedule } = await scheduled();
+			const ended = await drive(run);
+			expect(ended.status).toBe("failed");
+			expect(ended.display.failure).toBe(
+				"You've used this month's AI budget on this server. It starts again on January 1.",
+			);
+			expect(await scheduleOf(schedule)).toMatchObject(on);
 			expect(await notices()).toMatchObject([failed(job, schedule)]);
 		});
 

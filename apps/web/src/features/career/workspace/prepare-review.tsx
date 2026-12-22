@@ -18,7 +18,7 @@ import { useDefaultProvider, useSessionDraft, useWorkspace } from "../hooks";
 import { withoutCheckThat } from "../shared";
 import { ChangeSet } from "@/features/resume/editor/proposals/proposal-list";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
-import { toastError } from "@/libs/error-message";
+import { serverBudgetText, toastError } from "@/libs/error-message";
 import { client } from "@/libs/orpc/client";
 
 type Review = ApplicationReview;
@@ -296,6 +296,7 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 			{review && (
 				<>
 					<p className="t-small text-ink-2">{t`Drafts for ${application.company} · ${application.role}, made by ${[connection?.label, connection?.model].filter(Boolean).join(" · ")}. Nothing is sent to the employer.`}</p>
+					{review.budget && <p role="status">{serverBudgetText(review.budget)}</p>}
 					{review.failed.length > 0 && (
 						<p role="status">
 							<Trans>Some drafts couldn't finish. Keep completed drafts before trying again.</Trans>{" "}

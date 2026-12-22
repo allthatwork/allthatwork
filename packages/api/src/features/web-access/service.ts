@@ -10,6 +10,7 @@ import { env } from "@reactive-resume/env/server";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
 import { abortable, fetchPublic } from "@reactive-resume/utils/url-security.node";
 import { createRateLimiter } from "../../redis";
+import { budgetErrorIn } from "../ai/budget";
 import { webLimits } from "./account-limits";
 import { assertPublicPageUrl, assertPublicTarget, htmlToText, readBuiltinPage } from "./builtin";
 import { searchBuiltin } from "./builtin-search";
@@ -272,7 +273,8 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 			started,
 			signal.aborted ? "aborted" : error instanceof WebAccessError ? error.reason : "unreachable",
 		);
-		throw safeFailure(error, signal);
+		// The model's own search counts against the server's AI budget, whose error says when it starts again.
+		throw budgetErrorIn(error) ?? safeFailure(error, signal);
 	}
 }
 

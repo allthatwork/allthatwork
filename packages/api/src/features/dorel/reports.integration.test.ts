@@ -283,7 +283,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 				provider: "Work key",
 				until: limitedUntil,
 			},
-			text: "The Fictional build is paused at Editor. Work key hit its limit. I'll go on at 3:00 PM PST when the limit resets.",
+			text: "The Fictional build is paused at Editor. Work key hit its limit. I'll go on at Jan 1, 3:00 PM PST when the limit resets.",
 		},
 		{
 			name: "a limit without a provider or a time",
@@ -992,7 +992,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			);
 			const id = await begin(registry);
 			const paused =
-				"The AI search is paused. Made-up AI hit its limit. I'll go on at 3:00 PM PST when the limit resets.";
+				"The AI search is paused. Made-up AI hit its limit. I'll go on at Jan 1, 3:00 PM PST when the limit resets.";
 			expect(await texts()).toEqual([paused]);
 			// A dot, as for a build that waits for its provider: no count and nothing for the user to do.
 			expect(await attention()).toEqual({ unread: 0, total: 0, runs: [] });

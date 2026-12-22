@@ -162,6 +162,8 @@ export const authService = {
 						label: schema.aiRequest.label,
 						provider: schema.aiRequest.provider,
 						model: schema.aiRequest.model,
+						inputTokens: schema.aiRequest.inputTokens,
+						outputTokens: schema.aiRequest.outputTokens,
 						createdAt: schema.aiRequest.createdAt,
 					})
 					.from(schema.aiRequest)

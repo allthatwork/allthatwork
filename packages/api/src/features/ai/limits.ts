@@ -41,3 +41,16 @@ export const WRITING_FIX_RETRIES = 0;
  * something the draft said.
  */
 export const WRITING_FIX_MIN_WORDS_SHARE = 0.75;
+
+/**
+ * What a request on the server's connection counts for until its real tokens are known, and for good when they never
+ * arrive. Fixed, because it only has to be near a typical request (a posting, a resume and an answer): the real count
+ * replaces it, and the budget itself is the operator's setting.
+ */
+export const AI_BUDGET_RESERVE_TOKENS = { input: 20_000, output: 4_000 } as const;
+/** Costs are counted in millionths of a dollar, so a sum is exact. A unit and a percentage, not limits. */
+export const MICROS_PER_USD = 1_000_000;
+export const BUDGET_USED_UP_PERCENT = 100;
+
+/** The year behind a day named without one, when a budget starts again. Fixed: a leap year has every day, and it is never shown. */
+export const LEAP_YEAR = 2000;

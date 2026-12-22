@@ -421,7 +421,7 @@ export const authRouter = {
 				applicationPipeline: applicationPipelineSchema,
 				aiContentReports: z.array(createSelectSchema(schema.aiContentReport)),
 				career: z.object({
-					aiRequests: z.array(createSelectSchema(schema.aiRequest).omit({ userId: true })).optional(),
+					aiRequests: z.array(createSelectSchema(schema.aiRequest).omit({ userId: true, costMicros: true })).optional(),
 					writingReviews: z
 						.array(
 							createSelectSchema(schema.resumeWritingReview, {

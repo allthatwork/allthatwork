@@ -1781,7 +1781,7 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 					applicationId: "alice-app",
 					procedure: "interview-prep",
 					status: "queued",
-					input: { interviewId: "interview-round", resumeId: null, locale: "de-DE" },
+					input: { interviewId: "interview-round", resumeId: null, locale: "de-DE", scheduled: true },
 				},
 			]);
 			await run();
@@ -2127,6 +2127,22 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 				.from(tables.careerJob)
 				.where(eq(tables.careerJob.id, job.id)),
 		).toEqual([{ status: "failed", attempts: 3 }]);
+	});
+	it("ends work that hits this month's AI budget with that reason, without trying again before its next time", async () => {
+		await schedule();
+		const message = "You've used this month's AI budget on this server. It starts again on January 1.";
+		fixture.search.mockRejectedValue(
+			new ORPCError("AI_BUDGET_REACHED", { status: 429, message, data: { resetAt: "2027-01-01T00:00:00.000Z" } }),
+		);
+		await run();
+		await run();
+		expect(fixture.search).toHaveBeenCalledTimes(1);
+		expect(await getDb().select().from(tables.careerJob).where(eq(tables.careerJob.status, "failed"))).toMatchObject([
+			{ attempts: 1, error: message },
+		]);
+		const [saved] = await getDb().select().from(tables.careerSchedule);
+		expect(saved?.enabled).toBe(true);
+		expect(saved?.nextRunAt.getTime()).toBeGreaterThan(Date.now());
 	});
 	it("rechecks an old untracked posting without reporting it as a new role", async () => {
 		await schedule();

@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { and, eq, sql } from "drizzle-orm";
@@ -784,6 +785,23 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 			note: "The provider limit prevented a review.",
 		});
 		expect(asks("made-up-b")).toBe(1);
+	}, 120_000);
+
+	it("treats a reviewer out of this month's AI budget as one at its limit: 24 hours, not until next month", async () => {
+		await connect(["w", "a", "b"], ["a", "b"]);
+		models.behave.set("made-up-a", [scored(70, "yes")]);
+		models.behave.set("made-up-b", [
+			() => {
+				const resetAt = new Date(Date.now() + 9 * 24 * 60 * 60_000).toISOString();
+				throw new ORPCError("AI_BUDGET_REACHED", { status: 429, data: { resetAt } });
+			},
+		]);
+		const using = registry();
+		const { id } = await start(using);
+		const paused = await drive(id, using);
+		expect(paused).toMatchObject({ status: "paused", pauseReason: { kind: "provider-limit", step: "review_1" } });
+		const since = (await rowsOf(id))[1]?.limitedSince?.getTime() ?? 0;
+		expect(Date.parse((paused.pauseReason as { until: string }).until)).toBe(since + 24 * 60 * 60_000);
 	}, 120_000);
 
 	it("asks each limited reviewer again only once its own limit has passed", async () => {

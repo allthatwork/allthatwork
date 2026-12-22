@@ -5,6 +5,7 @@ import type {
 	RunNoteCode,
 	RunSummary,
 } from "@reactive-resume/schema/runs";
+import { budgetDayIn, budgetUsedUpUntil } from "../ai/errors";
 import {
 	baseTooLong,
 	CALL_TIMEOUT_PREFIX,
@@ -134,6 +135,7 @@ const FAILURES: Record<RunFailureCode, string | ((values: RunFailureValues) => s
 	"search-timed-out": SEARCH_TIMED_OUT,
 	"search-changed": SEARCH_CHANGED,
 	"search-failed": SEARCH_FAILED,
+	"ai-budget": ({ month = 1, day = 1 }) => budgetUsedUpUntil({ month, day }),
 };
 
 export function failureText(code: RunFailureCode, values: RunFailureValues = {}) {
@@ -179,6 +181,8 @@ function classify(error: string | null): { code: RunFailureCode; values?: RunFai
 	if (status) return { code: "status", values: { status: Number(status) } };
 	const length = lengthMessage(error);
 	if (length) return length;
+	const budgetDay = budgetDayIn(error);
+	if (budgetDay) return { code: "ai-budget", values: budgetDay };
 	const few = error.startsWith("Fewer reviewers answered");
 	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
 	if (error.startsWith(CALL_TIMEOUT_PREFIX) || (few && error.includes(CALL_TIMEOUT_PREFIX)))
@@ -306,10 +310,13 @@ export function summaryText(summary: RunSummary): string {
 function resetTime(until: Date | string | null, timezone: string) {
 	if (!until) return "";
 	try {
+		const day = (date: Date) => new Intl.DateTimeFormat("en-US", { timeZone: timezone }).format(date);
 		return (
 			" at " +
 			new Intl.DateTimeFormat("en-US", {
 				timeZone: timezone,
+				// Another day is named: a used-up monthly budget starts again weeks from now.
+				...(day(new Date(until)) === day(new Date()) ? {} : { month: "short", day: "numeric" }),
 				hour: "numeric",
 				minute: "2-digit",
 				timeZoneName: "short",

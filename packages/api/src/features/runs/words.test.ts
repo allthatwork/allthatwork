@@ -1,6 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import fc from "fast-check";
 import { RESUME_PAGES } from "@reactive-resume/utils/resume-pages";
+import { budgetUsedUp } from "../ai/errors";
 import {
 	baseTooLong,
 	CONNECTION_UNAVAILABLE,
@@ -172,4 +173,23 @@ it("ends every failure with a full stop, so what follows it on the job reads as 
 
 it.each([resumePackage, roleSearch])("names every step of $name", ({ name, steps }) => {
 	expect(Object.keys(STEP_LABELS[name] ?? {}).sort()).toEqual(steps.map(({ key }) => key).sort());
+});
+
+it("names the day the AI budget starts again, for every month and timezone", () => {
+	fc.assert(
+		fc.property(
+			fc.integer({ min: 0, max: 60 }),
+			fc.constantFrom("UTC", "America/Los_Angeles", "Pacific/Auckland"),
+			fc.string(),
+			(months, timeZone, text) => {
+				const message = budgetUsedUp(new Date(Date.UTC(2026, months, 1)), timeZone);
+				expect(why(message)).toMatchObject({ code: "ai-budget", text: message });
+				expect(failure(`x${text} ${message}`)).toBe("The run could not finish.");
+			},
+		),
+	);
+	expect(why(budgetUsedUp(new Date("2027-01-01T00:00:00Z"), "America/Los_Angeles")).values).toEqual({
+		month: 12,
+		day: 31,
+	});
 });

@@ -117,6 +117,7 @@ export const AGENT_REPLY_ERRORS = {
 		"The AI provider is limiting requests (rate limit or quota). Wait a minute and try again, or change the connection.",
 	providerDown: "The AI provider is unavailable right now. Try again in a moment, or change the connection.",
 	provider: "The AI provider couldn't finish this reply. Try again, or change the connection.",
+	serverBudget: "You've used this month's AI budget on this server. It starts again next month.",
 	failed: "This reply couldn't finish. Try again.",
 } as const;
 export type AgentReplyError = keyof typeof AGENT_REPLY_ERRORS;

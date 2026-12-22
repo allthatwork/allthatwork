@@ -10,6 +10,7 @@ import { aiProviderSchema } from "@reactive-resume/ai/types";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
+import { assertBudgetLeft, readBudget } from "../ai/budget";
 import { assertCredentialEncryptionConfigured, decryptCredential, encryptCredential } from "../ai/credentials";
 import { approvedAiProviderId, assertAiDestination } from "../ai/destination";
 import { testConnection } from "../ai/service";
@@ -35,6 +36,7 @@ export type AiProviderResponse = {
 	contextTokens: number | null;
 	enabled: boolean;
 	isDefault: boolean;
+	budget: Awaited<ReturnType<typeof readBudget>>;
 	testStatus: string;
 	testError: string | null;
 	testErrorKind: string | null;
@@ -91,6 +93,7 @@ function toResponse(row: AiProviderRecord): AiProviderResponse {
 		contextTokens: row.contextTokens ?? null,
 		enabled: row.enabled,
 		isDefault: row.isDefault,
+		budget: null,
 		testStatus: row.testStatus,
 		testError: row.testError,
 		testErrorKind: row.testErrorKind ?? null,
@@ -219,13 +222,15 @@ export const aiProvidersService = {
 			await lockUser(tx, input.userId);
 			await check?.(tx);
 			await aiProvidersService.assertAvailable(input, tx);
+			// A used-up budget refuses here too, before the caller prepares anything (`aiUsageTransport` has the last word).
+			await assertBudgetLeft({ userId: input.userId, providerId: input.id }, tx, new Date());
 		});
 	},
 	list: async (input: { userId: string }) => {
 		const global = await serverProvider(input.userId);
 		if (global) {
 			const { apiKey: _apiKey, ...response } = global;
-			return [response];
+			return [{ ...response, budget: await readBudget(input.userId) }];
 		}
 		assertCredentialEncryptionConfigured();
 

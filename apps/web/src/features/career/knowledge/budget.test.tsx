@@ -74,6 +74,7 @@ const provider = (model: string, contextTokens: number | null, extra: object = {
 	model,
 	contextTokens,
 	managed: false,
+	budget: null,
 	enabled: true,
 	testStatus: "success",
 	...extra,

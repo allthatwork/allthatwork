@@ -64,7 +64,7 @@ import { RichTextEditor } from "@/features/resume/editor/write/rich-text-editor"
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
-import { getOrpcErrorMessage } from "@/libs/error-message";
+import { getOrpcErrorMessage, serverBudgetMessage } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -1061,13 +1061,14 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 	if (draft.phase === "failed") {
 		const gateway = draft.error instanceof ORPCError && draft.error.code === "BAD_GATEWAY";
 		const timedOut = draft.error instanceof ORPCError && draft.error.code === "GATEWAY_TIMEOUT";
+		const reason = serverBudgetMessage(draft.error) ?? (timedOut ? (draft.error as Error).message : null);
 		return (
 			<div role="alert" className="grid gap-2.5 rounded-xl bg-danger-soft p-3 text-[13px] text-danger-text">
 				<span className="flex gap-2">
 					<Icon name="warning-circle" size={18} className="shrink-0" />
-					{timedOut && draft.error instanceof ORPCError ? (
+					{reason ? (
 						<span>
-							{draft.error.message} <Trans>Nothing on the page changed.</Trans>
+							{reason} <Trans>Nothing on the page changed.</Trans>
 						</span>
 					) : gateway && draft.provider ? (
 						<Trans>Drafting stopped: {draft.provider} didn't respond. Nothing on the page changed.</Trans>

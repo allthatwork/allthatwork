@@ -2145,6 +2145,14 @@ msgstr "{missing, plural, one {# with no evidence yet} other {# with no evidence
 msgid "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 msgstr "{missing, plural, one {Prepare answers for the # gap} other {Prepare answers for the # gaps}}"
 
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · {percent} of this month's budget used · starts again {date}"
+msgstr "{model} · {percent} of this month's budget used · starts again {date}"
+
+#: src/features/settings/ai/providers.tsx
+msgid "{model} · This month's budget is used up · starts again {date}"
+msgstr "{model} · This month's budget is used up · starts again {date}"
+
 #: src/features/career/knowledge/budget.tsx
 msgid "{model} reads up to {formatted} tokens (from models.dev)."
 msgstr "{model} reads up to {formatted} tokens (from models.dev)."
@@ -28383,6 +28391,15 @@ msgstr "You've made changes since. Use Undo to step back through them."
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
+
+#: src/features/applications/components/add-application-dialog.tsx
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again next month."
+msgstr "You've used this month's AI budget on this server. It starts again next month."
+
+#: src/libs/error-message.ts
+msgid "You've used this month's AI budget on this server. It starts again on {date}."
+msgstr "You've used this month's AI budget on this server. It starts again on {date}."
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Your accent, read-only"

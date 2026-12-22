@@ -7,6 +7,7 @@ import { initialCoverLetterLocale } from "@reactive-resume/resume/cover-letter";
 import { buildMarkdown } from "@reactive-resume/resume/markdown";
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { aiProvidersService } from "../ai-providers/service";
+import { budgetErrorIn } from "../ai/budget";
 import { dataBlock } from "../ai/data-block";
 import { fixWording } from "../ai/fix-wording";
 import { isTimeLimit, requestTimeoutError, sdkCallSettings } from "../ai/request-limits";
@@ -197,7 +198,9 @@ export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGen
 						if (added) yield added;
 					} else if (part.type === "finish") finished = part.finishReason === "stop";
 					else if (part.type === "error")
-						throw timedOut() ? requestTimeoutError(limits.requestTimeoutSeconds) : unreachable(part.error);
+						throw timedOut()
+							? requestTimeoutError(limits.requestTimeoutSeconds)
+							: (budgetErrorIn(part.error) ?? unreachable(part.error));
 				}
 				// A stream cut by a time limit can end without an error part.
 				throwIfCut();

@@ -32,7 +32,7 @@ import { SuggestionCombobox } from "./suggestion-combobox";
 import { Combobox } from "@/components/ui/combobox";
 import { useCareerTime } from "@/features/career/shared";
 import { useClosingValue } from "@/hooks/use-closing-value";
-import { toastError } from "@/libs/error-message";
+import { getOrpcErrorMessage, toastError } from "@/libs/error-message";
 import { isImeComposing } from "@/libs/keyboard";
 import { orpc } from "@/libs/orpc/client";
 
@@ -166,7 +166,10 @@ function JobDescriptionAutofill({ value, onChange, onFill }: JobDescriptionAutof
 			onError: (error) =>
 				toast.add({
 					type: "error",
-					description: error.message || t`Couldn't fill in the fields. Try again, or fill them in yourself.`,
+					description: getOrpcErrorMessage(error, {
+						allowServerMessage: true,
+						fallback: t`Couldn't fill in the fields. Try again, or fill them in yourself.`,
+					}),
 				}),
 		}),
 	);
