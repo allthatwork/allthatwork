@@ -203,6 +203,19 @@ describe("supportCheck", () => {
 		expect((await run()).unsupported).toEqual(new Map([["b1", "the check gave no reason"]]));
 	});
 
+	it("reads a reply that gives null for a reason", async () => {
+		behave.set("r", [
+			answer({
+				sentences: [
+					{ ...row("b1"), why: null },
+					{ ...row("b2", false), why: null },
+				],
+			}),
+		]);
+		expect(await run()).toMatchObject({ error: null, unsupported: new Map([["b2", "the check gave no reason"]]) });
+		expect(asked()).toEqual(["r"]);
+	});
+
 	it.each([
 		["every connection is at its limit", 429, WRITING_LIMITED, ["r", "w"]],
 		["the provider refuses the request", 401, WRITING_CALL_FAILED, ["r"]],

@@ -20,7 +20,7 @@ import { sameOutput, StepFailed } from "../runs/procedure";
 import { SHARED_ID, SUPPORT_REFUSED } from "./errors";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
-import { bulletLists, freshId, withUniqueBulletIds } from "./moves";
+import { bulletLists, freshId, sameWords, withUniqueBulletIds } from "./moves";
 import { careerDates, factsBehind, supportCheck, withCheck } from "./support";
 import { withFixes, writingPass } from "./writing";
 
@@ -299,7 +299,7 @@ async function supportedDraft(
 		const why = first.unsupported.get(sentence.id);
 		return why === undefined ? [] : [{ ...sentence, why }];
 	});
-	if (!flagged.length) return { draft, support, operationIds: [], usage: first.usage };
+	if (!flagged.length) return { draft, support, offPage: [], operationIds: [], usage: first.usage };
 
 	const fix = await rewritesOf(context, { setup: setupOutput, flagged, facts, gate, writtenBy });
 	if ("pause" in fix) return fix;
@@ -315,10 +315,10 @@ async function supportedDraft(
 		const why = second.unsupported.get(sentence.id);
 		const same = before.text === sentence.text && sameOutput([...before.factIds].sort(), [...sentence.factIds].sort());
 		if (why !== undefined) failing.set(sentence.id, { ...before, text: sentence.text, why });
-		// Sent back as it was, with no second reading: the first one stands.
+		// Sent back as it was: with no second reading the first one stands, and with one it is supported as it reads.
 		else if (!second.error || !same) {
 			failing.delete(sentence.id);
-			rewritten.push({ was: before.text, text: sentence.text, why: before.why });
+			if (!same) rewritten.push({ was: before.text, text: sentence.text, why: before.why });
 		}
 	}
 
@@ -338,6 +338,8 @@ async function supportedDraft(
 		if (list.kind === "project" && list.bullets.length && !kept.length) emptied.add(list.itemId);
 		list.bullets.splice(0, list.bullets.length, ...kept);
 	}
+	const nameOf = (id: string) => setupOutput.base.sections.projects.items.find((item) => item.id === id)?.name;
+	const offPage = result.projects.flatMap((item) => (emptied.has(item.id) ? [item.name ?? nameOf(item.id) ?? ""] : []));
 	result.projects = result.projects.filter((item) => !emptied.has(item.id));
 	if (failing.size) {
 		const refusals = claimGate(result, gate);
@@ -354,6 +356,8 @@ async function supportedDraft(
 			rewritten,
 			leftOff: [...failing.values()].map(({ text, why }) => ({ text, why })),
 		},
+		/** The projects taken off with their last bullet, by name. */
+		offPage,
 		operationIds: fix.operationIds,
 		usage: addUsage(addUsage(first.usage, fix.usage), second.usage),
 	};
@@ -459,9 +463,15 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 					writtenBy: reply.writtenBy,
 				});
 				if ("pause" in supported) return supported;
+				// The writer's list says these are on the page.
+				const projects = targeting.projects.map((project) =>
+					supported.offPage.some((name) => sameWords(name.toLowerCase(), project.name.toLowerCase()))
+						? { ...project, onPage: false, why: "Its facts don't support its bullets." }
+						: project,
+				);
 				return {
 					output: {
-						targeting,
+						targeting: { ...targeting, projects },
 						draft: supported.draft,
 						...(fixed.writing ? { writing: fixed.writing } : {}),
 						support: supported.support,

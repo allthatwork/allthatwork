@@ -458,6 +458,15 @@ describe("the editor step's support check", () => {
 		expect(output.requirements).toEqual([]);
 	});
 
+	it("doesn't take a bullet sent back as it reads for a rewrite, so no reading of it is ignored", async () => {
+		const same = { ...rewriteOf(first, `${first?.text} `), factIds: [...(first?.factIds ?? []), "f-spare"] };
+		writer.next = [reply({ rewrites: [same, rewriteOf(second, "Rebuilt a made-up cooker.")] })];
+		const output = await run();
+		expect(checker.asked[0]?.message.sentences).toMatchObject([{ id: second?.id }]);
+		expect(output.rewrites.map((rewrite) => rewrite.bulletId)).toEqual([second?.id]);
+		expect(output.support).toMatchObject({ checked: 1, dropped: [] });
+	});
+
 	it("changes nothing when its only rewrite is unsupported, so the later steps skip", async () => {
 		checker.next = [unsupported({ [first?.id ?? ""]: "No" })];
 		writer.next = [reply({ rewrites: [rewriteOf()], changed: true })];
@@ -479,8 +488,9 @@ describe("the editor step's support check", () => {
 	});
 
 	it("keeps none of its changes when the gate refuses what is left", async () => {
-		// The rewritten second bullet's fact is the only source of the number the other rewrite cites with it.
-		const { rules, setup } = { rules: build.setup.resumeRules, setup: build.setup };
+		// The projects section is at its word cap, so the longer rewrite only fits with the shorter one.
+		const { setup } = build;
+		const rules = setup.resumeRules;
 		const words = (text: string) => text.split(/\s+/).length;
 		const total = fit.draft.projects.flatMap((item) => item.bullets).reduce((sum, item) => sum + words(item.text), 0);
 		const target = fit.draft.projects[0]?.bullets[0];

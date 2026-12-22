@@ -765,6 +765,10 @@ describe("the triage step's support check", () => {
 			["f2", expect.stringMatching(/^the claim gate refused .*: projects has \d+ words; its limit is \d+$/)],
 		]);
 		expect(output.findings.map((row) => row.done)).toEqual(["no-edit", "no-edit"]);
+		expect(output.support).toMatchObject({
+			checked: 2,
+			dropped: [{ text: "Made it.", why: "No" }, { why: expect.stringMatching(/^the claim gate refused/) }],
+		});
 	});
 
 	it("keeps the edits when the check can't run, and asks no one when there is none", async () => {

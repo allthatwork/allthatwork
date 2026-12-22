@@ -821,10 +821,36 @@ describe("the draft step's support check", () => {
 			},
 		];
 		checker.next = [unsupported({ b1: "No", p1: "No", p2: "No" })];
-		writer.next = [answer(reply({ projects: items })), answer("Not JSON.")];
+		const listed = ["Combat system", String(project?.name)].map((name) => ({ name, onPage: true, why: "Tools." }));
+		const sent = JSON.parse(reply({ projects: items })) as object;
+		writer.next = [
+			answer(JSON.stringify({ ...sent, targeting: { ...targeting, projects: listed } })),
+			answer("Not JSON."),
+		];
 		const { output } = await run();
 		expect(output.draft.experience).toMatchObject([{ id: cascade.id, bullets: [] }]);
 		expect(output.draft.projects).toMatchObject([{ id: project?.id, bullets: [{ id: "p3" }] }]);
+		const note = noteOf(output);
+		expect(note).toContain("- Combat system: left off. Its facts don't support its bullets.");
+		expect(note).toContain(`- ${project?.name}: on the page. Tools.`);
+	});
+
+	it("doesn't count a sentence sent back as it was, and then supported, as rewritten", async () => {
+		checker.next = [unsupported({ b1: "No" })];
+		writer.next = [answer(two()), again({ b1: { text: combat, factIds: ["f-combat"] } })];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([combat, tools]);
+		expect(output.support).toMatchObject({ rewritten: [], leftOff: [] });
+	});
+
+	it("names the reason when only the second check couldn't run and nothing was saved unread", async () => {
+		checker.next = [unsupported({ b1: "No" }), () => "?", () => "?"];
+		writer.next = [answer(two()), again({ b1: { text: combat, factIds: ["f-combat"] } })];
+		const { output } = await run();
+		expect(bulletsOf(output)).toEqual([tools]);
+		expect(noteOf(output)).toContain(
+			"- Draft: 4 sentences checked, 0 rewritten, 1 left off. One more check could not run (the checker's reply couldn't be read).",
+		);
 	});
 
 	it("fails the run with the gate's reason when the draft can't do without the bullet", async () => {

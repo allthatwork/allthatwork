@@ -38,6 +38,10 @@ export function bulletLists(draft: Draft): BulletList[] {
 	];
 }
 
+/** Whether two texts read the same, spacing aside. */
+export const sameWords = (a: string, b: string) =>
+	a.trim().split(/\s+/u).join(" ") === b.trim().split(/\s+/u).join(" ");
+
 const allBullets = (draft: Draft) => bulletLists(draft).flatMap((list) => list.bullets);
 
 /** The fact ids the draft's bullets cite: the facts on the page. */
@@ -223,6 +227,8 @@ export function applyEditorChanges(draft: Draft, raw: { rewrites: readonly unkno
 			});
 			continue;
 		}
+		// Not a rewrite: left out, so nothing reads the bullet again as if the step wrote it.
+		if (sameWords(bullet.text, rewrite.text)) continue;
 		bullet.text = rewrite.text;
 		bullet.factIds = rewrite.factIds;
 		rewrites.push(rewrite);

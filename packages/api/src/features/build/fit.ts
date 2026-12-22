@@ -199,8 +199,9 @@ async function writeCopy(
 	}
 }
 
-/** An added bullet by what it says: its id depends on which other moves were asked for with it. */
-const bulletKey = ({ text, factIds }: Pick<DraftBullet, "text" | "factIds">) => JSON.stringify([text, factIds]);
+/** An added bullet by what it says and cites: its id depends on which other moves were asked for with it. */
+const bulletKey = ({ text, factIds }: Pick<DraftBullet, "text" | "factIds">) =>
+	JSON.stringify([text, ...[...factIds].sort()]);
 
 async function measureDraft(
 	context: StepContext,

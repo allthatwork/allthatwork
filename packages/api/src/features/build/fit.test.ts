@@ -578,8 +578,8 @@ describe("fit_draft", () => {
 
 	const mentored = "Mentored two made-up junior developers.";
 	const harbor = "Built Harbor Tiles, a made-up level editor plugin.";
-	const add = (itemId: string, text: string, fact: string) => ({
-		add: { itemId, roleId: null, after: null, text, factIds: [fact] },
+	const add = (itemId: string, text: string, ...factIds: string[]) => ({
+		add: { itemId, roleId: null, after: null, text, factIds },
 	});
 
 	it("refuses an added bullet its facts don't support, keeps the try's other moves and never writes it", async () => {
@@ -660,6 +660,20 @@ describe("fit_draft", () => {
 		await fitDraft(context({ setup, draft: draftStep })).catch(() => undefined);
 		expect(checker.asked).toHaveLength(3);
 		expect(writtenBullets()).toContain(harbor);
+		expect(JSON.stringify(copy.writes)).not.toContain(mentored);
+	}, 60_000);
+
+	it("knows a bullet it had called unsupported when its facts come in another order", async () => {
+		const { setup, draftStep, item } = fixture(3);
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+		checker.next = [unsupported({ "fit-1": "No" }), () => "?", () => "?"];
+		writer.next = [
+			answer({ moves: [add(item.id, mentored, "f-spare", "f-harbor")] }),
+			answer({ moves: [add(item.id, mentored, "f-harbor", "f-spare")] }),
+			answer({ moves: [] }),
+		];
+		await fitDraft(context({ setup, draft: draftStep })).catch(() => undefined);
+		expect(checker.asked).toHaveLength(3);
 		expect(JSON.stringify(copy.writes)).not.toContain(mentored);
 	}, 60_000);
 

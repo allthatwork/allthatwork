@@ -24,7 +24,7 @@ import { fitFrom } from "./fit";
 import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
 import { addUsage, callWriter } from "./model";
-import { applyEditorChanges, draftView } from "./moves";
+import { applyEditorChanges, draftView, sameWords } from "./moves";
 import { reviewModels } from "./review-models";
 import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { fittedData, isSkipped } from "./reviewed-data";
@@ -72,7 +72,6 @@ export const ONE_MODEL = "raised on one model only, and not a rule break";
 export const ONE_REVIEWER = "one reviewer's model in the round, and not a rule break";
 const AMBIGUOUS = "more than one finding has this id";
 const REJECTED = "the writer did not mark the finding as fixed";
-const wording = (text: string) => text.trim().replace(/\s+/gu, " ");
 const UNCHANGED = "the bullet was already worded this way";
 export const SAME_BULLET = "another edit already rewrites this bullet";
 export const NO_EDIT = "No edit: the reply named none for it.";
@@ -118,11 +117,7 @@ export function sortEdits(
 		const original = bullets?.get(edit.bulletId);
 		// Citations alone do not change the page. A missing fact must still reach the rewrite check.
 		if (original?.visible === false) return UNSEEN;
-		if (
-			original &&
-			wording(original.text) === wording(edit.text) &&
-			original.factIds.every((id) => edit.factIds.includes(id))
-		)
+		if (original && sameWords(original.text, edit.text) && original.factIds.every((id) => edit.factIds.includes(id)))
 			return UNCHANGED;
 		return null;
 	};
@@ -287,9 +282,9 @@ async function triageFrom(
 		signal,
 	});
 	// An edit its facts don't support is dropped: the bullet as it was, checked by an earlier step, stays.
-	const unsupported = unsupportedIn(sentences, check);
+	const notMade = unsupportedIn(sentences, check);
 	let supported = fixed.result;
-	if (unsupported.length) {
+	if (notMade.length) {
 		const whyOf = (edit: TriageEdit) => check.unsupported.get(edit.bulletId);
 		for (const edit of fixed.result.edits)
 			if (whyOf(edit) !== undefined) dropped.push({ ...edit, reason: `its facts don't support it: ${whyOf(edit)}` });
@@ -297,10 +292,11 @@ async function triageFrom(
 		const without = apply(rest);
 		const [refused] = without.refusals;
 		// The edits only passed together, so none of them stays.
-		if (refused)
-			dropped.push(
-				...rest.map((edit) => ({ ...edit, reason: `${REFUSED_WITHOUT}: ${refused.rule.replace(/\.$/, "")}` })),
-			);
+		if (refused) {
+			const why = `${REFUSED_WITHOUT}: ${refused.rule.replace(/\.$/, "")}`;
+			dropped.push(...rest.map((edit) => ({ ...edit, reason: why })));
+			notMade.push(...rest.map(({ text }) => ({ text, why })));
+		}
 		supported = refused ? apply([]).result : without.result;
 	}
 	const { draft, edits } = supported;
@@ -325,7 +321,7 @@ async function triageFrom(
 		edits,
 		dropped,
 		...(fixed.writing ? { writing: fixed.writing } : {}),
-		...(sentences.length ? { support: { ...withCheck(sentences.length, check), dropped: unsupported } } : {}),
+		...(sentences.length ? { support: { ...withCheck(sentences.length, check), dropped: notMade } } : {}),
 		operationIds: [reply.operationId, ...fixed.operationIds],
 		writtenBy: reply.writtenBy,
 	};

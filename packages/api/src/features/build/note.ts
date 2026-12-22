@@ -214,9 +214,11 @@ function supportSection(outputs: NoteOutputs) {
 			step === "Draft"
 				? `${support.rewritten.length} rewritten, ${support.leftOff.length} left off`
 				: `${support.dropped.length} dropped`;
-		const unread = support.error
+		const unread = support.unchecked
 			? ` ${support.unchecked} more not checked against their facts (${support.error}).`
-			: "";
+			: support.error
+				? ` One more check could not run (${support.error}).`
+				: "";
 		return `- ${step}: ${count(support.checked, "sentence", "sentences")} checked, ${did}.${unread}`;
 	});
 	const own = steps.filter(([, support]) => !support.independent).map(([step]) => step);

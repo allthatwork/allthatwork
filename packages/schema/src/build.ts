@@ -278,7 +278,9 @@ export const buildWritingReplySchema = z.object({
 
 /** The support check's reply: each sentence it was sent, by its id, and whether its facts support it. */
 export const buildSupportReplySchema = z.object({
-	sentences: z.array(z.object({ id: z.string().trim(), supported: z.boolean(), why: text(500).default("") })),
+	sentences: z.array(
+		z.object({ id: z.string().trim(), supported: z.boolean(), why: text(500).nullable().default(null) }),
+	),
 });
 
 /** The writer's reply for the sentences the support check called unsupported: each one again, by its id. */

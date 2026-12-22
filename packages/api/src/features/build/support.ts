@@ -95,7 +95,7 @@ function readReply(text: string, sentences: readonly SupportSentence[]) {
 	const read = new Set(rows.map((row) => row.id));
 	if (!sentences.every((sentence) => read.has(sentence.id))) return null;
 	const oneLine = (why: string) => why.replace(/\s+/gu, " ").replace(/[.\s]+$/u, "");
-	return new Map(rows.filter((row) => !row.supported).map((row) => [row.id, oneLine(row.why) || NO_REASON]));
+	return new Map(rows.filter((row) => !row.supported).map((row) => [row.id, oneLine(row.why ?? "") || NO_REASON]));
 }
 
 /** Reads the sentences against the facts, given every fact they may cite. Only an aborted signal is thrown on. */
