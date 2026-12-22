@@ -15,7 +15,16 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@reactive-resume/db/client", () => ({ db: { select: mocks.select } }));
 vi.mock("@reactive-resume/db/schema", () => ({
 	user: { id: "user.id" },
-	resume: { userId: "resume.userId", resumePages: "resume_pages" },
+	resume: {
+		userId: "resume.userId",
+		resumePages: "resume_pages",
+		applicationId: "application_id",
+		trashedAt: "trashed_at",
+		archivedAt: "archived_at",
+		autoName: "auto_name",
+		autoSlug: "auto_slug",
+		editedAt: "edited_at",
+	},
 	coverLetter: { userId: "coverLetter.userId" },
 	application: { userId: "application.userId" },
 	aiContentReport: { userId: "aiContentReport.userId" },
@@ -28,7 +37,7 @@ vi.mock("drizzle-orm", () => ({ eq: (column: unknown, value: unknown) => ({ colu
 vi.mock("@reactive-resume/env/server", () => ({ env: {} }));
 vi.mock("@reactive-resume/auth/config", () => ({ isCustomOAuthProviderEnabled: () => false }));
 vi.mock("../storage/service", () => ({ getStorageService: vi.fn() }));
-vi.mock("../cover-letters/service", () => ({ coverLetterService: { getById: mocks.getLetter } }));
+vi.mock("../cover-letters/service", () => ({ coverLetterService: { fromRow: mocks.getLetter } }));
 vi.mock("../applications/lanes", () => ({ applicationLaneService: { get: mocks.getPipeline } }));
 vi.mock("../career/service", () => ({ careerService: { exportData: mocks.exportCareer } }));
 vi.mock("../directory/service", () => ({ directoryService: { exportData: mocks.exportDirectory } }));
@@ -73,6 +82,7 @@ describe("account backup", () => {
 				createdAt: new Date(),
 				updatedAt: new Date(),
 			};
+			const trashedAt = new Date("2026-11-10T09:00:00.000Z");
 			const resolved = structuredClone(letter);
 			if (linked) {
 				resolved.style.basics.name = "Current sender";
@@ -105,7 +115,7 @@ describe("account backup", () => {
 			for (const rows of [
 				[{ id: "owner", name: "Owner", applicationsLayout: { opensWith: "board", listLayout: "table" } }],
 				[{ id: "resume", data: defaultResumeData, resumePages: 3 }],
-				[letter],
+				[{ ...letter, trashedAt, archivedAt: null }],
 				[application],
 				[
 					{
@@ -131,9 +141,18 @@ describe("account backup", () => {
 				});
 			}
 			const exported = await authService.exportData({ userId: "owner" });
-			expect(exported).toMatchObject({ coverLetters: [resolved], resumes: [{ id: "resume", resumePages: 3 }] });
-			const resumeColumns = Object.values(mocks.select.mock.calls[1]?.[0] ?? {});
-			expect(resumeColumns).toContain("resume_pages");
+			expect(exported).toMatchObject({ resumes: [{ id: "resume", resumePages: 3 }] });
+			// The letter's own schema has no Trash or Archive date; the export adds them from its row.
+			expect(exported.coverLetters).toEqual([{ ...resolved, trashedAt, archivedAt: null }]);
+			expect(mocks.select.mock.calls[1]?.[0]).toMatchObject({
+				resumePages: "resume_pages",
+				applicationId: "application_id",
+				trashedAt: "trashed_at",
+				archivedAt: "archived_at",
+				autoName: "auto_name",
+				autoSlug: "auto_slug",
+				editedAt: "edited_at",
+			});
 			// Applications come along, without the owner's id.
 			expect(exported.applications).toEqual([{ id: "application", company: "Lumen", role: "Designer" }]);
 			expect(mocks.predicates).toContainEqual({ column: "coverLetter.userId", value: "owner" });

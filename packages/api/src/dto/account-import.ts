@@ -89,6 +89,11 @@ export const accountImportDto = {
 					.max(50_000)
 					.default([])
 					.describe("Letters written for an application, by old ids."),
+				resumeLinks: z
+					.array(z.object({ resumeId: z.string().max(64), applicationId: z.string().max(64) }))
+					.max(50_000)
+					.default([])
+					.describe("Resumes made for an application, by old ids."),
 			}),
 			z.object({
 				area: z.literal("knowledge"),

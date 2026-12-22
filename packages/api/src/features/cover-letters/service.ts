@@ -547,6 +547,8 @@ async function assertUnlocked(input: OwnedId, client: DbOrTx = db, options: { al
 
 export const coverLetterService = {
 	getById,
+	/** A stored row as the letter reads now, archived ones included: the account export holds every letter. */
+	fromRow: (row: typeof schema.coverLetter.$inferSelect) => resolveLinks(toLetter(row), row.userId),
 	list: async (input: CoverLetterListInput & { userId: string }) => {
 		const filters = [eq(schema.coverLetter.userId, input.userId), isLive(schema.coverLetter)];
 		if (input.resumeId) filters.push(eq(schema.coverLetter.sourceResumeId, input.resumeId));

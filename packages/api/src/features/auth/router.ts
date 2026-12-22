@@ -55,6 +55,11 @@ const accountProcedure = protectedProcedure.use(accountRateLimit).use(async ({ n
 	}
 });
 
+const shelfShape = {
+	trashedAt: z.date().nullable().describe("When the document moved to Trash; null outside it."),
+	archivedAt: z.date().nullable().describe("When the document moved to Archive; null outside it."),
+};
+
 // Sessions last a week; a key that never expires, or deleting the account, needs a sign-in from the last day.
 const RECENT_SIGN_IN_MS = 24 * 60 * 60 * 1000;
 
@@ -355,11 +360,15 @@ export const authRouter = {
 							),
 					}),
 				resumes: z.array(
-					resumeDto.getById.output
-						.omit({ hasPassword: true, applicationId: true })
-						.extend({ slugChosen: z.boolean().describe("The owner chose the public address.") }),
+					resumeDto.getById.output.omit({ hasPassword: true }).extend({
+						slugChosen: z.boolean().describe("The owner chose the public address."),
+						autoName: z.boolean().describe("The name follows the resume's headline until the owner renames it."),
+						autoSlug: z.boolean().describe("The address follows the name until the owner chooses one."),
+						editedAt: z.date().nullable().describe("When the content last changed."),
+						...shelfShape,
+					}),
 				),
-				coverLetters: z.array(coverLetterSchema),
+				coverLetters: z.array(coverLetterSchema.extend(shelfShape)),
 				documentVersions: z
 					.object({
 						// Preserve historical JSON verbatim; current document parsing can normalize old snapshots.

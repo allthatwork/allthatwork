@@ -64645,9 +64645,67 @@
 															}
 														]
 													},
+													"applicationId": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "The job application this resume was made for, if any."
+													},
 													"slugChosen": {
 														"type": "boolean",
 														"description": "The owner chose the public address."
+													},
+													"autoName": {
+														"type": "boolean",
+														"description": "The name follows the resume's headline until the owner renames it."
+													},
+													"autoSlug": {
+														"type": "boolean",
+														"description": "The address follows the name until the owner chooses one."
+													},
+													"editedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the content last changed."
+													},
+													"trashedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the document moved to Trash; null outside it."
+													},
+													"archivedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the document moved to Archive; null outside it."
 													}
 												},
 												"required": [
@@ -64664,7 +64722,13 @@
 													"data",
 													"createdAt",
 													"updatedAt",
-													"slugChosen"
+													"applicationId",
+													"slugChosen",
+													"autoName",
+													"autoSlug",
+													"editedAt",
+													"trashedAt",
+													"archivedAt"
 												]
 											}
 										},
@@ -65428,6 +65492,32 @@
 														"type": "string",
 														"format": "date-time",
 														"x-native-type": "date"
+													},
+													"trashedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the document moved to Trash; null outside it."
+													},
+													"archivedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "When the document moved to Archive; null outside it."
 													}
 												},
 												"required": [
@@ -65443,7 +65533,9 @@
 													"isLocked",
 													"revision",
 													"createdAt",
-													"updatedAt"
+													"updatedAt",
+													"trashedAt",
+													"archivedAt"
 												]
 											}
 										},
@@ -72367,6 +72459,29 @@
 												},
 												"default": [],
 												"description": "Letters written for an application, by old ids."
+											},
+											"resumeLinks": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"properties": {
+														"resumeId": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"applicationId": {
+															"type": "string",
+															"maxLength": 64
+														}
+													},
+													"required": [
+														"resumeId",
+														"applicationId"
+													]
+												},
+												"default": [],
+												"description": "Resumes made for an application, by old ids."
 											}
 										},
 										"required": [

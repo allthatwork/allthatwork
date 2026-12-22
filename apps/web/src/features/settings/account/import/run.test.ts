@@ -10,7 +10,13 @@ const archive: AccountArchive = {
 	source: "allthatwork",
 	exportedAt: null,
 	user: { resumePages: 2 },
-	resumes: [{ id: "r1" }],
+	resumes: [
+		{ id: "r1", applicationId: "a1" },
+		{ id: "r2", applicationId: null },
+		{ id: "r3" },
+		{ id: "r4", applicationId: 7 },
+		{ id: "r5", applicationId: "a".repeat(65) },
+	],
 	letters: [
 		{ id: "l1", sourceApplicationId: "a1" },
 		{ id: "l2", sourceApplicationId: null },
@@ -73,6 +79,7 @@ describe("runAccountImport", () => {
 			ids: { resume: { r1: "R1" } },
 			views: [{ name: "Ready to apply" }],
 			letterLinks: [{ letterId: "l1", applicationId: "a1" }],
+			resumeLinks: [{ resumeId: "r1", applicationId: "a1" }],
 		});
 		expect(calls[2]).toMatchObject({ area: "coach", ids: { resume: { r1: "R1" }, application: { a1: "A1" } } });
 		// Settings run last, with the resume ids, so the base resume follows to its imported copy.

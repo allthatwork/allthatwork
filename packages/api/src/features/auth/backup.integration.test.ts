@@ -86,6 +86,12 @@ it.skipIf(!databaseUrl)(
 				const resumeData = structuredClone(defaultResumeData);
 				resumeData.picture.url = `${settings.APP_URL}/api/${photo}`;
 				resumeData.basics.location = foreign;
+				const shelvedAt = new Date("2026-11-10T09:00:00.000Z");
+				const [job] = await db
+					.insert(tables.application)
+					.values({ userId: ownerId, company: "Lumen", role: "Platform lead", status: "saved" })
+					.returning();
+				if (!job) throw new Error("Application fixture missing");
 				const [resume] = await db
 					.insert(tables.resume)
 					.values({
@@ -94,6 +100,11 @@ it.skipIf(!databaseUrl)(
 						slug: "resume",
 						data: resumeData,
 						password: "never-export-password",
+						applicationId: job.id,
+						archivedAt: shelvedAt,
+						autoName: true,
+						autoSlug: true,
+						editedAt: shelvedAt,
 					})
 					.returning();
 				if (!resume) throw new Error("Resume fixture missing");
@@ -125,7 +136,7 @@ it.skipIf(!databaseUrl)(
 				};
 				const [letter] = await db
 					.insert(tables.coverLetter)
-					.values({ ...letterData, userId: ownerId })
+					.values({ ...letterData, userId: ownerId, trashedAt: shelvedAt })
 					.returning();
 				if (!letter) throw new Error("Letter fixture missing");
 				const [letterVersion] = await db
@@ -244,6 +255,16 @@ it.skipIf(!databaseUrl)(
 				expect(exported.documentVersions?.resumes.map((version) => version.id)).toEqual(
 					expect.arrayContaining([resumeVersion?.id, secondResumeVersion?.id]),
 				);
+				// The router's output schema lets the state through, not only the service.
+				expect(exported.resumes[0]).toMatchObject({
+					applicationId: job.id,
+					trashedAt: null,
+					archivedAt: shelvedAt,
+					autoName: true,
+					autoSlug: true,
+					editedAt: shelvedAt,
+				});
+				expect(exported.coverLetters[0]).toMatchObject({ trashedAt: shelvedAt, archivedAt: null });
 				const archive = buildAccountZip(exported);
 				const full = new Uint8Array(accountBackupLimits.fileBytes);
 				const budgetFiles = Array.from(

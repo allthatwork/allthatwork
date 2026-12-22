@@ -104,8 +104,14 @@ export const authService = {
 				hideContactDetails: schema.resume.hideContactDetails,
 				isPrimary: schema.resume.isPrimary,
 				isLocked: schema.resume.isLocked,
+				applicationId: schema.resume.applicationId,
+				trashedAt: schema.resume.trashedAt,
+				archivedAt: schema.resume.archivedAt,
+				autoName: schema.resume.autoName,
+				autoSlug: schema.resume.autoSlug,
 				createdAt: schema.resume.createdAt,
 				updatedAt: schema.resume.updatedAt,
+				editedAt: schema.resume.editedAt,
 			})
 			.from(schema.resume)
 			.where(eq(schema.resume.userId, input.userId));
@@ -125,7 +131,11 @@ export const authService = {
 			user: userRecord,
 			resumes,
 			coverLetters: await Promise.all(
-				coverLetters.map(({ id }) => coverLetterService.getById({ id, userId: input.userId })),
+				coverLetters.map(async (row) => ({
+					...(await coverLetterService.fromRow(row)),
+					trashedAt: row.trashedAt,
+					archivedAt: row.archivedAt,
+				})),
 			),
 			applicationPipeline: await applicationLaneService.get(input.userId),
 			applications: applications.map(({ userId: _userId, ...application }) => application),
