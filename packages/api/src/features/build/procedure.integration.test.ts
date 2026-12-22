@@ -23,6 +23,7 @@ import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { readWeeklyAiUsage } from "../ai/usage";
 import { defineProcedure, StepFailed } from "../runs/procedure";
+import { nothingToRemove, stillTooLong } from "./errors";
 import { callWriter } from "./model";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
@@ -216,6 +217,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		copyId: string;
 		base: ResumeData;
 		pageTarget: number;
+		lengthFrom?: string;
+		baseName?: string;
 		facts: { id: string; text: string; category: string; group: string | null }[];
 		lineup: { writer: { id: string }; fallbacks: { id: string }[]; reviewers: unknown[]; quorum: number };
 		firstReviewRound: number;
@@ -318,6 +321,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			baseId: "base",
 			copyId: copies[0]?.id,
 			pageTarget: 2,
+			lengthFrom: "account",
+			baseName: "Resume base",
 			lineup: {
 				writer: { id: "second" },
 				fallbacks: [{ id: "first" }],
@@ -346,7 +351,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		await resume("base", 10, { resumePages: 1 });
 		const { id } = await start();
 		await drive(id);
-		expect((await setupOf(id)).pageTarget).toBe(1);
+		expect(await setupOf(id)).toMatchObject({ pageTarget: 1, lengthFrom: "resume", baseName: "Resume base" });
 	});
 
 	it("reads the posting link once, saves it on the card as it was that day, and builds from it", async () => {
@@ -1143,7 +1148,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 	it("runs setup and draft with a stand-in writer: the draft keeps every entry's company, title and dates", async () => {
 		const [entry] = sampleResumeData.sections.experience.items;
 		if (!entry) throw new Error("The sample resume changed");
-		await resume("base", 10, { data: sampleResumeData });
+		// The sample is laid out on three pages, so no shorter length could be reached.
+		await resume("base", 10, { data: sampleResumeData, resumePages: 3 });
 		await getDb()
 			.insert(tables.careerFact)
 			.values({
@@ -1444,7 +1450,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			}
 		}, 120_000);
 
-		it("fails the run after three fit tries that don't fix the length, its error naming the failing checks", async () => {
+		it("fails the run when the writer finds nothing to remove from a resume that's too long, saying what to do", async () => {
 			const made = await seed(7);
 			const stand = await standIn({ draft: draftReply(made), fit: () => ({ moves: [] }), editor: {} });
 			try {
@@ -1452,8 +1458,13 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run.status).toBe("failed");
-				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
-				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0, answers: 0 });
+				const message = nothingToRemove({ pages: 3, target: 2, from: "account" });
+				expect(run.error?.startsWith(`${message} base resume "Resume base"; length (3 pages for a target of 2;`)).toBe(
+					true,
+				);
+				// The job shows the message alone.
+				expect((await runs.getRun("alice", id)).display.failure).toBe(message);
+				expect(stand.asks).toEqual({ draft: 1, fit: 2, editor: 0, review: 0, triage: 0, answers: 0 });
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
 				expect(steps.get("fit_draft")).toBe("failed");
 				expect(steps.get("editor")).toBe("pending");
@@ -1680,6 +1691,48 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				expect((await card()).targetingBuildStatus).toBe("built");
 			}, 120_000);
 		});
+
+		it("fails the run after three fit tries that don't fix the length, and says so on the job", async () => {
+			const made = await seed(7);
+			const left = made.original.map((bullet) => bullet.id);
+			const stand = await standIn({
+				draft: draftReply(made),
+				fit: () => ({ moves: [{ remove: left.pop() }] }),
+				editor: {},
+			});
+			try {
+				const { procedures } = await import("../runs/procedures");
+				const { id } = await start("app", procedures);
+				expect((await drive(id, procedures)).status).toBe("failed");
+				expect((await runs.getRun("alice", id)).display.failure).toBe(
+					stillTooLong({ pages: 3, target: 2, from: "account" }),
+				);
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0, answers: 0 });
+			} finally {
+				stand.close();
+			}
+		}, 120_000);
+
+		it("finishes with a short last page when the facts run out, and the targeting note says so", async () => {
+			const made = await seed(1);
+			const stand = await standIn({
+				draft: draftReply(made),
+				fit: () => ({ moves: [] }),
+				editor: { visual: "pass", seen: "text", rewrites: [], swap: null, changed: false },
+			});
+			try {
+				const { procedures } = await import("../runs/procedures");
+				const { id } = await start("app", procedures);
+				expect(await drive(id, procedures)).toMatchObject({ status: "completed", error: null });
+				expect(stand.asks).toEqual({ draft: 1, fit: 2, editor: 1, review: 1, triage: 1, answers: 0 });
+				const finish = (await stepsOf(id)).find((step) => step.key === "finish")?.output;
+				expect((finish as { targetingNotes: string }).targetingNotes).toMatch(
+					/^- \*\*Short of its length:\*\* 2 pages for a target of 2, the last page \d+% full\. /m,
+				);
+			} finally {
+				stand.close();
+			}
+		}, 120_000);
 	});
 
 	describe("base resume", () => {

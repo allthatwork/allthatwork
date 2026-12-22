@@ -4,13 +4,19 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { MockLanguageModelV4 } from "ai/test";
 import { aiLimitsSchema } from "@reactive-resume/schema/career";
+import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { checkerReply, fixture, fixtureBase } from "../../test-build";
 
 // The build's steps after the draft, run in the procedure's order with each step given the outputs it reads, as the
 // runner gives them: a made-up writer and editor, the real renderer, and the copy's writes recorded.
 
-const writer = vi.hoisted(() => ({ next: [] as ((system: string) => unknown)[], systems: [] as string[] }));
-const copy = vi.hoisted(() => ({ writes: [] as unknown[] }));
+const writer = vi.hoisted(() => ({
+	next: [] as ((system: string) => unknown)[],
+	systems: [] as string[],
+	users: [] as string[],
+}));
+/** Every write to the copy, and the copy as setup made it when that isn't the fixture's base. */
+const copy = vi.hoisted(() => ({ writes: [] as unknown[], made: null as unknown }));
 
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -37,6 +43,8 @@ vi.mock("../ai/service", () => ({
 					if (check) return check as never;
 					const system = (options.prompt.find((message) => message.role === "system")?.content ?? "") as string;
 					writer.systems.push(system);
+					const user = options.prompt.find((message) => message.role === "user")?.content[0];
+					writer.users.push(user?.type === "text" ? user.text : "");
 					const next = writer.next.shift();
 					if (!next) throw new Error("The writer was asked more times than the test allows.");
 					return next(system) as never;
@@ -50,7 +58,7 @@ vi.mock("../resume/service", () => ({
 			applicationId: "app-1",
 			updatedAt: new Date(),
 			aiOperationIds: [],
-			data: copy.writes.at(-1) ?? fixtureBase(),
+			data: copy.writes.at(-1) ?? copy.made ?? fixtureBase(),
 		})),
 		update: vi.fn(async (input: { data: unknown }) => {
 			copy.writes.push(input.data);
@@ -64,6 +72,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 const { resumePackage } = await import("./procedure");
 const { inputsFrom } = await import("../runs/procedure");
 const { composeTargetingNote } = await import("./note");
+const { baseTooLong, NO_FACTS } = await import("./errors");
 
 const answer = (value: unknown) => () => ({
 	content: [{ type: "text", text: JSON.stringify(value) }],
@@ -112,7 +121,93 @@ const editorReply = (values: Record<string, unknown>) =>
 beforeEach(() => {
 	writer.next = [];
 	writer.systems = [];
+	writer.users = [];
 	copy.writes = [];
+	copy.made = null;
+});
+
+describe("the draft step, before it asks the writer", () => {
+	const draftStep = resumePackage.steps.find((step) => step.key === "draft");
+	const runDraft = (setup: ReturnType<typeof fixture>["setup"]) => {
+		if (!draftStep) throw new Error("No draft step");
+		return draftStep.run({
+			lockRun: async () => async () => {},
+			run: { id: "run-1", userId: "user-1", applicationId: "app-1" },
+			inputs: { setup },
+			input: null,
+			signal: new AbortController().signal,
+		});
+	};
+	/** A build from the sample as a new account has it: laid out on three pages. */
+	const fromSample = (pageTarget: number, merged = false) => {
+		const base = structuredClone(sampleResumeData);
+		base.picture.hidden = true;
+		const { pages } = base.metadata.layout;
+		if (merged)
+			base.metadata.layout.pages = [
+				{
+					fullWidth: false,
+					main: pages.flatMap((page) => page.main),
+					sidebar: pages.flatMap((page) => page.sidebar),
+				},
+			];
+		copy.made = base;
+		return { ...fixture(0, base).setup, pageTarget, lengthFrom: "account" as const, baseName: "Set it to 9 pages" };
+	};
+
+	it("stops without facts, never asking the writer", async () => {
+		const { setup } = fixture(3);
+		await expect(runDraft({ ...setup, facts: [] })).rejects.toThrow(NO_FACTS);
+		expect(NO_FACTS).toBe(
+			"This build has no facts to write from. Add or import some in Career → Knowledge, or switch on the ones you have, then choose Start over.",
+		);
+		expect(writer.systems).toHaveLength(0);
+		expect(copy.writes).toHaveLength(0);
+	}, 60_000);
+
+	it.each([1, 2])(
+		"stops when the base can't reach a length of %i, never asking the writer",
+		async (pageTarget) => {
+			const failure = (await runDraft(fromSample(pageTarget)).catch((error: unknown) => error)) as Error;
+			const message = baseTooLong({ pages: 3, target: pageTarget, from: "account", layoutPages: 3 });
+			expect(message).toBe(
+				`The resume this build starts from can't get shorter than 3 pages, and its length is set to ${pageTarget}. Set Resume length to 3 in Settings → Preferences, or shorten that resume, then choose Start over. Its layout has 3 pages: Design → Page → Pages and sections merges them.`,
+			);
+			expect(failure.message).toMatch(/ base resume "Set it to 9 pages"; length \(3 pages for a target of \d;/);
+			expect(failure.message.startsWith(message)).toBe(true);
+			expect(writer.systems).toHaveLength(0);
+			expect(copy.writes).toHaveLength(0);
+		},
+		60_000,
+	);
+
+	it("leaves the layout out of the message when its pages aren't what's too many", async () => {
+		await expect(runDraft({ ...fromSample(1, true), lengthFrom: "resume" })).rejects.toThrow(
+			/^The resume this build starts from can't get shorter than 2 pages, and its length is set to 1\. Set Resume length to 2 in the base resume's Design → Page, or shorten that resume, then choose Start over\. base resume "/,
+		);
+		expect(writer.systems).toHaveLength(0);
+	}, 60_000);
+
+	it("counts the layout pages of the copy a rebuild reuses, which is what it renders", async () => {
+		const setup = fromSample(1);
+		setup.base = fromSample(1, true).base;
+		copy.made = fromSample(1).base;
+		await expect(runDraft(setup)).rejects.toThrow(" Its layout has 3 pages: ");
+	}, 60_000);
+
+	it("asks the writer once the length is the one the message named", async () => {
+		await expect(runDraft(fromSample(3))).rejects.toThrow("The writer was asked more times than the test allows.");
+		expect(writer.systems).toHaveLength(1);
+	}, 60_000);
+
+	it("goes on to the writer when the check can't render the resume", async () => {
+		const { setup } = fixture(3);
+		copy.made = { metadata: { layout: null } };
+		await expect(runDraft({ ...setup, pageTarget: 1 })).rejects.toThrow(
+			"The writer was asked more times than the test allows.",
+		);
+		expect(writer.systems).toHaveLength(1);
+	}, 60_000);
 });
 
 describe("the steps after the draft", () => {
@@ -190,6 +285,35 @@ describe("the steps after the draft", () => {
 		const note = composeTargetingNote(Object.fromEntries(outputs) as NoteOutputs);
 		expect(note).toContain("**The pages were read as text.** Result: pass.");
 		expect(note).toContain("The editor changed nothing.");
+	}, 60_000);
+
+	it("tell the editor a short length is settled, keep it through its rewrite, and say so in the note", async () => {
+		const { setup, draftStep, long } = fixture(3);
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+		const target = long[0];
+		writer.next = [
+			answer({ moves: [] }),
+			answer({ moves: [] }),
+			editorReply({
+				rewrites: [{ bulletId: target?.id, text: `${target?.text} All made up.`, factIds: target?.factIds }],
+				changed: true,
+			}),
+		];
+		const outputs = new Map<string, unknown>([
+			["setup", setup],
+			["draft", draftStep],
+		]);
+
+		await runAfterDraft(outputs);
+
+		// Two asks of fit_draft, then the editor: fit_editor starts from the settled length and asks nobody.
+		expect(writer.systems).toHaveLength(3);
+		const measured = JSON.parse(writer.users[2] ?? "{}") as { measure?: { pass: boolean; lengthAccepted: boolean } };
+		expect(measured.measure).toMatchObject({ pass: false, lengthAccepted: true });
+		expect(outputs.get("fit_editor")).toMatchObject({ lengthAccepted: true, tries: 0 });
+		expect(composeTargetingNote(Object.fromEntries(outputs) as NoteOutputs)).toMatch(
+			/^- \*\*Short of its length:\*\* 2 pages for a target of 2, the last page \d+% full\. /m,
+		);
 	}, 60_000);
 
 	it("fit the editor's draft once more when its page check failed, before the review", async () => {

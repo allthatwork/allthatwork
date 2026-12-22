@@ -15,9 +15,11 @@ import { promptStory, take } from "@reactive-resume/utils/knowledge";
 import { rankByRelevance, storyText } from "@reactive-resume/utils/relevance";
 import { cutText } from "../ai/tolerant";
 import { careerService } from "../career/service";
+import { resumeService } from "../resume/service";
 import { RUN_ERROR_CHARS } from "../runs/limits";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { SHARED_ID, SUPPORT_REFUSED } from "./errors";
+import { baseTooLong, NO_FACTS, SHARED_ID, SUPPORT_REFUSED } from "./errors";
+import { baseNamed, lengthOf, lengthText, smallestDraft } from "./length";
 import { DRAFT_GATE_RERUNS, GATE_REASONS_SHOWN, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { bulletLists, freshId, sameWords, withUniqueBulletIds } from "./moves";
@@ -356,8 +358,24 @@ async function supportedDraft(
 	};
 }
 
+/** Fails the step when even the smallest draft of this base prints more pages than the length. Skipped when it can't tell. */
+async function checkBaseLength({ run, signal }: StepContext, setup: SetupOutput) {
+	// Without its copy the draft goes on, and the fit step says what happened to it.
+	const copy = await resumeService.getById({ id: setup.copyId, userId: run.userId, liveOnly: true }).catch(() => null);
+	const length = copy && (await lengthOf({ signal }, setup, smallestDraft(setup), copy.data.metadata));
+	if (!length || length.pageCount <= setup.pageTarget) return;
+	const message = baseTooLong({
+		pages: length.pageCount,
+		target: setup.pageTarget,
+		from: setup.lengthFrom,
+		layoutPages: copy.data.metadata.layout.pages.length,
+	});
+	throw new StepFailed(listFailure(message, [...baseNamed(setup), lengthText(length)]));
+}
+
 async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 	const { run, signal } = context;
+	if (!setupOutput.facts.length) throw new StepFailed(NO_FACTS);
 	const limits = await careerService.aiLimits(run.userId);
 	// The base as setup read it: never read again, so an edit to it during the build can't split the draft and the copy.
 	const { base } = setupOutput;
@@ -366,6 +384,7 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 		throw new StepFailed(
 			`${SHARED_ID} the id "${shared.id}": ${shared.names.map((name) => `"${name}"`).join(" and ")}, so the build can't tell them apart. Re-create one of them in the resume, or choose another base resume, then choose Start over.`,
 		);
+	await checkBaseLength(context, setupOutput);
 	const posting = setupOutput.posting.text.slice(0, limits.buildPostingChars);
 	const facts = withinBudget(
 		setupOutput.facts.map(({ id, text, category, group }) => ({ id, text, category, ...(group ? { group } : {}) })),
@@ -487,7 +506,8 @@ async function draftFrom(context: StepContext, setupOutput: SetupOutput) {
 }
 
 /**
- * The draft step: the writer's targeting note and resume draft from the facts, checked by the claim gate. A refused or
+ * The draft step: the writer's targeting note and resume draft from the facts, checked by the claim gate. No writer is
+ * asked when there are no facts, or when the base can't reach its length whatever the draft leaves out. A refused or
  * unreadable reply gets one more ask with the reasons (`DRAFT_GATE_RERUNS`); a second refusal fails the run. A draft
  * the gate passes goes through the AI-writing pass, then the support check.
  */

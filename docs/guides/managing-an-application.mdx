@@ -201,6 +201,10 @@ If the build fails, **Failed** appears with **Retry build**. The note starts wit
 
 If you changed something to fix the failure, such as the resume length, the base resume or your facts, choose **Start over** in [Build](#build) on the same page instead. It starts a new run that reads everything again. The failed attempt's copy stays in **Documents**, and you can delete it there.
 
+If the resume can't reach its length, the build stops and says which length to set, where to set it, or what to shorten. It never changes the length itself, and it only removes bullets from experience and projects: education, custom sections and the sidebar stay as your base resume has them. A base resume that is too long whatever the build leaves out stops the build before it uses any AI.
+
+If your facts run out before the last page is full, the build finishes with a shorter last page, and the note says so under **Short of its length**. Add facts in **Knowledge** and select **Rebuild** to fill it. A build with no facts to read stops and asks you to add some.
+
 A notification on **Today** opens the job after success or failure. Building never submits an application, changes its stage or moves a follow-up.
 
 ### Contacts

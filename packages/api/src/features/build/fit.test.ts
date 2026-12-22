@@ -74,15 +74,26 @@ vi.mock("../resume/service", () => ({
 		}),
 	},
 }));
+// The real renderer, counted, so a test can also say what a render measured.
+vi.mock("../resume/measure", async (original) => {
+	const { measureRenderedResume } = await original<typeof import("../resume/measure")>();
+	return { measureRenderedResume: vi.fn(measureRenderedResume) };
+});
 // The step reads only its inputs and the services above: any database query fails the test.
 vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The fit step read the database.")) }),
 }));
 
-const { fitDraft, fitEditor, LAYOUT_STILL_FAILS, TITLE_LINES_MISSING, COPY_LOCKED, missingTitleLines } =
-	await import("./fit");
+const { fitDraft, fitEditor, TITLE_LINES_MISSING, COPY_LOCKED, missingTitleLines } = await import("./fit");
 const { COPY_GONE } = await import("./procedure");
 const { FIT_MOVES_MAX, FIT_TRIES } = await import("./limits");
+const { LAYOUT_FAILS, nothingToRemove, stillTooLong, stillTooShort } = await import("./errors");
+const { measureRenderedResume } = await import("../resume/measure");
+const renders = vi.mocked(measureRenderedResume);
+const realRender = renders.getMockImplementation();
+
+const NOTHING_TO_REMOVE = nothingToRemove({ pages: 3, target: 2, from: undefined });
+const STILL_TOO_LONG = stillTooLong({ pages: 3, target: 2, from: undefined });
 
 const answer = (value: unknown) => () => ({
 	content: [{ type: "text", text: typeof value === "string" ? value : JSON.stringify(value) }],
@@ -151,6 +162,8 @@ beforeEach(() => {
 	writer.prompts = [];
 	copy.writes = [];
 	copy.refuse = null;
+	renders.mockReset();
+	if (realRender) renders.mockImplementation(realRender);
 });
 
 describe("fit_draft", () => {
@@ -289,7 +302,7 @@ describe("fit_draft", () => {
 			answer({ moves: [] }),
 		];
 
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(NOTHING_TO_REMOVE);
 
 		const [, second, third] = asked();
 		expect(second?.refusal).toEqual([
@@ -308,7 +321,7 @@ describe("fit_draft", () => {
 		const { setup, draftStep, long, original } = withNumber(7, "skill", [6]);
 		writer.next = [0, 1, 2, 3].map((n) => answer({ moves: [{ remove: long[6]?.id }, { remove: original[n]?.id }] }));
 
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(STILL_TOO_LONG);
 
 		expect(writer.prompts).toHaveLength(FIT_TRIES);
 		expect(copy.writes).toHaveLength(FIT_TRIES + 1);
@@ -317,15 +330,21 @@ describe("fit_draft", () => {
 
 	it("fails the run after three tries whose moves don't fix the length, naming the failing checks", async () => {
 		const { setup, draftStep, original } = fixture(7);
+		setup.baseName = "Made-up base";
+		setup.lengthFrom = "resume";
 		writer.next = [0, 1, 2, 3].map((n) => answer({ moves: [{ remove: original[n]?.id }] }));
 
 		const failure = await fitDraft(context({ setup, draft: draftStep })).catch((error: unknown) => error);
 
 		expect(failure).toBeInstanceOf(StepFailed);
+		const message = stillTooLong({ pages: 3, target: 2, from: "resume" });
+		expect(message).toBe(
+			"The resume still runs to 3 pages after three tries, and its length is set to 2. Retry asks again. Or raise Resume length in the base resume's Design → Page and choose Start over.",
+		);
+		// The message first, then what the job's note adds: the base resume and the failing checks.
+		expect((failure as Error).message.startsWith(`${message} base resume "Made-up base"; length (`)).toBe(true);
 		expect((failure as Error).message).toMatch(
-			new RegExp(
-				`^${LAYOUT_STILL_FAILS} length \\(3 pages for a target of 2; the last page \\d+% full, at least 75% needed\\)$`,
-			),
+			/length \(3 pages for a target of 2; the last page \d+% full, at least 75% needed\)$/,
 		);
 		expect(writer.prompts).toHaveLength(FIT_TRIES);
 		// Each try's moves were whole-bullet removals that passed the gate, so each was written.
@@ -354,7 +373,7 @@ describe("fit_draft", () => {
 			answer({ moves: [{ remove: long[5]?.id }] }),
 		];
 
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(NOTHING_TO_REMOVE);
 		expect(writer.prompts).toHaveLength(FIT_TRIES);
 		expect(asked()[1]?.refusal).toEqual([
 			expect.objectContaining({ rule: expect.stringContaining("one JSON object") }),
@@ -484,7 +503,7 @@ describe("fit_draft", () => {
 			answer({ moves: [] }),
 		];
 
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(NOTHING_TO_REMOVE);
 
 		const sent = (asked()[1]?.factsNotOnPage ?? []) as { id: string }[];
 		expect(sent.map((fact) => fact.id)).not.toContain(removed?.factIds[0]);
@@ -527,7 +546,8 @@ describe("fit_draft", () => {
 				answer({ moves: [] }),
 			];
 
-			await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+			// Two replies in a row without a move settle the short page.
+			expect(await output(fitDraft(context({ setup, draft: draftStep })))).toMatchObject({ lengthAccepted: true });
 			expect(asked()[1]?.refusal).toEqual(
 				expect.arrayContaining([expect.objectContaining({ rule: expect.stringContaining("A bullet can't be empty") })]),
 			);
@@ -615,7 +635,9 @@ describe("fit_draft", () => {
 		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
 		checker.next = [1, 2, 3].map((n) => unsupported({ [`fit-${n}`]: "No" }));
 		writer.next = [1, 2, 3, 4].map(() => answer({ moves: [add(item.id, mentored, "f-spare")] }));
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(
+			/^The resume is still too short after three tries: /,
+		);
 		expect(writer.prompts).toHaveLength(FIT_TRIES);
 		expect(copy.writes).toHaveLength(1);
 	}, 60_000);
@@ -640,7 +662,12 @@ describe("fit_draft", () => {
 			answer({ moves: [] }),
 			answer({ moves: [] }),
 		];
-		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+		// The refused try doesn't count towards the two empty replies that settle a short length.
+		expect(await output(fitDraft(context({ setup, draft: draftStep })))).toMatchObject({
+			lengthAccepted: true,
+			tries: 3,
+			moves: [],
+		});
 		expect(checker.asked.map(({ message }) => message.sentences.map((sentence) => sentence.text))).toEqual([
 			[mentored],
 		]);
@@ -684,6 +711,222 @@ describe("fit_draft", () => {
 		copy.refuse = new ORPCError("RESUME_LOCKED", { status: 403 });
 		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(COPY_LOCKED);
 	});
+});
+
+describe("a length the build can't reach", () => {
+	const added = (item: { id: string }, factId: string, text: string) => ({
+		add: { itemId: item.id, roleId: null, after: null, text, factIds: [factId] },
+	});
+	const SPARE = "Mentored two made-up junior developers through their first shipped title.";
+	/** Two pages with the last one under its fill: every bullet of the fixture, and two facts not on the page. */
+	const short = (longBullets = 3) => {
+		const made = fixture(longBullets);
+		made.setup.resumeRules = { ...made.setup.resumeRules, lastPageFill: 1 };
+		return made;
+	};
+	const onlyPageFacts = (made: ReturnType<typeof fixture>) => {
+		const cited = new Set(JSON.stringify(made.draft).match(/f-\d+/g));
+		made.setup.facts = made.setup.facts.filter((fact) => cited.has(fact.id));
+	};
+
+	it("stops before asking the writer when one bullet an entry is still too long, after one extra render", async () => {
+		const { setup, draftStep } = fixture(5);
+		setup.pageTarget = 1;
+
+		const failure = (await fitDraft(context({ setup, draft: draftStep })).catch((error: unknown) => error)) as Error;
+
+		expect(failure).toBeInstanceOf(StepFailed);
+		// The pages left once every bullet it may remove is gone: the length that works.
+		const message = nothingToRemove({ pages: 2, target: 1, from: "account" });
+		expect(message).toBe(
+			"The resume runs to 2 pages with nothing left this build may remove, and its length is set to 1. Raise Resume length in Settings → Preferences, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over.",
+		);
+		expect(failure.message.startsWith(`${message} length (3 pages for a target of 1;`)).toBe(true);
+		expect(writer.prompts).toHaveLength(0);
+		expect(renders).toHaveBeenCalledTimes(2);
+		// The extra render never reached the copy.
+		expect(copy.writes).toHaveLength(1);
+	}, 60_000);
+
+	it("goes on to the writer when that extra render fails", async () => {
+		const { setup, draftStep, long } = fixture(5);
+		if (realRender)
+			renders.mockImplementationOnce(realRender).mockRejectedValueOnce(new Error("A made-up render failure."));
+		writer.next = [answer({ moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }] })];
+		expect(await output(fitDraft(context({ setup, draft: draftStep })))).toMatchObject({ measure: { pass: true } });
+	}, 60_000);
+
+	it("stops after two replies in a row that find nothing to remove", async () => {
+		const { setup, draftStep } = fixture(7);
+		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(NOTHING_TO_REMOVE);
+		expect(writer.prompts).toHaveLength(2);
+		// Only a short resume is asked to confirm: its answer is what settles the length.
+		expect(asked()[1]).not.toHaveProperty("confirmNoMoves");
+	}, 60_000);
+
+	it("accepts a short resume at once when every fact is on the page, without asking the writer", async () => {
+		const made = short();
+		onlyPageFacts(made);
+		const fitted = await output(fitDraft(context({ setup: made.setup, draft: made.draftStep })));
+		expect(fitted).toMatchObject({ lengthAccepted: true, tries: 0, moves: [], measure: { pass: false } });
+		expect(writer.prompts).toHaveLength(0);
+	}, 60_000);
+
+	it("asks the writer when a fact is only on a project the layout leaves off the pages", async () => {
+		const base = storedBase();
+		for (const page of base.metadata.layout.pages) page.main = page.main.filter((id) => id !== "projects");
+		copy.current = base;
+		const made = fixture(5, base);
+		const { setup, draftStep } = made;
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 1 };
+		const [project] = base.sections.projects.items;
+		if (!project) throw new Error("The sample resume changed");
+		const spare = made.setup.facts.find((fact) => fact.id === "f-spare");
+		if (!spare) throw new Error("The fixture changed");
+		onlyPageFacts(made);
+		setup.facts = [...setup.facts, spare];
+		draftStep.draft.projects = [{ id: project.id, bullets: [{ id: "b-unseen", text: SPARE, factIds: ["f-spare"] }] }];
+		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
+		expect(await output(fitDraft(context({ setup, draft: draftStep })))).toMatchObject({
+			lengthAccepted: true,
+			tries: 2,
+		});
+	}, 60_000);
+
+	it("counts a fact the AI limit left unsent as one still to use", async () => {
+		const made = short();
+		onlyPageFacts(made);
+		const big = { id: "f-big", text: "A made-up result. ".repeat(400), category: "accomplishment", group: null };
+		made.setup.facts = [...made.setup.facts, big];
+		store.limits = { buildFactChars: 4000 };
+		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
+		const fitted = await output(fitDraft(context({ setup: made.setup, draft: made.draftStep })));
+		expect(asked()[0]?.factsNotOnPage).toEqual([]);
+		expect(fitted).toMatchObject({ lengthAccepted: true, tries: 2 });
+	}, 60_000);
+
+	it("accepts a short resume on the second empty reply in a row, having asked to confirm", async () => {
+		const { setup, draftStep } = short();
+		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		const [first, second] = asked();
+		expect(first).not.toHaveProperty("confirmNoMoves");
+		expect(second?.confirmNoMoves).toBe(true);
+		expect(fitted).toMatchObject({ lengthAccepted: true, tries: 2, measure: { pass: false } });
+	}, 60_000);
+
+	it("puts a bullet the writer adds after one empty reply on the page, and starts counting again", async () => {
+		const { setup, draftStep, item } = short(1);
+		writer.next = [
+			answer({ moves: [] }),
+			answer({ moves: [added(item, "f-spare", SPARE)] }),
+			// The last try: refused, so the resume is still short and nothing settled it.
+			answer({ moves: [{ remove: "b-unknown" }] }),
+		];
+		const failure = (await fitDraft(context({ setup, draft: draftStep })).catch((error: unknown) => error)) as Error;
+		expect(writtenBullets()[0]).toBe(SPARE);
+		expect(asked()[2]).not.toHaveProperty("confirmNoMoves");
+		expect(failure.message).toMatch(
+			/^The resume is still too short after three tries: 2 pages for a length of 2, the last page \d+% full\. Retry asks again\. Or add facts in Career → Knowledge or lower Resume length in Settings → Preferences, then choose Start over\. length \(/,
+		);
+	}, 60_000);
+
+	it("never accepts a resume with no bullet on it", async () => {
+		const { setup, draftStep } = short();
+		for (const item of draftStep.draft.experience) item.bullets = [];
+		draftStep.draft.projects = [];
+		writer.next = [1, 2, 3].map(() => answer({ moves: [] }));
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(
+			/^The resume is still too short after three tries: /,
+		);
+		expect(writer.prompts).toHaveLength(FIT_TRIES);
+	}, 60_000);
+
+	it("never accepts one whose bullets sit in a section the layout leaves off the pages", async () => {
+		const base = storedBase();
+		const [item] = base.sections.experience.items;
+		if (!item) throw new Error("The sample resume changed");
+		Object.assign(item, { period: "2001 - 2002", dates: undefined });
+		const { setup, draftStep } = fixture(3, base);
+		const hidden = structuredClone(base);
+		for (const page of hidden.metadata.layout.pages)
+			page.main = page.main.filter((id) => id !== "experience" && id !== "projects");
+		copy.current = hidden;
+		// No title line is missing from the pages: the one job ended before the earliest role to show.
+		setup.resumeRules = { ...setup.resumeRules, earliestRole: "2010-01" };
+		writer.next = [1, 2, 3].map(() => answer({ moves: [] }));
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(
+			/^The resume is still too short after three tries: /,
+		);
+	}, 60_000);
+
+	type Reply = "empty" | "unreadable" | "refused" | "kept";
+	const REPLIES: Reply[] = ["empty", "unreadable", "refused", "kept"];
+	const sequences = REPLIES.flatMap((a) => REPLIES.flatMap((b) => REPLIES.map((c) => [a, b, c])));
+	/** What the rule says for three replies when no move changes what the pages measure: how it ends, after how many. */
+	const expected = (replies: Reply[]) => {
+		if (replies[0] === "empty" && replies[1] === "empty") return { settled: true, tries: 2 };
+		return { settled: replies[2] === "empty", tries: 3 };
+	};
+	it.each(["too long", "too short", "short beside a break", "short with no bullet"] as const)(
+		"settles only on two empty replies in a row or one on the last try, for every order of replies (%s)",
+		async (state) => {
+			const { setup, draftStep, item } = short();
+			for (const n of [1, 2, 3])
+				setup.facts.push({ id: `f-more-${n}`, text: `${SPARE} (${n})`, category: "accomplishment", group: null });
+			if (!realRender) throw new Error("No renderer");
+			const base = storedBase();
+			const real = await realRender({ data: applyDraft(base, draftStep.draft), targetPages: 2 });
+			const { checks } = real.measure;
+			const measured = (pageCount: number) => ({
+				...real,
+				lists: state === "short with no bullet" ? [] : real.lists,
+				measure: {
+					pass: false,
+					checks: {
+						...checks,
+						length: { ...checks.length, pass: false, pageCount, targetPages: 2, lastPageFill: 0.5 },
+						pageBreaks: { ...checks.pageBreaks, pass: state !== "short beside a break" },
+					},
+				},
+			});
+			for (const replies of sequences) {
+				writer.prompts = [];
+				writer.next = replies.map((reply, n) =>
+					answer(
+						{
+							empty: { moves: [] },
+							unreadable: "No moves, sorry.",
+							refused: { moves: [{ remove: "b-unknown" }] },
+							kept: { moves: [added(item, `f-more-${n + 1}`, `${SPARE} (${n + 1})`)] },
+						}[reply],
+					),
+				);
+				let render = 0;
+				// Too long, the second render is the shortest it can be: within the target, so the writer is asked.
+				renders.mockImplementation(async () => measured(state === "too long" && ++render !== 2 ? 3 : 2));
+
+				const ended = await output(fitDraft(context({ setup, draft: draftStep }))).catch((error: Error) => error);
+
+				const { settled, tries } = expected(replies);
+				const label = replies.join(", ");
+				if (state === "too long")
+					expect((ended as Error).message, label).toContain(settled ? NOTHING_TO_REMOVE : STILL_TOO_LONG);
+				else if (state === "too short" && settled) {
+					expect(ended, label).toMatchObject({ lengthAccepted: true, tries, measure: { pass: false } });
+				} else {
+					const facts = { pages: 2, target: 2, from: undefined, lastPageFill: 0.5 };
+					expect((ended as Error).message, label).toContain(
+						state === "short beside a break" ? LAYOUT_FAILS : stillTooShort(facts),
+					);
+				}
+				const asks = state === "too long" || state === "too short" ? tries : FIT_TRIES;
+				expect(writer.prompts, label).toHaveLength(asks);
+			}
+		},
+		60_000,
+	);
 });
 
 describe("fit_editor", () => {
@@ -824,11 +1067,97 @@ describe("fit_editor", () => {
 					editor: editorOutput({ draft, changed: true, visual: "fail", problems: ["page 3: made-up overflow"] }),
 				}),
 			),
-		).rejects.toThrow(LAYOUT_STILL_FAILS);
+		).rejects.toThrow(NOTHING_TO_REMOVE);
 		expect(writer.prompts).toHaveLength(FIT_TRIES);
 		expect(asked()[0]?.editorProblems).toEqual(["page 3: made-up overflow"]);
 		expect(copy.writes).toHaveLength(1);
 		expect(JSON.stringify(copy.writes)).not.toContain("Rebuilt a made-up pipeline faster.");
+	}, 60_000);
+
+	const shortFit = async (values: { everyFactOnPage: boolean }) => {
+		const made = fixture(3);
+		made.setup.resumeRules = { ...made.setup.resumeRules, lastPageFill: 1 };
+		if (values.everyFactOnPage)
+			made.setup.facts = made.setup.facts.filter((fact) => !["f-spare", "f-harbor"].includes(fact.id));
+		writer.next = [answer({ moves: [] }), answer({ moves: [] })];
+		const fitted = await output(fitDraft(context({ setup: made.setup, draft: made.draftStep })));
+		expect(fitted.lengthAccepted).toBe(true);
+		writer.next = [];
+		writer.prompts = [];
+		return { ...made, fitted };
+	};
+
+	it("accepts the editor's changed draft at once when fit_draft had accepted its short length", async () => {
+		const { setup, draftStep, fitted } = await shortFit({ everyFactOnPage: false });
+		const draft = structuredClone(fitted.draft);
+		const [first] = draft.experience[0]?.bullets ?? [];
+		if (!first) throw new Error("No bullet");
+		first.text = `${first.text} In a made-up way.`;
+		const again = await output(
+			fitEditor(
+				context({ setup, draft: draftStep, fit_draft: fitted, editor: editorOutput({ draft, changed: true }) }),
+			),
+		);
+		expect(again).toMatchObject({ draft, lengthAccepted: true, tries: 0, measure: { pass: false } });
+		expect(writer.prompts).toHaveLength(0);
+	}, 60_000);
+
+	it("still makes the try for the editor's problems on an accepted length, and keeps it when nothing moves", async () => {
+		const { setup, draftStep, fitted } = await shortFit({ everyFactOnPage: false });
+		writer.next = [answer({ moves: [] })];
+		const editor = editorOutput({ draft: fitted.draft, visual: "fail", problems: ["page 2: a made-up gap"] });
+		const again = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+		expect(asked()[0]?.editorProblems).toEqual(["page 2: a made-up gap"]);
+		expect(again).toMatchObject({ lengthAccepted: true, tries: 1 });
+	}, 60_000);
+
+	it("drops the acceptance once the draft reaches its length", async () => {
+		const { setup, draftStep, fitted } = await shortFit({ everyFactOnPage: false });
+		setup.resumeRules = { ...setup.resumeRules, lastPageFill: 0.5 };
+		const draft = structuredClone(fitted.draft);
+		const [first] = draft.experience[0]?.bullets ?? [];
+		if (!first) throw new Error("No bullet");
+		first.text = `${first.text} In a made-up way.`;
+		const editor = editorOutput({ draft, changed: true });
+		const again = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+		expect(again.measure.pass).toBe(true);
+		expect(again).not.toHaveProperty("lengthAccepted");
+	}, 60_000);
+
+	/** A resume that fits, whose editor asked for a shorter page: the removals it keeps leave the last page too short. */
+	const cutTooShort = async (everyFactOnPage: boolean) => {
+		const { setup, draftStep, long } = fixture(3);
+		if (everyFactOnPage) setup.facts = setup.facts.filter((fact) => !["f-spare", "f-harbor"].includes(fact.id));
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		expect(fitted.measure.pass).toBe(true);
+		const editor = editorOutput({ draft: fitted.draft, visual: "fail", problems: ["page 1: too dense"] });
+		writer.next = [
+			answer({ moves: [{ remove: long[2]?.id }, { remove: long[1]?.id }] }),
+			answer({ moves: [] }),
+			answer({ moves: [] }),
+		];
+		const again = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+		return { again, long };
+	};
+
+	it("asks again when the removals it kept on a resume that fitted leave the last page too short", async () => {
+		const { again, long } = await cutTooShort(false);
+		expect(asked()[0]?.failingChecks).toEqual([]);
+		expect(asked()[1]?.failingChecks).toEqual([expect.stringMatching(/^length \(2 pages for a target of 2;/)]);
+		// The removal wasn't an empty reply: the writer says twice that nothing belongs before the length is settled.
+		expect(asked()[1]).not.toHaveProperty("confirmNoMoves");
+		expect(asked()[2]?.confirmNoMoves).toBe(true);
+		expect(again).toMatchObject({
+			lengthAccepted: true,
+			tries: 3,
+			moves: [2, 1].map((n) => ({ remove: long[n]?.id })),
+		});
+	}, 60_000);
+
+	it("accepts them at once when no other fact is left to put there", async () => {
+		const { again } = await cutTooShort(true);
+		expect(writer.prompts).toHaveLength(1);
+		expect(again).toMatchObject({ lengthAccepted: true, tries: 1 });
 	}, 60_000);
 
 	it("scores the bullets it added without rewriting them, and none when it added none", async () => {

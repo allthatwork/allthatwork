@@ -1,4 +1,15 @@
 import { expect, it } from "vite-plus/test";
+import fc from "fast-check";
+import { RESUME_PAGES } from "@reactive-resume/utils/resume-pages";
+import {
+	baseTooLong,
+	LAYOUT_FAILS,
+	NO_FACTS,
+	nothingToRemove,
+	SHARED_ID,
+	stillTooLong,
+	stillTooShort,
+} from "../build/errors";
 import { CallTimedOut } from "../build/model";
 import * as searchErrors from "../search/errors";
 import { failure } from "./display";
@@ -31,7 +42,7 @@ it("keeps the fixed messages of runs that failed before, and hides any other err
 	expect(failure(null)).toBe("The run could not finish.");
 });
 
-it("shows each error an AI search can end with as it was saved, with nothing about builds", () => {
+it("shows each error an AI search can end with as it was saved, a bare status as a sentence, with nothing about builds", () => {
 	const { searchError, UnreadableReplies, ...messages } = searchErrors;
 	const saved = [
 		searchError(new CallTimedOut(120)),
@@ -51,11 +62,85 @@ it("shows each error an AI search can end with as it was saved, with nothing abo
 		"The procedure changed since this run started.",
 		"This run's procedure no longer exists.",
 	]) {
-		expect(failure(error)).toBe(error);
+		expect(failure(error)).toBe(error.startsWith("Status ") ? `${error}.` : error);
 		expect(error).not.toMatch(/build|resume|Start over/i);
 	}
 });
 
 it("names the build's own time limit when a build call timed out", () => {
 	expect(failure(new CallTimedOut(120).message)).toContain("the time limit for one build call");
+});
+
+const pages = fc.integer({ min: RESUME_PAGES.min, max: RESUME_PAGES.max + 1 });
+const lengthMessage = fc
+	.record({
+		pages,
+		target: pages,
+		from: fc.constantFrom("account" as const, "resume" as const, undefined),
+		layoutPages: pages,
+		lastPageFill: fc.double({ min: 0, max: 1, noNaN: true }),
+	})
+	.chain((facts) =>
+		fc.constantFrom(
+			NO_FACTS,
+			LAYOUT_FAILS,
+			baseTooLong(facts),
+			nothingToRemove(facts),
+			stillTooLong(facts),
+			stillTooShort(facts),
+		),
+	);
+const FIXED = "Its layout has 7 pages: Design → Page → Pages and sections merges them.";
+
+it("shows a length message whole, and none of the name, facts or model text after it", () => {
+	fc.assert(
+		fc.property(lengthMessage, fc.oneof(fc.string(), fc.constant(FIXED), lengthMessage), (message, text) => {
+			expect(failure(message)).toBe(message);
+			// As a failed step writes it: the base resume's name, then the checks, which can quote the page.
+			expect(failure(`${message} base resume "${text}"; length (3 pages); bold bullets ("${text}")`)).toBe(message);
+			// Matched from its start only.
+			expect(failure(`x${text} ${message}`)).toBe("The run could not finish.");
+		}),
+	);
+});
+
+it("hides a length message whose fixed words were changed", () => {
+	const facts = { pages: 3, target: 1, from: "account" as const };
+	expect(failure(nothingToRemove(facts).replace("Settings → Preferences", "Harbor Labs"))).toBe(
+		"The run could not finish.",
+	);
+	expect(failure(stillTooLong(facts).replace("3 pages", "Harbor pages"))).toBe("The run could not finish.");
+});
+
+it("keeps the old line for runs that failed before the length messages", () => {
+	expect(failure('The layout still fails after three fixes: bold bullets ("Led Harbor Labs")')).toBe(
+		"The resume did not fit after layout adjustments.",
+	);
+});
+
+it("ends every failure with a full stop, so what follows it on the job reads as the next sentence", () => {
+	expect(failure("Status 401")).toBe("Status 401.");
+	expect(failure("Status 503")).toBe("Status 503.");
+	fc.assert(
+		fc.property(
+			fc.oneof(
+				fc.string(),
+				lengthMessage,
+				fc.integer({ min: 0, max: 999 }).map((n) => `Status ${n}`),
+				fc.constantFrom(...Object.values(searchErrors).filter((value) => typeof value === "string")),
+			),
+			(error) => {
+				expect(failure(error)).toMatch(/\.$/);
+			},
+		),
+	);
+	for (const start of [
+		"The AI didn't finish within the ",
+		"The editor broke a rule:",
+		"The claim gate refused the draft twice:",
+		"Fewer reviewers answered",
+		"The resume copy is no longer",
+		SHARED_ID,
+	])
+		expect(failure(`${start} something without an end`)).toMatch(/\.$/);
 });

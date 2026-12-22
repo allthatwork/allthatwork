@@ -742,7 +742,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 				throw refuses(code);
 			};
 			const run = await drive((await start()).id);
-			expect(run).toMatchObject({ status: "failed", error: `Status ${code}`, display: { failure: `Status ${code}` } });
+			expect(run).toMatchObject({ status: "failed", error: `Status ${code}`, display: { failure: `Status ${code}.` } });
 			expect(ai.asked).toHaveLength(1);
 			expect((await roleOf("one")).assessment).toBeNull();
 		},

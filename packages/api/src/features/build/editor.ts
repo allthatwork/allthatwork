@@ -72,6 +72,7 @@ async function editorFrom(
 			pageTarget: length.targetPages,
 			fills: length.fills,
 			minLastPageFill: length.minLastPageFill,
+			lengthAccepted: fit.lengthAccepted === true,
 			pageBreaks,
 			boldBullets: boldBullets.pass,
 			contact: contact.pass,

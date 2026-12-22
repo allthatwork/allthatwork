@@ -21,7 +21,9 @@ import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { lockCopy } from "./copy-link";
 import { listFailure, unreadable, withinBudget } from "./draft";
-import { FIT_MOVES_MAX, FIT_TRIES } from "./limits";
+import { LAYOUT_FAILS, nothingToRemove, percent, stillTooLong, stillTooShort } from "./errors";
+import { baseNamed, lengthOf, lengthText, shortestBullets } from "./length";
+import { FIT_MOVES_MAX, FIT_TRIES, NO_MOVES_SETTLE } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { addedBullets, applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
 import { COPY_GONE } from "./procedure";
@@ -38,6 +40,8 @@ export type FitOutput = {
 	/** The fitted draft. */
 	draft: Draft;
 	measure: ResumeMeasure;
+	/** Shorter than its length, and settled: no fact left fits an entry on the page. `measure.pass` stays false. */
+	lengthAccepted?: true;
 	/** The sha256 of the PDF measured. */
 	sha256: string;
 	/** Each page's text as the measure read it. */
@@ -59,7 +63,6 @@ export type FitOutput = {
 	support?: Support;
 };
 
-export const LAYOUT_STILL_FAILS = "The layout still fails after three fixes:";
 /** A title line missing from the page is no move's to fix (a stylesheet hides it, or the company is blank). */
 export const TITLE_LINES_MISSING =
 	"The pages leave out a title line the resume must show, which no bullet move can fix:";
@@ -69,8 +72,6 @@ const UNREADABLE_MOVES =
 	'The reply must be one JSON object, { "moves": [...] }, each move removing or adding one whole bullet.';
 
 const EDITOR_PAGE_CHECK_FAILED = "The editor's page check failed without naming the problem.";
-
-const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 
 /** What may sit inside a title on the page: a line break, a space or a hyphen the renderer broke a line at. */
 const TITLE_GAP = "[\\s\\u00ad\\u2010\\u2011-]*";
@@ -116,10 +117,7 @@ type Checked = { measure: ResumeMeasure; missing: TitleLine[]; data: ResumeData 
 export function failingChecks({ measure, missing, data }: Checked): string[] {
 	const { length, pageBreaks, boldBullets, contact, links, emDash } = measure.checks;
 	const failing: string[] = [];
-	if (!length.pass)
-		failing.push(
-			`length (${length.pageCount} pages for a target of ${length.targetPages}; the last page ${percent.format(length.lastPageFill)} full, at least ${percent.format(length.minLastPageFill)} needed)`,
-		);
+	if (!length.pass) failing.push(lengthText(length));
 	if (!pageBreaks.pass)
 		failing.push(
 			`page breaks (${[
@@ -219,7 +217,16 @@ async function measureDraft(
 		signal: context.signal,
 	});
 	const missing = missingTitleLines(requiredTitleLines(setup.base, setup.resumeRules), rendered.pageText);
-	const checked = { measure: rendered.measure, missing, data, sha256: rendered.sha256, pageText: rendered.pageText };
+	const { measure, sha256, pageText } = rendered;
+	// The draft writes these two sections, so a list drawn in one holds its bullets. A section left off the pages has none.
+	const drawn = new Set(rendered.lists.filter((list) => list.bullets.length > 0).map((list) => list.sectionId));
+	const printed: Draft = {
+		...draft,
+		experience: drawn.has("experience") ? draft.experience : [],
+		projects: drawn.has("projects") ? draft.projects : [],
+	};
+	const hasBullet = drawn.has("experience") || drawn.has("projects");
+	const checked = { measure, missing, data, sha256, pageText, hasBullet, printedFacts: citedFacts(printed) };
 	if (missing.length) throw new StepFailed(listFailure(TITLE_LINES_MISSING, failingChecks(checked)));
 	return checked;
 }
@@ -276,12 +283,40 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 	// A later addition must never inherit the identity of a bullet already taken off the page.
 	const removedIds = new Set<string>();
 
+	// Replies in a row, the latest among them, that could be read and asked for no move.
+	let noMoves = 0;
+	// An earlier fit settled that the resume stays short: that holds until this step changes the page.
+	let settledShort = input.passed?.lengthAccepted === true;
+	let triedShortest = false;
+
 	for (let tries = 0; ; tries++) {
 		const failing = failingChecks(checked);
-		if (!failing.length && !pending.length) {
+		const { length, pageBreaks } = checked.measure.checks;
+		const onPage = citedFacts(draft);
+		const lengthFacts = { pages: length.pageCount, target: length.targetPages, from: setup.lengthFrom };
+		const fail = (message: string) => new StepFailed(listFailure(message, [...baseNamed(setup), ...failing]));
+		const lastTry = tries >= FIT_TRIES;
+		// One reply with no moves can be a lazy one: the writer says it twice, or says it on the last try.
+		const nothingToMove = noMoves >= NO_MOVES_SETTLE || (noMoves > 0 && lastTry);
+		const tooLong = length.pageCount > length.targetPages;
+		if (tooLong) {
+			if (!triedShortest) {
+				triedShortest = true;
+				const shortest = await lengthOf(context, setup, shortestBullets(draft), checked.data.metadata);
+				if (shortest && shortest.pageCount > shortest.targetPages)
+					throw fail(nothingToRemove({ ...lengthFacts, pages: shortest.pageCount }));
+			}
+			if (nothingToMove) throw fail(nothingToRemove(lengthFacts));
+		}
+		const tooShort = !tooLong && !length.pass && failing.length === 1;
+		// Every fact is on the page, or was on a bullet this step removed: the writer has nothing to add.
+		const noFactLeft = setup.facts.every((fact) => checked.printedFacts.has(fact.id) || removed.has(fact.id));
+		const lengthAccepted = tooShort && checked.hasBullet && (settledShort || noFactLeft || nothingToMove);
+		if ((!failing.length || lengthAccepted) && !pending.length) {
 			const output: FitOutput = {
 				draft,
 				measure: checked.measure,
+				...(lengthAccepted ? { lengthAccepted } : {}),
 				sha256: checked.sha256,
 				pageText: checked.pageText,
 				moves,
@@ -306,10 +341,16 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			};
 			return { output, model: writtenBy.at(-1)?.model ?? null, usage };
 		}
-		if (tries >= FIT_TRIES) throw new StepFailed(listFailure(LAYOUT_STILL_FAILS, failing));
+		if (lastTry)
+			throw fail(
+				tooLong
+					? stillTooLong(lengthFacts)
+					: tooShort
+						? stillTooShort({ ...lengthFacts, lastPageFill: length.lastPageFill })
+						: LAYOUT_FAILS,
+			);
 
 		// The facts the page doesn't state yet, the most related to the posting first when they don't all fit.
-		const onPage = citedFacts(draft);
 		const offPage = withinBudget(
 			setup.facts
 				.filter((fact) => !onPage.has(fact.id) && !removed.has(fact.id))
@@ -319,7 +360,6 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			// Ranked against the posting as the draft and the editor read it.
 			setup.posting.text.slice(0, limits.buildPostingChars),
 		).kept;
-		const { length, pageBreaks } = checked.measure.checks;
 		const message = {
 			pageTarget: setup.pageTarget,
 			minLastPageFill: length.minLastPageFill,
@@ -343,6 +383,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				approvedWordings: setup.resumeRules.approvedWordings,
 			},
 			movesMax: FIT_MOVES_MAX,
+			...(tooShort && noMoves ? { confirmNoMoves: true } : {}),
 			...(refusals.length ? { refusal: refusals } : {}),
 		};
 		const reply = await callWriter({
@@ -363,8 +404,10 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			raw = callJson(buildFitReplySchema, reply.text).moves.slice(0, FIT_MOVES_MAX);
 		} catch (error) {
 			refusals = [unreadable(error, UNREADABLE_MOVES)];
+			noMoves = 0;
 			continue;
 		}
+		noMoves = raw.length ? 0 : noMoves + 1;
 		const before = draft;
 		const isUnsupported = (bullet: DraftBullet) => unsupported.has(bulletKey(bullet));
 		const apply = (asked: readonly unknown[], check: typeof gate) =>
@@ -415,6 +458,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
 		}
 		contributors.push(reply.writtenBy);
+		settledShort = false;
 		draft = applied.draft;
 		checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
 	}
@@ -422,7 +466,8 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 
 /**
  * Fits the draft step's draft to the page target: writes it to the copy, measures it, and while the measure fails asks
- * the writer for whole-bullet moves, up to `FIT_TRIES` times, then fails with the checks still failing.
+ * the writer for whole-bullet moves, up to `FIT_TRIES` times, then fails with what to do and the checks still failing. It
+ * stops sooner when nothing it may remove can reach the length, and accepts a short resume when no fact is left to add.
  */
 export const fitDraft = (context: StepContext): Promise<StepResult> => {
 	const draftStep = context.inputs.draft as DraftOutput;

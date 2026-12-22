@@ -10,6 +10,7 @@ import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
 import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
+import { percent } from "./errors";
 import { NOTE_QUESTION_CHARS } from "./limits";
 
 /**
@@ -69,7 +70,6 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
 	[row(head), row(head.map(() => "---")), ...rows.map(row)].join("\n");
 const ids = (factIds: readonly string[]) => factIds.join(", ") || "none";
 const STATUS = { met: "met", "not-met": "not met", unknown: "unknown" } as const;
-const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
 const list = (items: readonly string[]) => items.join(", ") || "none";
 /** A count with its noun, singular for one. */
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -360,6 +360,16 @@ function answersSection({ answers, left }: AnswersOutput) {
 	];
 }
 
+/** The note's line for a resume the last fit left shorter than its length, or none. */
+function shortLine(outputs: NoteOutputs) {
+	const latest = ran(outputs.fit_triage) ?? outputs.fit_editor ?? outputs.fit_draft;
+	if (!latest?.lengthAccepted) return [];
+	const { pageCount, targetPages, lastPageFill } = latest.measure.checks.length;
+	return [
+		`- **Short of its length:** ${count(pageCount, "page", "pages")} for a target of ${targetPages}, the last page ${percent.format(lastPageFill)} full. No other switched-on fact fits an entry on the page. Add facts in Knowledge and the next build has more to use.`,
+	];
+}
+
 /** Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. */
 export function composeTargetingNote(outputs: NoteOutputs) {
 	const { setup, draft, editor } = outputs;
@@ -382,6 +392,7 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		`- **Classification:** ${targeting.classification}. ${targeting.classificationWhy}`,
 		`- **Primary lane:** ${targeting.primaryLane ?? "none"}`,
 		...(targeting.secondaryLane ? [`- **Secondary lane:** ${targeting.secondaryLane}`] : []),
+		...shortLine(outputs),
 		...targeting.postingConcerns.map((concern) => `- Hey, note this: ${concern}`),
 		...flagged.map(
 			(check) => `- Hey, note this: ${check.check} is ${STATUS[check.status]}${check.note ? `. ${check.note}` : "."}`,

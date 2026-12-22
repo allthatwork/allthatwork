@@ -49,6 +49,10 @@ vi.mock("../ai/service", () => ({
 			}),
 	),
 }));
+// Without its copy the step skips the check of the base's length, which steps.test.ts covers.
+vi.mock("../resume/service", () => ({
+	resumeService: { getById: vi.fn(() => Promise.reject(new Error("No copy in this test."))) },
+}));
 // The step reads the base from setup's output, never from the database: any query fails the test.
 vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The draft step read the database.")) }),
