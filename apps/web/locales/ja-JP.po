@@ -12327,6 +12327,10 @@ msgstr "面接準備 · チェックリスト、面接官、ストーリー"
 msgid "Interview preparation"
 msgstr "面接準備"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "面接を保存しました"

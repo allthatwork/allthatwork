@@ -12327,6 +12327,10 @@ msgstr "Sagatavošanās intervijai · kontrolsaraksts, cilvēki, jūsu stāsti"
 msgid "Interview preparation"
 msgstr "Sagatavošanās intervijai"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Intervija saglabāta"

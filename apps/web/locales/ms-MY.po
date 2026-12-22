@@ -12327,6 +12327,10 @@ msgstr "Persediaan temu duga · senarai semak, orang yang terlibat, cerita anda"
 msgid "Interview preparation"
 msgstr "Persediaan temu duga"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Temu duga disimpan"

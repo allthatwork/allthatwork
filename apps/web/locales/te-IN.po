@@ -12327,6 +12327,10 @@ msgstr "ఇంటర్వ్యూ తయారీ · చెక్‌లిస�
 msgid "Interview preparation"
 msgstr "ఇంటర్వ్యూకు సన్నద్ధత"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "ఇంటర్వ్యూ సేవ్ చేయబడింది"

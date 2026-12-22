@@ -12327,6 +12327,10 @@ msgstr "Preparació d'entrevistes · una llista de comprovació, les persones, l
 msgid "Interview preparation"
 msgstr "Preparació de l'entrevista"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "S'ha desat l'entrevista"

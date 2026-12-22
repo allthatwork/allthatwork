@@ -12327,6 +12327,10 @@ msgstr "면접 준비 · 체크리스트, 만날 사람, 스토리"
 msgid "Interview preparation"
 msgstr "면접 준비"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "면접이 저장되었습니다"

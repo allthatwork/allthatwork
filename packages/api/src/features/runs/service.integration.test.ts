@@ -13,6 +13,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { runsDto } from "../../dto/runs";
 import { truncateCascade } from "../../test-database";
+import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
@@ -1611,6 +1612,64 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(raced.find((result) => result.status === "rejected")?.reason).toBeInstanceOf(ORPCError);
 	});
 
+	it("runs different procedures of one application side by side, each started, canceled and retried on its own", async () => {
+		const step = { key: "only", run: async () => ({ output: 1 }) };
+		const registry = {
+			one: defineProcedure({ name: "one", steps: [step] }),
+			[INTERVIEW_PREP]: defineProcedure({ name: INTERVIEW_PREP, steps: [step] }),
+		};
+		const start = (procedure: string) =>
+			service.startRun({ userId: "alice", procedure, applicationId: "alice-app" }, registry);
+		const review = await start(INTERVIEW_PREP);
+		for (const status of ["queued", "running", "paused", "failed"] as const) {
+			await getDb().update(tables.careerRun).set({ status }).where(eq(tables.careerRun.id, review.id));
+			const build = await start("one");
+			await expect(start("one")).rejects.toEqual(conflict(/already has a run in progress/));
+			if (status !== "failed") await expect(start(INTERVIEW_PREP)).rejects.toEqual(conflict(/already has a run/));
+			await getDb().update(tables.careerRun).set({ status: "failed" }).where(eq(tables.careerRun.id, build.id));
+			await service.retryRun("alice", build.id, registry);
+			expect((await runOf(build.id)).status).toBe("queued");
+			await service.cancelRun("alice", build.id);
+			expect((await runOf(review.id)).status).toBe(status);
+		}
+		// The index holds the rule even for a row written around the service.
+		await getDb().update(tables.careerRun).set({ status: "queued" }).where(eq(tables.careerRun.id, review.id));
+		await expect(
+			getDb()
+				.insert(tables.careerRun)
+				.values({ userId: "alice", applicationId: "alice-app", procedure: INTERVIEW_PREP }),
+		).rejects.toThrow();
+	});
+
+	it("gives every step what the run was started with, after a pause and on another worker too", async () => {
+		const seen = recorder();
+		const reader = (key: string) => ({
+			key,
+			run: async (context: StepContext) => {
+				seen.track(key, context);
+				return key === "ask" && context.input === null ? needsInput("Something") : { output: key };
+			},
+		});
+		const registry = { asks: defineProcedure({ name: "asks", steps: [reader("ask"), reader("end")] }) };
+		const input = { interviewId: "interview-1", resumeId: null, text: "a\u0000b" };
+		const { id } = await service.startRun({ userId: "alice", procedure: "asks", input }, registry);
+		expect((await drive(id, registry)).status).toBe("paused");
+		await service.resumeRun("alice", id, "answer");
+		expect((await drive(id, registry)).status).toBe("completed");
+		// Kept apart from what the user gives a paused step, and without the NUL jsonb refuses.
+		const kept = { ...input, text: "ab" };
+		expect(seen.calls.ask?.map((context) => [context.run.input, context.input])).toEqual([
+			[kept, null],
+			[kept, "answer"],
+		]);
+		expect(seen.calls.end?.map((context) => context.run.input)).toEqual([kept]);
+
+		const plain = await service.startRun({ userId: "alice", procedure: "asks" }, registry);
+		expect((await runOf(plain.id)).input).toBeNull();
+		await drive(plain.id, registry);
+		expect(seen.calls.ask?.at(-1)?.run.input).toBeNull();
+	});
+
 	it("refuses to retry a failed run while another run holds its application", async () => {
 		const broken = defineProcedure({
 			name: "broken",
@@ -1902,6 +1961,69 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			await worker.workNextRun({ one });
 			expect((await worker.claimRun())?.id).toBe(bobs.id);
 			expect((await worker.claimRun())?.id).toBe(second.id);
+		});
+
+		it("works an account's interview review after its build's current step, and never out of the account's turn", async () => {
+			const started: string[] = [];
+			const steps = ["first", "second"].map((key) => ({
+				key,
+				run: async ({ run }: StepContext) => {
+					started.push(`${run.userId} ${run.id}`);
+					return { output: key };
+				},
+			}));
+			const registry = {
+				one: defineProcedure({ name: "one", steps }),
+				[INTERVIEW_PREP]: defineProcedure({ name: INTERVIEW_PREP, steps }),
+			};
+			const start = (userId: string, procedure: string) => service.startRun({ userId, procedure }, registry);
+			const build = await start("alice", "one");
+			const later = await start("alice", "one");
+			const bobs = await start("bob", "one");
+			await worker.workNextRun(registry);
+			const review = await start("alice", INTERVIEW_PREP);
+			const second = await start("alice", INTERVIEW_PREP);
+			while (await worker.workNextRun(registry));
+			// Bob's turns come as if there were no review.
+			expect(started).toEqual([
+				`alice ${build.id}`,
+				`bob ${bobs.id}`,
+				`alice ${review.id}`,
+				`bob ${bobs.id}`,
+				`alice ${review.id}`,
+				`alice ${second.id}`,
+				`alice ${second.id}`,
+				`alice ${build.id}`,
+				`alice ${later.id}`,
+				`alice ${later.id}`,
+			]);
+		});
+
+		it("works a build while the account's interview review waits for its time", async () => {
+			const build = await queue("alice");
+			const step = { key: "only", run: async () => ({ output: 1 }) };
+			const review = await queue("alice", {
+				[INTERVIEW_PREP]: defineProcedure({ name: INTERVIEW_PREP, steps: [step] }),
+			});
+			const setReview = (values: Partial<typeof tables.careerRun.$inferInsert>) =>
+				getDb().update(tables.careerRun).set(values).where(eq(tables.careerRun.id, review.id));
+			const hour = 60 * 60_000;
+			const until = new Date(Date.now() + hour);
+			for (const waiting of [
+				{ status: "paused" as const, runAfter: until },
+				{ status: "paused" as const, runAfter: null },
+				{ status: "queued" as const, runAfter: until },
+			]) {
+				await setReview(waiting);
+				expect((await worker.claimRun())?.id).toBe(build.id);
+				await getDb()
+					.update(tables.careerRun)
+					.set({ status: "queued", lease: null, leaseUntil: null })
+					.where(eq(tables.careerRun.id, build.id));
+			}
+			// Its limit has passed: it goes first again.
+			await setReview({ status: "paused", runAfter: new Date(Date.now() - hour) });
+			expect((await worker.claimRun())?.id).toBe(review.id);
 		});
 
 		it("starts another account's build after one step of an account that queued five, with a single loop", async () => {

@@ -8,6 +8,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
 import { reportRun } from "../dorel/reports";
+import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import {
 	RUN_CLAIM_CANDIDATES,
 	RUN_ERROR_CHARS,
@@ -48,13 +49,14 @@ const newLeaseEnd = sql`clock_timestamp() + ${RUN_LEASE_MS}::float8 * interval '
 
 /**
  * Claims a waiting run whose owner has no other run working. The account whose last step started longest ago goes
- * first (one that never had a step before all others), and within an account its oldest run. Claims go one at a time,
- * for every loop and server: a claim locks more waiting rows than it takes, and another one skipping those would take
- * a run out of turn. Otherwise it works the way `career/jobs.ts` claims a job: waiting rows are skipped when locked,
- * the owner is locked without waiting, and the owner's other runs are checked again under that lock. A worker writing
- * for one of the owner's runs holds the owner's lock (see `whileHeld`), so the claim skips the owner then. A run whose
- * lease expired (its worker died) is waiting again. A canceled run counts as working until its worker let go of it.
- * Runs of banned accounts are canceled. Nothing is claimed once `stop` is aborted.
+ * first (one that never had a step before all others), and within an account a waiting interview review, then its
+ * oldest run. Claims go one at a time, for every loop and server: a claim locks more waiting rows than it takes, and
+ * another one skipping those would take a run out of turn. Otherwise it works the way `career/jobs.ts` claims a job:
+ * waiting rows are skipped when locked, the owner is locked without waiting, and the owner's other runs are checked
+ * again under that lock. A worker writing for one of the owner's runs holds the owner's lock (see `whileHeld`), so the
+ * claim skips the owner then. A run whose lease expired (its worker died) is waiting again. A canceled run counts as
+ * working until its worker let go of it. Runs of banned accounts are canceled. Nothing is claimed once `stop` is
+ * aborted.
  */
 export function claimRun(stop?: AbortSignal) {
 	return db.transaction(async (tx) => {
@@ -64,6 +66,18 @@ export function claimRun(stop?: AbortSignal) {
 		await tx.execute(sql`select pg_advisory_xact_lock('career_run'::regclass::oid::bigint)`);
 		if (stop?.aborted) return null;
 		const now = new Date();
+		const waiting = or(
+			and(
+				eq(tables.careerRun.status, "queued"),
+				or(isNull(tables.careerRun.runAfter), lte(tables.careerRun.runAfter, now)),
+			),
+			and(
+				eq(tables.careerRun.status, "paused"),
+				isNotNull(tables.careerRun.runAfter),
+				lte(tables.careerRun.runAfter, now),
+			),
+			and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, dbNow)),
+		);
 		// Joined, not a subquery in the order, so PostgreSQL looks an account up once however many runs it has waiting.
 		// The steps are read per run, through their index: only those of accounts with a waiting run.
 		const lastWork = tx
@@ -82,18 +96,7 @@ export function claimRun(stop?: AbortSignal) {
 			.crossJoinLateral(lastWork)
 			.where(
 				and(
-					or(
-						and(
-							eq(tables.careerRun.status, "queued"),
-							or(isNull(tables.careerRun.runAfter), lte(tables.careerRun.runAfter, now)),
-						),
-						and(
-							eq(tables.careerRun.status, "paused"),
-							isNotNull(tables.careerRun.runAfter),
-							lte(tables.careerRun.runAfter, now),
-						),
-						and(eq(tables.careerRun.status, "running"), lte(tables.careerRun.leaseUntil, dbNow)),
-					),
+					waiting,
 					sql`not exists (select 1 from career_run as working where working.user_id = ${tables.careerRun.userId} and working.status in ('running', 'canceled') and working.id <> ${tables.careerRun.id} and working.lease_until > clock_timestamp())`,
 				),
 			)
@@ -130,17 +133,27 @@ export function claimRun(stop?: AbortSignal) {
 				)
 				.limit(1);
 			if (working) continue;
+			// It is this account's turn. An interview has a date, so its review goes first; a build comes back to the queue
+			// after each step, so the review waits for one step at most.
+			const [review] = await tx
+				.select()
+				.from(tables.careerRun)
+				.where(and(eq(tables.careerRun.userId, run.userId), eq(tables.careerRun.procedure, INTERVIEW_PREP), waiting))
+				.orderBy(asc(tables.careerRun.createdAt))
+				.limit(1)
+				.for("update", { skipLocked: true });
+			const next = review ?? run;
 			const [claimed] = await tx
 				.update(tables.careerRun)
 				.set({
 					status: "running",
-					attempts: run.attempts + 1,
+					attempts: next.attempts + 1,
 					lease: generateId(),
 					leaseUntil: newLeaseEnd,
 					pauseReason: null,
 					runAfter: null,
 				})
-				.where(eq(tables.careerRun.id, run.id))
+				.where(eq(tables.careerRun.id, next.id))
 				.returning();
 			if (claimed) return claimed;
 		}
@@ -221,7 +234,7 @@ const release = async (
 				? currentOutputs(await stepsOf(tx, run.id))
 				: new Map<string, unknown>();
 		if (values.status === "completed" && completionError) {
-			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId };
+			const ref = { id: run.id, userId: run.userId, applicationId: run.applicationId, input: run.input };
 			const error = await completionError(tx, ref, outputs);
 			if (!(await live())) return;
 			if (error) values = { ...values, status: "failed", error };
@@ -363,7 +376,7 @@ async function workStep(
 	try {
 		const result = await definition.run({
 			lockRun: stepLock(run),
-			run: { id: run.id, userId: run.userId, applicationId: run.applicationId },
+			run: { id: run.id, userId: run.userId, applicationId: run.applicationId, input: run.input },
 			inputs,
 			input: step.input ?? null,
 			signal,

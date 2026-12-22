@@ -229,6 +229,8 @@ export const careerRun = pg.pgTable(
 		...owned(),
 		applicationId: applicationId(),
 		procedure: pg.text("procedure").notNull(),
+		/** What the run was started with, such as the interview a review is for; null when it was started with nothing. */
+		input: pg.jsonb("input"),
 		status: pg.text("status").$type<RunStatus>().notNull().default("queued"),
 		/** The pause shown for the run: a step waiting for input first, else the provider limit that ends soonest. */
 		pauseReason: pg.jsonb("pause_reason").$type<RunPause>(),
@@ -242,8 +244,8 @@ export const careerRun = pg.pgTable(
 	},
 	(t) => [
 		pg
-			.uniqueIndex("career_run_one_active_per_application")
-			.on(t.applicationId)
+			.uniqueIndex("career_run_one_active_per_procedure")
+			.on(t.applicationId, t.procedure)
 			.where(sql`${t.status} in ('queued', 'running', 'paused')`),
 		pg.index().on(t.status, t.leaseUntil),
 		// Looked up when the row it points to is deleted.

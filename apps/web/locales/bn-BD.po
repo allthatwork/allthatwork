@@ -12327,6 +12327,10 @@ msgstr "ইন্টারভিউ প্রস্তুতি · একটি 
 msgid "Interview preparation"
 msgstr "ইন্টারভিউয়ের প্রস্তুতি"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "ইন্টারভিউ সংরক্ষিত হয়েছে"

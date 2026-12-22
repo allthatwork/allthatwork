@@ -48,7 +48,7 @@ function procedureNamed(registry: ProcedureRegistry, name: string) {
 	return procedure;
 }
 
-/** Writes through the run's own transaction; a unique violation means another run took the application first. */
+/** Writes through the run's own transaction; a unique violation means another run of that procedure is active. */
 async function holdingApplication<T>(work: () => Promise<T>) {
 	try {
 		return await work();
@@ -58,7 +58,13 @@ async function holdingApplication<T>(work: () => Promise<T>) {
 	}
 }
 
-type StartInput = { userId: string; procedure: string; applicationId?: string | null };
+type StartInput = {
+	userId: string;
+	procedure: string;
+	applicationId?: string | null;
+	/** What every step gets as `run.input`, such as the interview the run is for. */
+	input?: unknown;
+};
 
 /** `startRun` inside a transaction the caller holds, which has locked the account. */
 export async function startRunIn(tx: DbOrTx, input: StartInput, registry: ProcedureRegistry = procedures) {
@@ -77,6 +83,7 @@ export async function startRunIn(tx: DbOrTx, input: StartInput, registry: Proced
 			.where(
 				and(
 					eq(tables.careerRun.applicationId, applicationId),
+					eq(tables.careerRun.procedure, procedure.name),
 					inArray(tables.careerRun.status, [...ACTIVE_RUN_STATUSES]),
 				),
 			)
@@ -85,7 +92,12 @@ export async function startRunIn(tx: DbOrTx, input: StartInput, registry: Proced
 	}
 	const [run] = await tx
 		.insert(tables.careerRun)
-		.values({ userId: input.userId, applicationId, procedure: procedure.name })
+		.values({
+			userId: input.userId,
+			applicationId,
+			procedure: procedure.name,
+			...(input.input == null ? {} : { input: toJson(input.input) }),
+		})
 		.returning();
 	if (!run) throw new Error("The run wasn't saved.");
 	const steps = await tx
@@ -174,7 +186,7 @@ async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$i
 }
 
 export const runsService = {
-	/** Queues a run of the procedure, with all its steps pending. One active run per application. */
+	/** Queues a run of the procedure, with all its steps pending. One active run per application and procedure. */
 	startRun: (input: StartInput, registry: ProcedureRegistry = procedures) =>
 		holdingApplication(() => db.transaction((tx) => startRunIn(tx, input, registry))),
 

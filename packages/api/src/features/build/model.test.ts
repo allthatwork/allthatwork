@@ -16,6 +16,7 @@ vi.mock("../ai-providers/service", () => ({
 			label: `Connection ${id}`,
 			provider: "openai",
 			model: `model-${id}`,
+			fastModel: `model-${id}-fast`,
 			apiKey: "test-key",
 			baseURL: "",
 			reasoning: null,
@@ -24,7 +25,9 @@ vi.mock("../ai-providers/service", () => ({
 	},
 }));
 vi.mock("../career/service", () => ({
-	careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse({ buildCallTimeoutSeconds: 30 })) },
+	careerService: {
+		aiLimits: vi.fn(async () => aiLimitsSchema.parse({ buildCallTimeoutSeconds: 30, buildOutputTokens: 9_000 })),
+	},
 }));
 // No test calls a provider: every connection is a mock model that does what the test set for it.
 vi.mock("../ai/service", () => ({
@@ -166,6 +169,19 @@ describe("callWriter", () => {
 		});
 	});
 
+	it("records every try under the kind it was given, and under the resume build without one", async () => {
+		behave.set("w", failing(429));
+		behave.set("f1", answer("Draft."));
+		await call({ kind: { action: "interview-review" } });
+		await call();
+		expect(usages.map((usage) => (usage as { action: string }).action)).toEqual([
+			"interview-review",
+			"interview-review",
+			"resume-build",
+			"resume-build",
+		]);
+	});
+
 	it("pauses in One model mode, where there are no fallbacks", async () => {
 		behave.set("w", failing(429));
 		const reply = await call({ lineup: { writer: connection("w"), fallbacks: [] } });
@@ -192,6 +208,60 @@ describe("callModel", () => {
 			answeredModel: "model-w-2026-12",
 			// The request's own operation id, which a resume written from the reply records as its source.
 			operationId: (usages[0] as { operationId: string }).operationId,
+		});
+	});
+
+	describe("its kind", () => {
+		const request = (kind?: Parameters<typeof callModel>[0]["kind"], signal = new AbortController().signal) =>
+			callModel({ userId: "user-1", connectionId: "w", content: [{ type: "text", text: "Hello." }], signal, kind });
+		const outputLimit = async (kind?: Parameters<typeof callModel>[0]["kind"]) => {
+			let limit: unknown;
+			const seen = (options: unknown) => {
+				limit = (options as { maxOutputTokens?: number }).maxOutputTokens;
+				return answer("Text.")();
+			};
+			behave.set("w", seen);
+			behave.set("w-fast", seen);
+			return { reply: await request(kind), limit };
+		};
+
+		it("is the resume build when left out: its action, the connection's own model and the build's limits", async () => {
+			const { reply, limit } = await outputLimit();
+			expect(calls).toEqual(["w"]);
+			expect(limit).toBe(9_000);
+			expect(reply.connection.model).toBe("model-w");
+			expect(usages).toEqual([expect.objectContaining({ action: "resume-build" })]);
+			// An action alone changes nothing else.
+			const named = await outputLimit({ action: "interview-review" });
+			expect(named).toMatchObject({ limit: 9_000, reply: { connection: { model: "model-w" } } });
+			expect(usages.at(-1)).toMatchObject({ action: "interview-review" });
+		});
+
+		it("uses the task's model and the output limit it is given", async () => {
+			const { reply, limit } = await outputLimit({ action: "interview-review", task: "fast", maxOutputTokens: 500 });
+			expect(calls).toEqual(["w-fast"]);
+			expect(limit).toBe(500);
+			expect(reply).toMatchObject({ connection: { id: "w", model: "model-w-fast" }, answeredModel: "model-w-fast" });
+		});
+
+		it("stops at the time limit it is given, and at the build's when left out", async () => {
+			const timeout = vi.spyOn(AbortSignal, "timeout");
+			behave.set("w", answer("Text."));
+			await request();
+			await request({ action: "interview-review", timeoutSeconds: 7 });
+			expect(timeout.mock.calls).toEqual([[30_000], [7_000]]);
+			timeout.mockRestore();
+			behave.set(
+				"w",
+				(options) =>
+					new Promise((_, reject) => {
+						const { abortSignal } = options as { abortSignal: AbortSignal };
+						abortSignal.addEventListener("abort", () => reject(abortSignal.reason));
+					}),
+			);
+			await expect(request({ action: "interview-review", timeoutSeconds: 0.01 })).rejects.toThrow(
+				/within the 0.01-second/,
+			);
 		});
 	});
 

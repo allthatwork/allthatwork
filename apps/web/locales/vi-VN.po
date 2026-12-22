@@ -12327,6 +12327,10 @@ msgstr "Chuẩn bị phỏng vấn · danh sách việc cần làm, những ngư
 msgid "Interview preparation"
 msgstr "Chuẩn bị phỏng vấn"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Đã lưu buổi phỏng vấn"

@@ -12327,6 +12327,10 @@ msgstr "Görüşme hazırlığı · bir kontrol listesi, kişiler, hikayeleriniz
 msgid "Interview preparation"
 msgstr "Görüşme hazırlığı"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Görüşme kaydedildi"

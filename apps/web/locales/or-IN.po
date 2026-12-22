@@ -12327,6 +12327,10 @@ msgstr "ସାକ୍ଷାତକାର ପ୍ରସ୍ତୁତି · ଏକ ଚ
 msgid "Interview preparation"
 msgstr "ସାକ୍ଷାତକାର ପ୍ରସ୍ତୁତି"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "ସାକ୍ଷାତକାର ସେଭ୍ ହେଲା"

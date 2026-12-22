@@ -12327,6 +12327,10 @@ msgstr "Müsahibə hazırlığı · yoxlama siyahısı, insanlar, hekayələrini
 msgid "Interview preparation"
 msgstr "Müsahibəyə hazırlıq"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Müsahibə saxlanıldı"

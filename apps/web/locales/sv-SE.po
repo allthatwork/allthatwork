@@ -12327,6 +12327,10 @@ msgstr "Intervjuförberedelser · en checklista, personerna, dina berättelser"
 msgid "Interview preparation"
 msgstr "Intervjuförberedelse"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Intervjun sparad"

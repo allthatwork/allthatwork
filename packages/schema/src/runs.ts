@@ -9,7 +9,7 @@ export type RunUsage = { inputTokens?: number; outputTokens?: number; totalToken
 
 export const RUN_STATUSES = ["queued", "running", "paused", "completed", "failed", "canceled"] as const;
 export type RunStatus = (typeof RUN_STATUSES)[number];
-/** A run in one of these holds its application: only one per application at a time. */
+/** A run in one of these is active: an application has at most one active run of each procedure. */
 export const ACTIVE_RUN_STATUSES = ["queued", "running", "paused"] as const satisfies readonly RunStatus[];
 
 export const RUN_STEP_STATUSES = ["pending", "running", "done", "failed", "stale"] as const;

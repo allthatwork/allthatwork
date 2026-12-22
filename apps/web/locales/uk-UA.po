@@ -12327,6 +12327,10 @@ msgstr "Підготовка до співбесіди · контрольний
 msgid "Interview preparation"
 msgstr "Підготовка до співбесіди"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Співбесіду збережено"

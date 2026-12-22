@@ -12327,6 +12327,10 @@ msgstr "የቃለ መጠይቅ ዝግጅት · የማረጋገጫ ዝርዝር�
 msgid "Interview preparation"
 msgstr "የቃለ መጠይቅ ዝግጅት"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "ቃለ መጠይቁ ተቀምጧል"

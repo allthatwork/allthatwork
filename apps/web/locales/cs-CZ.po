@@ -12327,6 +12327,10 @@ msgstr "Příprava na pohovor · kontrolní seznam, lidé, vaše příběhy"
 msgid "Interview preparation"
 msgstr "Příprava na pohovor"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Pohovor uložen"

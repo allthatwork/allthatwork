@@ -12327,6 +12327,10 @@ msgstr "Përgatitja për intervistë · një listë kontrolli, njerëzit, histor
 msgid "Interview preparation"
 msgstr "Përgatitja për intervistë"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Intervista u ruajt"

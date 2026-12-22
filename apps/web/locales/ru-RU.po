@@ -12327,6 +12327,10 @@ msgstr "Подготовка к собеседованию · чек-лист, �
 msgid "Interview preparation"
 msgstr "Подготовка к собеседованию"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "Собеседование сохранено"

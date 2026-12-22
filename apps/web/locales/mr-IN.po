@@ -12327,6 +12327,10 @@ msgstr "मुलाखतीची तयारी · चेकलिस्ट,
 msgid "Interview preparation"
 msgstr "मुलाखतीची तयारी"
 
+#: src/features/ai/usage.tsx
+msgid "Interview reviews"
+msgstr ""
+
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Interview saved"
 msgstr "मुलाखत जतन केली"
