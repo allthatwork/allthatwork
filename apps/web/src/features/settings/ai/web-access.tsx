@@ -222,7 +222,7 @@ export function WebAccessSection() {
 						}
 					/>
 				) : status.configured || serverSearch ? (
-					<div data-slot="list-row" className="flex min-h-(--row) items-start gap-3.5 py-2.5">
+					<div data-slot="list-row" className="flex min-h-(--row) items-start gap-x-3.5 py-2.5 max-sm:flex-wrap">
 						{tile("magnifying-glass")}
 						<span className="flex min-w-0 flex-1 flex-col gap-px pt-px">
 							<span className="text-[15px]/[22px] font-medium text-ink">
@@ -285,7 +285,7 @@ export function WebAccessSection() {
 							</span>
 							{!test.isPending && results}
 						</span>
-						<span className="flex h-10 shrink-0 items-center gap-1">
+						<span className="flex h-10 shrink-0 items-center gap-1 max-sm:w-full max-sm:justify-end">
 							{needsAttention && (
 								<Badge variant="warn" className="me-2.5">
 									<Trans>Needs attention</Trans>
