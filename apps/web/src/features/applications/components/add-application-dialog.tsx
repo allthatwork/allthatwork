@@ -51,7 +51,12 @@ import { pageFocusTarget } from "@/components/layout/navigation-focus";
 import { SetUpAiDialog } from "@/features/ai/set-up-ai";
 import { useSessionDraft } from "@/features/career/hooks";
 import { useCareerTime, useNow } from "@/features/career/shared";
-import { SetUpWebAccess, WebAccessAttention, webSearchFailure } from "@/features/settings/ai/web-access";
+import {
+	SEARCH_SERVICES,
+	SetUpWebAccess,
+	WebAccessAttention,
+	webSearchFailure,
+} from "@/features/settings/ai/web-access";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
@@ -431,12 +436,9 @@ function AddApplicationForm({ onClose, onAdded, initialCapture }: AddApplication
 	// One token (a link, or nothing yet) keeps the field one line tall; pasted posting text gets room.
 	const oneLine = !/\s/.test(input.trim());
 	const searchable = Boolean(webAccess?.search) && query.trim().length >= 2 && !search.isPending && !create.isPending;
-	// The service's own name (a brand: "tavily" reads "Tavily"), or the server's SearXNG.
-	const searchService = webAccess?.provider
-		? webAccess.provider.charAt(0).toUpperCase() + webAccess.provider.slice(1)
-		: webAccess?.searxng
-			? "SearXNG"
-			: null;
+	// The account's or the server's service, or the server's own SearXNG.
+	const searchProvider = webAccess?.provider ?? (webAccess?.searxng ? "searxng" : null);
+	const searchService = searchProvider && SEARCH_SERVICES[searchProvider];
 	const pickPosting = (url: string) => {
 		setInput(url);
 		setPasteOpen(false);

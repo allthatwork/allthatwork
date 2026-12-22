@@ -13,6 +13,7 @@ vi.mock("../../context", async () => {
 vi.mock("./credentials", () => ({
 	webAccessService: {
 		recordTest: vi.fn(),
+		save: vi.fn(),
 		resolve: vi.fn(),
 		hasSearchService: vi.fn((hasConnection: boolean) => hasConnection),
 		canSearch: vi.fn(async () => true),
@@ -20,6 +21,38 @@ vi.mock("./credentials", () => ({
 }));
 vi.mock("./service", () => ({ probeWebAccess: vi.fn() }));
 vi.mock("./regions", () => ({ searchScope: vi.fn() }));
+
+describe("saving a web connection", () => {
+	const client = createRouterClient(webAccessRouter, {
+		context: { user: { id: "alice" }, reqHeaders: new Headers() } as never,
+	});
+	it.each([
+		[{ provider: "tavily", apiKey: "key" }, ["alice", "tavily", "key", undefined]],
+		[
+			{ provider: "searxng", apiUrl: "https://search.example.com" },
+			["alice", "searxng", undefined, "https://search.example.com"],
+		],
+		[
+			{ provider: "searxng", apiUrl: "https://search.example.com", apiKey: "token" },
+			["alice", "searxng", "token", "https://search.example.com"],
+		],
+	] as const)("accepts %j", async (input, saved) => {
+		await client.save(input);
+		expect(webAccessService.save).toHaveBeenLastCalledWith(...saved);
+	});
+
+	it.each([
+		{ provider: "tavily" },
+		{ provider: "exa", apiKey: " " },
+		{ provider: "firecrawl", apiKey: "key", apiUrl: "https://firecrawl.example.com" },
+		{ provider: "searxng" },
+		{ provider: "searxng", apiKey: "token" },
+	])("refuses %j", async (input) => {
+		vi.mocked(webAccessService.save).mockClear();
+		await expect(client.save(input as never)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		expect(webAccessService.save).not.toHaveBeenCalled();
+	});
+});
 
 describe("web connection probe transport", () => {
 	it("reports the shared retrieval limit as HTTP 429 instead of an internal server error", async () => {

@@ -1,0 +1,1 @@
+ALTER TABLE "web_access_credentials" ADD COLUMN "api_url" text;

@@ -3000,6 +3000,10 @@ msgstr "តួនាទីមិនមានការពិពណ៌នាទេ
 msgid "A saved offer"
 msgstr "ការផ្តល់ការងារដែលបានរក្សាទុក"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "កាលវិភាគមិនដែលប្ដូរទៅការតភ្ជាប់ផ្សេងដោយខ្លួនឯងទេ។"
@@ -3161,6 +3165,10 @@ msgstr "ការចូលប្រើ"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "ការចូលប្រើត្រូវបានផ្តល់ឱ្យ <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "URL មូលដ្ឋាន"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "URL មូលដ្ឋាន (តម្រូវឱ្យបំពេញ)"
 
@@ -9956,6 +9965,10 @@ msgstr "បញ្ចូល ID ម៉ូដែល។"
 msgid "Enter a name, up to 64 characters."
 msgstr "បញ្ចូលឈ្មោះរហូតដល់ 64 តួអក្សរ។"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "បញ្ចូលកាលបរិច្ឆេទដែលអាចអានបាន ឬសម្អាតអត្ថបទ ដើម្បីប្រើវាលកាលបរិច្ឆេទ។"
@@ -13299,6 +13312,10 @@ msgstr "ទុកចន្លោះយ៉ាងតិចកន្លះអ៊ី
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "ទុក​ទទេ​ដើម្បី​រក្សា​សោ​ដែល​បាន​រក្សា​ទុក"
@@ -13413,6 +13430,10 @@ msgstr "អនុញ្ញាតឱ្យម៉ាស៊ីនភ្ញៀវ AI
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "ស្វែងរក"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "ស្វែងរក · ម៉ាស៊ីនមេរបស់អ្នក"
 
@@ -21338,6 +21363,10 @@ msgstr "ការស្វែងរកចាប់ផ្ដើមពីមុខ
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "ស្វែងរកតាមរយៈ {searchService} ដែលអាចគិតថ្លៃ។ ប្រវត្តិរូបសង្ខេប និងចំណេះដឹងរបស់អ្នកមិនត្រូវបានផ្ញើទេ។ លទ្ធផលរង់ចាំក្នុងថ្ងៃនេះ គ្មានអ្វីត្រូវបានដាក់ពាក្យ ឬបង្កើតទេ។"
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "ស្វែងរកតាមរយៈសេវាស្វែងរកវេបរបស់អ្នក ដែលអាចគិតថ្លៃ។ ប្រវត្តិរូបសង្ខេប និងចំណេះដឹងរបស់អ្នកមិនត្រូវបានផ្ញើទេ។ លទ្ធផលរង់ចាំក្នុងថ្ងៃនេះ គ្មានអ្វីត្រូវបានដាក់ពាក្យ ឬបង្កើតទេ។"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "កំពុងស្វែងរកគេហទំព័រ..."
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "កំពុងស្វែងរកចំណេះដឹងរបស់អ្នក…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "ផ្នែកការកំណត់"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "ការណែនាំអំពីការដំឡើង"
 
@@ -23601,6 +23639,10 @@ msgstr "បានសាកល្បង {0}"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "កំពុងធ្វើតេស្តស្វែងរក និងអានជាមួយ {connectedProvider}…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "អ្នកបានដកខ្លួន"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "អ្នកនឹងត្រូវបញ្ចូលសោម្តងទៀតដើម្បីភ្ជាប់ឡើងវិញ។ កម្មវិធីអានដែលភ្ជាប់មកស្រាប់នៅតែដំណើរការ។"
 
@@ -27937,6 +27983,10 @@ msgstr "ចំណងជើងរបស់អ្នកមើលទៅដូចអ
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "ចំណងជើងរបស់អ្នកបានផ្លាស់ប្តូរនៅលើប្រវត្តិរូបសង្ខេប។ លិខិត​ក៏​បាន​ធ្វើ​បច្ចុប្បន្នភាព​ដែរ។"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "ចំណេះដឹងរបស់អ្នក"
@@ -28104,6 +28154,10 @@ msgstr "ពុម្ពអក្សរដែលអ្នកបានជ្រើ
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "ម៉ាស៊ីនមេរបស់អ្នកផ្ដល់ការស្វែងរក · ភ្ជាប់សេវាដើម្បីអានទំព័រដែលកម្មវិធីអានមិនអាចអានបាន"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

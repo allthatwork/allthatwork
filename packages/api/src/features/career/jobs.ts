@@ -34,6 +34,7 @@ import {
 	startScheduledSearch,
 } from "../search/schedule";
 import { leftOutByCompany, notStated, roleVerdict } from "../search/visible";
+import { readingConnection } from "../web-access/contracts";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
@@ -540,6 +541,7 @@ async function discover(userId: string, query: string) {
 		careerService.aiLimits(userId),
 		searchScope(userId),
 	]);
+	const reader = readingConnection(connection);
 	const signal = AbortSignal.timeout(secondsToMs(limits.discoveryTimeoutSeconds));
 	// A background run has no request locale, so the place is named in English.
 	const hits = await searchJobPostings(query, { userId, connection, signal, ...scope });
@@ -575,7 +577,7 @@ async function discover(userId: string, query: string) {
 			const read = (via: typeof connection) =>
 				readOpenPosting(url, { userId, connection: via, signal }).catch((): Posting | undefined => undefined);
 			const builtin = await read(null);
-			const posting = builtin || !connection ? builtin : await read(connection);
+			const posting = builtin || !reader ? builtin : await read(reader);
 			return { url, hit, posting, existing: Boolean(prior) && !pending };
 		}),
 	);

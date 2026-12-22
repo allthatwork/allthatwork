@@ -311,7 +311,7 @@ it("shows a recorded web failure with in-place repair instead of hiding the fail
 			],
 		},
 	] as UIMessage[]);
-	expect(await screen.findByText(/firecrawl · .*rejected the API key/)).toBeTruthy();
+	expect(await screen.findByText(/Firecrawl · .*rejected the API key/)).toBeTruthy();
 	expect(screen.getByRole("button", { name: "Set up web access" })).toBeTruthy();
 });
 

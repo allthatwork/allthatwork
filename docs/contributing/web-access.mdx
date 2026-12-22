@@ -5,7 +5,7 @@ description: "Shared search and reading contracts, provider ownership, safety an
 
 Applications and the Assistant share `searchWeb` and `readPage` in
 `packages/api/src/features/web-access/`. Keep generic retrieval there; JobPosting parsing and the `job posting`
-query suffix belong in Applications. All three providers use the shared bounded JSON transport with validated
+query suffix belong in Applications. Firecrawl, Tavily, Exa and SearXNG use the shared bounded JSON transport with validated
 responses. Select one adapter by the provider discriminant, without a plugin registry or paid-provider fan-out.
 
 ## Shared contract
@@ -17,8 +17,9 @@ HTML remains server-side for the JobPosting parser. Receiving content now does n
 origin now, and HTTP 200 does not prove a complete job description.
 
 Resolve the selected connection per request or assistant run through `webAccessService`. Never accept credentials,
-user IDs, arbitrary headers or provider URLs from model tool inputs. Personal connections have fixed official
-endpoints; only operator-controlled Firecrawl configuration accepts a custom service URL.
+user IDs, arbitrary headers or provider URLs from model tool inputs. Personal Firecrawl, Tavily and
+Exa connections have fixed official endpoints; only operator-controlled Firecrawl configuration accepts a custom
+service URL. A personal SearXNG is the one address a user enters.
 
 ## Safety and behavior
 
@@ -37,6 +38,15 @@ HTTP 202 and the `anomaly` bot check page become `rate-limit`; a page without re
 searches run one after another with a one second gap, and stop at the first block. Its parser tests use a recorded
 results page in `fixtures/`; never call DuckDuckGo from tests.
 
+A personal SearXNG (`provider: "searxng"`, its address in `web_access_credentials.api_url`) must be public HTTPS.
+`personalSearxngUrl()` checks and trims it on save, `externalSearch()` checks it again before each request, and the
+request goes through `fetchPublic`, which checks every DNS answer as the socket connects and never follows a redirect.
+Keep it that way: never send a user's address through the transport's default `fetch`, which is for fixed addresses
+and the operator's. `FLAG_ALLOW_UNSAFE_AI_BASE_URL` has no say here. The optional token goes out as a bearer header to
+that address only. SearXNG doesn't read pages, so code that would read through the connection asks
+`readingConnection()` first, which is `null` for it. In `searchBackend()`, `operator` marks the server's own SearXNG,
+whose failures are never recorded on the account's connection.
+
 The shared HTTP transport reports `401`/`403` as authentication failure, `402` as exhausted quota and `429` as a temporary request limit. Provider error bodies are discarded. A request limit does not mark saved credentials as invalid. Search clients refresh saved status after a failure and offer personal connection repair in place; operator-provided search names administrator recovery instead.
 
 The shared web/native chat owners refresh web status on completion and failure within the requesting account. Coach and document messages decode recorded web-tool failures and built-in-reader fallback results; model prose cannot create a repair notice. A personal reader failure stays separate from a working operator search service. Repair keeps the unsent composer draft.
@@ -47,7 +57,7 @@ controls rather than deprecated `livecrawl`, highlights or summaries. Keep searc
 page only when requested. Remote content is untrusted data, including in assistant tool output.
 
 Connection tests call `probeWebAccess`, which probes provider search and reading independently without built-in
-fallback. Status queries do not call providers. Logs may contain provider, operation, duration, safe failure category
+fallback. A service that only searches reports reading as `unavailable`, which is not a failure to show. Status queries do not call providers. Logs may contain provider, operation, duration, safe failure category
 and fallback outcome; they must never contain keys, raw pages or private resume content.
 
 ## Contribution checks

@@ -1,6 +1,6 @@
 ---
 title: "Job search and AI"
-description: "Configure one optional Firecrawl, Tavily or Exa connection and an AI provider without blocking manual job saving."
+description: "Configure one optional Firecrawl, Tavily, Exa or SearXNG connection and an AI provider without blocking manual job saving."
 ---
 
 Users can save pasted job descriptions, read supported public links and prepare resumes manually without adding
@@ -16,8 +16,8 @@ API accounts. This guide adds optional keyword search, enhanced page reading and
 | AI provider              | Extracts role, company, salary, requirements and other details from posting text. | AI extraction and other AI features.                    |
 
 Reactive Resume calls the selected web service, SearXNG and the AI provider separately. Search goes to SearXNG when
-`WEB_SEARCH_SEARXNG_URL` is set, otherwise to the server's or the user's Firecrawl, Tavily or Exa connection, otherwise
-to the built-in search. With the built-in search turned off and none of the others, search is off: the assistant can
+`WEB_SEARCH_SEARXNG_URL` is set, otherwise to the server's connection or the user's own (Firecrawl, Tavily, Exa or a
+personal SearXNG), otherwise to the built-in search. With the built-in search turned off and none of the others, search is off: the assistant can
 read supplied public URLs with the built-in reader or work from pasted text.
 
 The built-in search lets a self-hosted instance search with no account, key or setup. It requests DuckDuckGo's HTML
@@ -43,9 +43,10 @@ again if you remove shared configuration. AI has its own existing shared/persona
 
 To let users bring their own keys instead, leave that integration's server variables unset and configure
 `ENCRYPTION_SECRET` with at least 32 characters, different from `AUTH_SECRET`. Users choose **Connect a service**,
-select Firecrawl, Tavily or Exa, and save one key. Replacing the connection replaces the old key; unused providers do
-not retain keys. Personal connections always use official cloud endpoints. Custom Firecrawl URLs belong only to
-operator configuration. Shared configuration does not need `ENCRYPTION_SECRET`.
+select Firecrawl, Tavily or Exa, and save one key, or select SearXNG and save the address of
+[their own instance](#use-your-own-searxng-for-one-account). Replacing the connection replaces the old key; unused
+providers do not retain keys. Personal Firecrawl, Tavily and Exa connections always use official cloud endpoints.
+Custom Firecrawl URLs belong only to operator configuration. Shared configuration does not need `ENCRYPTION_SECRET`.
 
 You can mix these choices, such as shared web access with personal AI keys. See the
 [environment reference](/self-hosting/environment-variables#ai-and-redis) for all settings.
@@ -89,8 +90,8 @@ Resume's email preview on `3002`. Add `WEB_ACCESS_PROVIDER="firecrawl"` and
 
 ## 3. Search through SearXNG (optional)
 
-SearXNG can serve web search in two ways: Reactive Resume can query it directly, or your self-hosted Firecrawl can use
-it as its search backend. Either way, deploy SearXNG using its official [container installation guide](https://docs.searxng.org/admin/installation-docker.html).
+SearXNG can serve web search in three ways: Reactive Resume can query it directly for everyone, one user can connect
+their own instance, or your self-hosted Firecrawl can use it as its search backend. Each way, deploy SearXNG using its official [container installation guide](https://docs.searxng.org/admin/installation-docker.html).
 In its `settings.yml`, add `json` to the existing `search.formats` list, keeping other search settings:
 
 ```yaml
@@ -124,6 +125,72 @@ on those sites. **Test connection** then tests search against SearXNG and readin
 SearXNG can return HTTP 200 even when engines fail. Empty responses containing `unresponsive_engines` are reported
 as search failures, including in **Test connection**. Useful results from working engines are kept, and a clean empty
 response still means no results. Check SearXNG's logs and the `unresponsive_engines` field when diagnosing failures.
+
+### Use your own SearXNG for one account
+
+A user can connect their own instance under **Settings → AI → Web access → Set up → SearXNG**, when
+`WEB_ACCESS_PROVIDER` is unset and `ENCRYPTION_SECRET` is configured. It asks for:
+
+- **Base URL**: a public `https://` address, such as `https://search.example.com`. A trailing `/search`, a query and a
+  hash are removed. Private, loopback and link-local addresses are refused, both when saving and on every request,
+  whatever `FLAG_ALLOW_UNSAFE_AI_BASE_URL` says. Redirects are not followed. A SearXNG on a private network works only
+  through the operator's `WEB_SEARCH_SEARXNG_URL`.
+- **Access token** (optional): for an instance behind a proxy that checks one. It is stored encrypted and sent as
+  `Authorization: Bearer <token>`, only to that address. Saving the same address again without a token keeps the saved
+  one; a new address starts without it.
+
+SearXNG has no login of its own, so put a proxy in front of a public instance. This Compose file serves one through
+Caddy, which gets the certificate and checks the token:
+
+```yaml
+services:
+  searxng:
+    image: docker.io/searxng/searxng:latest
+    environment:
+      SEARXNG_SECRET: "replace-with-a-long-random-string"
+    volumes:
+      - ./searxng:/etc/searxng
+  caddy:
+    image: docker.io/library/caddy:2
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy-data:/data
+
+volumes:
+  caddy-data:
+```
+
+`searxng/settings.yml`:
+
+```yaml
+use_default_settings: true
+search:
+  formats:
+    - html
+    - json
+```
+
+`Caddyfile`:
+
+```text
+search.example.com {
+	@allowed header Authorization "Bearer replace-with-your-access-token"
+	handle @allowed {
+		reverse_proxy searxng:8080
+	}
+	handle {
+		respond 403
+	}
+}
+```
+
+This is the account's one web connection, so it replaces a saved Firecrawl, Tavily or Exa key. It only searches: pages
+are read with the built-in reader, and **Test** tests search alone. A `401` or `403` means that JSON is off in
+`search.formats` or that the proxy refused the token. While the server has its own SearXNG, searches go there and the
+personal one isn't used. A personal SearXNG that fails never falls back to the built-in search.
 
 ### Search through self-hosted Firecrawl
 

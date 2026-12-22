@@ -12,6 +12,8 @@ export const webAccessDto = {
 			testResult: z.object({ search: capabilityTest, read: capabilityTest }).nullable(),
 			lastTestedAt: z.date().nullable(),
 			provider: webAccessProviderSchema.nullable(),
+			/** The address of the account's own SearXNG. */
+			apiUrl: z.string().nullable(),
 			managed: z.boolean(),
 			canSave: z.boolean(),
 			search: z.boolean(),
@@ -23,7 +25,18 @@ export const webAccessDto = {
 		}),
 	},
 	save: {
-		input: z.object({ provider: webAccessProviderSchema, apiKey: z.string().trim().min(1).max(2_000) }),
+		input: z.discriminatedUnion("provider", [
+			// Strict, so an address for a service that takes none is refused rather than dropped.
+			z.strictObject({
+				provider: webAccessProviderSchema.exclude(["searxng"]),
+				apiKey: z.string().trim().min(1).max(2_000),
+			}),
+			z.object({
+				provider: z.literal("searxng"),
+				apiKey: z.string().trim().max(2_000).optional(),
+				apiUrl: z.string().trim().max(2_000),
+			}),
+		]),
 		output: z.void(),
 	},
 	delete: { output: z.void() },

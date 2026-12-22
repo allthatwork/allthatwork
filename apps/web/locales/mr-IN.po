@@ -3000,6 +3000,10 @@ msgstr "भूमिकेचे वर्णन नसते"
 msgid "A saved offer"
 msgstr "जतन केलेली ऑफर"
 
+#: src/features/settings/ai/web-access.tsx
+msgid "A saved token isn't sent to a new base URL. Enter it again if this server needs one."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "A schedule never switches to another connection on its own."
 msgstr "वेळापत्रक कधीही स्वतःहून दुसऱ्या कनेक्शनवर बदलत नाही."
@@ -3161,6 +3165,10 @@ msgstr "प्रवेश"
 #: src/features/auth/pages/consent.tsx
 msgid "Access is sent to <0>{destination}</0>"
 msgstr "ला प्रवेश दिला जातो <0>{destination}</0>"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Access token (optional)"
+msgstr ""
 
 #: src/features/auth/pages/consent.tsx
 msgid "Access your account through the API, including reading, changing and deleting your documents and applications."
@@ -5091,6 +5099,7 @@ msgid "Base URL"
 msgstr "बेस यूआरएल"
 
 #: src/features/settings/ai/provider-fields.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Base URL (required)"
 msgstr "बेस URL (आवश्यक)"
 
@@ -9956,6 +9965,10 @@ msgstr "मॉडेल ID प्रविष्ट करा."
 msgid "Enter a name, up to 64 characters."
 msgstr "६४ वर्णांपर्यंत नाव एंटर करा."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Enter a public https address. A SearXNG on your own network can only be set by the server administrator."
+msgstr ""
+
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Enter a readable date or clear the text to use date fields."
 msgstr "वाचता येईल अशी तारीख टाका, किंवा तारखेची फील्ड वापरण्यासाठी मजकूर पुसा."
@@ -13299,6 +13312,10 @@ msgstr "पानाभोवती किमान अर्धा इंच �
 msgid "Leave either field empty to use the model above. Fast handles resume import, Improve and reading job postings; capable handles {ASSISTANT_NAME} and letter drafts."
 msgstr ""
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Leave empty to keep a saved token"
+msgstr ""
+
 #: src/features/settings/ai/provider-fields.tsx
 msgid "Leave empty to keep the saved key"
 msgstr "जतन केलेली की ठेवण्यासाठी रिकामी सोडा"
@@ -13413,6 +13430,10 @@ msgstr "AI क्लायंटला तुमच्या दस्तऐव�
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Lets Applications and {ASSISTANT_NAME} search the web, and reads pages the built-in reader can't."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Lets Applications and {ASSISTANT_NAME} search the web. The built-in reader reads the pages."
 msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
@@ -21131,6 +21152,10 @@ msgid "Search"
 msgstr "शोध"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "Search · {searxngName}"
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "Search · your server"
 msgstr "शोध · तुमचा सर्व्हर"
 
@@ -21338,6 +21363,10 @@ msgstr "शोध तुमची पदे, ठिकाणे आणि दे
 msgid "Searches through {searchService}, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "{searchService} द्वारे शोधते, जे शुल्क आकारू शकते. तुमचा रेझ्युमे आणि ज्ञानसंग्रह पाठवले जात नाहीत. निकाल आज मध्ये वाट पाहतात; कशासाठीही अर्ज केला जात नाही किंवा काहीही तयार केले जात नाही."
 
+#: src/features/career/schedule-sheet.tsx
+msgid "Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
+msgstr ""
+
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches through DuckDuckGo · no account needed"
 msgstr ""
@@ -21349,6 +21378,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "Searches through your web search service, which may charge. Your resume and Knowledge are not sent. Results wait in Today; nothing is applied for or created."
 msgstr "तुमच्या वेब शोध सेवेद्वारे शोधते, जी शुल्क आकारू शकते. तुमचा रेझ्युमे आणि ज्ञानसंग्रह पाठवले जात नाहीत. निकाल आज मध्ये वाट पाहतात; कशासाठीही अर्ज केला जात नाही किंवा काहीही तयार केले जात नाही."
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Searches with your {searxngName} and reads links with the built-in reader, whichever AI provider you use."
+msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads links with the built-in reader, whichever AI provider you use."
@@ -21381,6 +21414,10 @@ msgstr "वेबवर शोधत आहे..."
 #: src/features/assistant/conversation.tsx
 msgid "Searching your Knowledge…"
 msgstr "तुमचा ज्ञानसंग्रह शोधत आहे…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "SearXNG refused the search. Add json to search.formats in its settings, or check the access token."
+msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -21874,6 +21911,7 @@ msgid "Settings sections"
 msgstr "सेटिंग्ज विभाग"
 
 #: src/features/settings/ai/mcp.tsx
+#: src/features/settings/ai/web-access.tsx
 msgid "Setup guide"
 msgstr "सेटअप मार्गदर्शक"
 
@@ -23601,6 +23639,10 @@ msgstr "{0} रोजी तपासली"
 #: src/features/settings/ai/web-access.tsx
 msgid "Testing search and reading with {connectedProvider}…"
 msgstr "{connectedProvider} सह शोध आणि वाचन चाचणी करत आहे…"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Testing search with {searxngName}…"
+msgstr ""
 
 #: src/features/ai/set-up-ai.tsx
 #: src/features/settings/ai/providers.tsx
@@ -27720,6 +27762,10 @@ msgid "you withdrew"
 msgstr "तुम्ही मागे घेतले"
 
 #: src/features/settings/ai/web-access.tsx
+msgid "You'll need to enter the address again to reconnect. The built-in reader remains active."
+msgstr ""
+
+#: src/features/settings/ai/web-access.tsx
 msgid "You'll need to enter the key again to reconnect. The built-in reader remains active."
 msgstr "पुन्हा कनेक्ट करण्यासाठी तुम्हाला की पुन्हा टाकावी लागेल. अंगभूत रीडर सक्रिय राहील."
 
@@ -27937,6 +27983,10 @@ msgstr "तुमची शीर्षके तुमच्या मुख्
 msgid "Your headline changed on the resume. The letter updated too."
 msgstr "रेझ्युमेवर तुमची हेडलाइन बदलली आहे. पत्रही अपडेट केले."
 
+#: src/features/settings/ai/web-access.tsx
+msgid "Your instance must allow JSON: add json to search.formats in its settings."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "your Knowledge"
 msgstr "तुमचा ज्ञानसंग्रह"
@@ -28104,6 +28154,10 @@ msgstr "तुम्ही निवडलेला फॉन्ट काही
 #: src/features/settings/ai/web-access.tsx
 msgid "Your server provides search · connect a service to read pages the reader can't"
 msgstr "तुमचा सर्व्हर शोध पुरवतो · वाचक वाचू शकत नाही ती पृष्ठे वाचण्यासाठी सेवा कनेक्ट करा"
+
+#: src/features/settings/ai/web-access.tsx
+msgid "Your server provides search, so your SearXNG at {searxngHost} isn't used"
+msgstr ""
 
 #. placeholder {0}: current.name
 #: src/features/resume/share/share-panel.tsx

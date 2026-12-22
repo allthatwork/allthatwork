@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d69f5aaf-7dc3-4159-aae1-1f2c7305ebae",
+  "prevIds": [
+    "72caf6f8-1183-4d0a-967a-79806f58d4cd",
+    "bc50d134-78b5-4542-b2a2-7978f1b7018c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "web_access_credentials",
+        "api_url"
+      ],
+      "writes": [
+        "s|col|public.web_access_credentials.api_url",
+        "n|col|public.web_access_credentials.api_url",
+        "e|col|public.web_access_credentials.api_url"
+      ],
+      "reads": [
+        "n|tbl|public.web_access_credentials",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "web_access_credentials",
+        "name": "api_url",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

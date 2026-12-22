@@ -1,5 +1,6 @@
 import type {
 	ProviderRequest,
+	ReadingConnection,
 	ReadPageResult,
 	WebAccessConnection,
 	WebAccessContext,
@@ -7,12 +8,12 @@ import type {
 } from "./contracts";
 import { env } from "@reactive-resume/env/server";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
-import { abortable } from "@reactive-resume/utils/url-security.node";
+import { abortable, fetchPublic } from "@reactive-resume/utils/url-security.node";
 import { createRateLimiter } from "../../redis";
 import { webLimits } from "./account-limits";
-import { assertPublicTarget, htmlToText, readBuiltinPage } from "./builtin";
+import { assertPublicPageUrl, assertPublicTarget, htmlToText, readBuiltinPage } from "./builtin";
 import { searchBuiltin } from "./builtin-search";
-import { MAX_SEARCH_QUERY_CHARS, WebAccessError } from "./contracts";
+import { MAX_SEARCH_QUERY_CHARS, readingConnection, WebAccessError } from "./contracts";
 import { webAccessService } from "./credentials";
 import { readExa, searchExa } from "./exa";
 import { readFirecrawl, searchFirecrawl } from "./firecrawl";
@@ -48,13 +49,22 @@ async function externalSearch(query: string, options: ProviderRequest) {
 				return await searchTavily(query, options);
 			case "exa":
 				return await searchExa(query, options);
+			case "searxng":
+				return await searchSearxng(query, {
+					baseUrl: assertPublicPageUrl(options.connection.apiUrl ?? "").toString(),
+					token: options.connection.apiKey,
+					fetch: fetchPublic,
+					region: options.region,
+					signal: options.signal,
+					maxResults: options.maxResults,
+				});
 		}
 	} catch (error) {
 		throw safeFailure(error, options.signal);
 	}
 }
 
-async function externalRead(url: string, options: ProviderRequest) {
+async function externalRead(url: string, options: ProviderRequest & { connection: ReadingConnection }) {
 	try {
 		switch (options.connection.provider) {
 			case "firecrawl":
@@ -109,6 +119,8 @@ type WebLimits = Awaited<ReturnType<typeof webLimits>>;
 
 type SearchBackend = {
 	name: string;
+	/** The server's own SearXNG, whose failures say nothing about the account's connection. */
+	operator?: boolean;
 	paced?: boolean;
 	search: (query: string, region?: string) => Promise<SearchResults>;
 };
@@ -127,6 +139,7 @@ async function searchBackend(
 	if (baseUrl)
 		return {
 			name: "searxng",
+			operator: true,
 			search: (query, region) => searchSearxng(query, { baseUrl, region, signal, maxResults }),
 		};
 	const connection = context.connection;
@@ -189,24 +202,27 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 	const signal = deadline(limits.timeoutMs, context.signal);
 	const started = Date.now();
 	let provider = context.connection?.provider ?? "builtin";
+	let operatorSearch = false;
 	let usedFallback = false;
 	let failureRecorded: Promise<void> | undefined;
 	const rememberFailure = async (error: unknown) => {
 		if (
 			!signal.aborted &&
-			provider !== "searxng" &&
+			!operatorSearch &&
 			error instanceof WebAccessError &&
 			(error.reason === "auth" || error.reason === "quota")
 		) {
 			const result = { success: false, error: error.reason };
+			const read = readingConnection(context.connection) ? result : { success: false, error: "unavailable" };
 			await (failureRecorded ??= webAccessService
-				.recordTest(context.userId, context.connection, { search: result, read: result })
+				.recordTest(context.userId, context.connection, { search: result, read })
 				.catch(() => undefined));
 		}
 	};
 	try {
 		const backend = await searchBackend(context, signal, limits);
 		provider = backend?.name ?? "builtin";
+		operatorSearch = backend?.operator === true;
 		await consume(context.userId, signal);
 		if (!backend) throw new WebAccessError("unavailable");
 		const search = async (query: string, region?: string) => {
@@ -265,18 +281,19 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 	const { timeoutMs, pageChars, searchResults } = await webLimits(context.userId);
 	const signal = deadline(timeoutMs, context.signal);
 	const started = Date.now();
-	const provider = context.connection?.provider ?? "builtin";
+	const connection = readingConnection(context.connection);
+	const provider = connection?.provider ?? "builtin";
 	let fallback: WebAccessFailure | undefined;
 	try {
 		await consume(context.userId, signal);
 		const url = await assertPublicTarget(input, signal);
-		if (context.connection) {
+		if (connection) {
 			const externalBudget = Math.max(1, timeoutMs - (Date.now() - started) - DIRECT_READER_RESERVE_MS);
 			const externalSignal = AbortSignal.any([signal, AbortSignal.timeout(externalBudget)]);
 			try {
 				// Remote services must independently protect their own redirects and DNS lookups.
 				const page = await externalRead(url.toString(), {
-					connection: context.connection,
+					connection,
 					signal: externalSignal,
 					serviceTimeoutMs: serviceTimeout(timeoutMs),
 					maxResults: searchResults,
@@ -291,7 +308,7 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 					...content,
 					requestedUrl: url.toString(),
 					retrievedAt: new Date().toISOString(),
-					method: context.connection.provider,
+					method: connection.provider,
 				};
 			} catch (error) {
 				signal.throwIfAborted();
@@ -301,7 +318,7 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 				if (failure.reason === "auth" || failure.reason === "quota") {
 					const result = { success: false, error: failure.reason };
 					await webAccessService
-						.recordTest(context.userId, context.connection, { search: result, read: result })
+						.recordTest(context.userId, connection, { search: result, read: result })
 						.catch(() => undefined);
 				}
 			}
@@ -334,7 +351,8 @@ export async function readPage(input: string, context: WebAccessContext): Promis
 /**
  * Explicit settings test. Provider operations are independent and never use the built-in fallback. Search is tested
  * against SearXNG when the server sends searches there, and the log names which service each operation tested.
- * Without a connection, reading is not tested and reports `unavailable`: only the built-in reader serves it.
+ * Without a connection that reads pages, reading is not tested and reports `unavailable`: only the built-in reader
+ * serves it.
  */
 export async function probeWebAccess(
 	connection: WebAccessConnection | null,
@@ -350,9 +368,11 @@ export async function probeWebAccess(
 	};
 	await consume(context.userId, signal);
 	const searxng = env.WEB_SEARCH_SEARXNG_URL;
+	const reader = readingConnection(connection);
 	const probe = async (operation: "search" | "read") => {
 		const started = Date.now();
-		const provider = operation === "search" && searxng ? "searxng" : (connection?.provider ?? "builtin");
+		const tested = operation === "search" ? connection : reader;
+		const provider = operation === "search" && searxng ? "searxng" : (tested?.provider ?? "builtin");
 		try {
 			if (operation === "search" && searxng)
 				await searchSearxng("example domain", {
@@ -361,12 +381,12 @@ export async function probeWebAccess(
 					signal,
 					maxResults: searchResults,
 				});
-			else if (!connection) throw new WebAccessError("unavailable");
-			else if (operation === "search")
+			else if (operation === "search" && connection)
 				await externalSearch("example domain", { ...request, connection, region: context.region });
+			else if (operation === "search" || !reader) throw new WebAccessError("unavailable");
 			else {
 				const url = await assertPublicTarget("https://example.com/", signal);
-				const page = await externalRead(url.toString(), { ...request, connection });
+				const page = await externalRead(url.toString(), { ...request, connection: reader });
 				pageContent(page.content, pageChars);
 				if (page.resolvedUrl) await assertPublicTarget(page.resolvedUrl, signal);
 			}

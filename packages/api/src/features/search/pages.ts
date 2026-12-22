@@ -1,7 +1,7 @@
 import type { WebAccessConnection } from "../web-access/contracts";
 import { setTimeout as sleep } from "node:timers/promises";
 import { readPostingPage } from "../applications/posting";
-import { WebAccessError } from "../web-access/contracts";
+import { readingConnection, WebAccessError } from "../web-access/contracts";
 import { PAGE_ROOM_WAIT_MS, PAGE_ROOM_WAITS } from "./limits";
 
 export type Reader = { userId: string; connection: WebAccessConnection | null; signal: AbortSignal };
@@ -25,10 +25,13 @@ export async function whenRoom<T>(signal: AbortSignal, ask: () => Promise<T>) {
  * posting. `failed` when a reader couldn't read it.
  */
 export async function openPage(url: string, reader: Reader) {
-	const { connection, signal } = reader;
+	const { signal } = reader;
+	const connection = readingConnection(reader.connection);
 	const builtin = await whenRoom(signal, () => readPostingPage(url, { ...reader, connection: null }));
 	const last =
-		typeof builtin === "object" || !connection ? builtin : await whenRoom(signal, () => readPostingPage(url, reader));
+		typeof builtin === "object" || !connection
+			? builtin
+			: await whenRoom(signal, () => readPostingPage(url, { ...reader, connection }));
 	const answers = [builtin, last];
 	return {
 		posting: typeof last === "object" ? last : null,

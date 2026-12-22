@@ -27,7 +27,7 @@ import { List, ListRow } from "@/components/calm/list-row";
 import { collectInterviews, interviewKindOf } from "@/features/applications/interviews";
 import { applicationDetailQueryOptions, applicationsListQueryOptions } from "@/features/applications/queries";
 import { SetUpAi } from "@/features/assistant/provider-setup";
-import { SetUpWebAccess } from "@/features/settings/ai/web-access";
+import { SEARCH_SERVICES, SetUpWebAccess } from "@/features/settings/ai/web-access";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { useClosingValue } from "@/hooks/use-closing-value";
@@ -284,10 +284,7 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 	const dateLabel = draft?.kind === "follow-up" ? t`Remind me on` : t`First run`;
 	// "Lisbon": the city of the timezone the times are entered in.
 	const city = timeZone.split("/").at(-1)?.replaceAll("_", " ") ?? timeZone;
-	// "tavily" → "Tavily": the service's own name is its id with a capital.
-	const searchService = webAccess?.provider
-		? webAccess.provider.charAt(0).toUpperCase() + webAccess.provider.slice(1)
-		: null;
+	const searchService = webAccess?.provider ? SEARCH_SERVICES[webAccess.provider] : null;
 	const providerLabel = providers.find((provider) => provider.id === draft?.aiProviderId)?.label;
 	const active = (knowledge.data ?? []).filter((fact) => fact.status === "active" && fact.applicationId === null);
 
@@ -639,6 +636,11 @@ export function ScheduleSheet({ schedule, onScheduleChange, onDelete }: Schedule
 									{webAccess?.builtInSearch ? (
 										<Trans>
 											Searches through DuckDuckGo. Your resume and Knowledge are not sent. Results wait in Today;
+											nothing is applied for or created.
+										</Trans>
+									) : webAccess?.provider === "searxng" ? (
+										<Trans>
+											Searches through {searchService}. Your resume and Knowledge are not sent. Results wait in Today;
 											nothing is applied for or created.
 										</Trans>
 									) : searchService ? (

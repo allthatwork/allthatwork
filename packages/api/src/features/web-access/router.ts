@@ -1,5 +1,6 @@
 import { ORPCError } from "@orpc/client";
 import z from "zod";
+import { httpStatus } from "@reactive-resume/utils/http-status";
 import { protectedProcedure } from "../../context";
 import { webAccessDto } from "../../dto/web-access";
 import { WebAccessError } from "./contracts";
@@ -35,11 +36,20 @@ export const webAccessRouter = {
 			path: "/integrations/web-access",
 			operationId: "saveWebAccessKey",
 			summary: "Select a personal web connection",
+			description:
+				"Firecrawl, Tavily and Exa need apiKey and refuse apiUrl. SearXNG needs apiUrl, a public https address; its apiKey is an optional bearer token, and leaving it out keeps the token saved for the same address.",
 		})
 		.input(webAccessDto.save.input)
-		.errors(errors)
+		.errors({ ...errors, BAD_REQUEST: { message: "That web connection isn't valid.", status: httpStatus.badRequest } })
 		.output(webAccessDto.save.output)
-		.handler(({ context, input }) => webAccessService.save(context.user.id, input.provider, input.apiKey)),
+		.handler(({ context, input }) =>
+			webAccessService.save(
+				context.user.id,
+				input.provider,
+				input.apiKey,
+				"apiUrl" in input ? input.apiUrl : undefined,
+			),
+		),
 	delete: protectedProcedure
 		.route({
 			...route,

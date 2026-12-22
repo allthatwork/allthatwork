@@ -7,6 +7,7 @@ import { webAccessCredential } from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { decryptCredential, encryptCredential } from "../ai/credentials";
 import { assertWebDestination } from "../ai/destination";
+import { personalSearxngUrl } from "./searxng";
 
 function serverConfig(): WebAccessConnection | null {
 	if (env.WEB_ACCESS_PROVIDER) {
@@ -28,6 +29,32 @@ async function savedCredential(userId: string) {
 		.where(eq(webAccessCredential.userId, userId))
 		.limit(1);
 	return credential;
+}
+
+function personalConnection(saved: typeof webAccessCredential.$inferSelect): WebAccessConnection {
+	const apiUrl = saved.provider === "firecrawl" ? "https://api.firecrawl.dev" : saved.apiUrl;
+	return { provider: saved.provider, apiKey: decryptCredential(saved.encryptedApiKey), ...(apiUrl ? { apiUrl } : {}) };
+}
+
+/** The saved token as it is stored, or undefined when it can't be read any more, so saving again repairs it. */
+function readableToken(saved: typeof webAccessCredential.$inferSelect) {
+	try {
+		decryptCredential(saved.encryptedApiKey);
+		return saved.encryptedApiKey;
+	} catch {
+		return undefined;
+	}
+}
+
+const SEARXNG_ADDRESS_REFUSED =
+	"Enter a public https address. A SearXNG on your own network can only be set by the server administrator.";
+
+function searxngAddress(input: string) {
+	try {
+		return personalSearxngUrl(input);
+	} catch {
+		throw new ORPCError("BAD_REQUEST", { message: SEARXNG_ADDRESS_REFUSED });
+	}
 }
 
 function assertPersonalKeysAllowed() {
@@ -64,6 +91,7 @@ async function credentialState(userId: string) {
 				global,
 				saved?.provider,
 				saved?.encryptedApiKey,
+				saved?.apiUrl,
 				saved?.testResult,
 				env.WEB_SEARCH_SEARXNG_URL,
 				!!env.WEB_SEARCH_BUILTIN,
@@ -83,17 +111,21 @@ export const webAccessService = {
 		const { global, saved, revision } = await credentialState(userId);
 		const provider = global?.provider ?? saved?.provider ?? null;
 		const builtInSearch = builtInSearchFor(provider !== null);
+		// While the server's own SearXNG answers, an old result of the account's says nothing about its searches.
+		const tested = saved?.provider === "searxng" && env.WEB_SEARCH_SEARXNG_URL ? undefined : saved;
 		return {
 			revision,
 			builtInReader: true as const,
 			configured: provider !== null,
 			provider,
+			/** The account's own SearXNG address; never the server's. */
+			apiUrl: saved?.apiUrl ?? null,
 			managed: !!global,
 			canSave: !global && !!env.ENCRYPTION_SECRET,
 			search: hasSearchService(provider !== null && saved?.testResult?.search.success !== false) || builtInSearch,
 			builtInSearch,
-			testResult: saved?.testResult ?? null,
-			lastTestedAt: saved?.lastTestedAt ?? null,
+			testResult: tested?.testResult ?? null,
+			lastTestedAt: tested?.lastTestedAt ?? null,
 			// Searches go to the operator's SearXNG, whatever the connection.
 			searxng: !!env.WEB_SEARCH_SEARXNG_URL,
 			read: true as const,
@@ -103,13 +135,10 @@ export const webAccessService = {
 		const { global, saved, revision } = await credentialState(userId);
 		assertWebDestination(revision);
 		if (global) return global;
-		return saved && (testing || saved.testResult?.read.error !== "auth")
-			? {
-					provider: saved.provider,
-					apiKey: decryptCredential(saved.encryptedApiKey),
-					...(saved.provider === "firecrawl" ? { apiUrl: "https://api.firecrawl.dev" } : {}),
-				}
-			: null;
+		if (!saved) return null;
+		// SearXNG never reads, so its search says whether it refused the token.
+		const tested = saved.provider === "searxng" ? saved.testResult?.search : saved.testResult?.read;
+		return testing || tested?.error !== "auth" ? personalConnection(saved) : null;
 	},
 	recordTest: async (
 		userId: string,
@@ -117,11 +146,15 @@ export const webAccessService = {
 		testResult: NonNullable<(typeof webAccessCredential.$inferSelect)["testResult"]>,
 	) => {
 		if (!connection || serverConfig()) return;
+		// The server's own SearXNG answered this search, so nothing about the account's was tested.
+		if (connection.provider === "searxng" && env.WEB_SEARCH_SEARXNG_URL) return;
 		const saved = await savedCredential(userId);
+		if (!saved) return;
+		const current = personalConnection(saved);
 		if (
-			!saved ||
-			saved.provider !== connection.provider ||
-			decryptCredential(saved.encryptedApiKey) !== connection.apiKey
+			current.provider !== connection.provider ||
+			current.apiKey !== connection.apiKey ||
+			current.apiUrl !== connection.apiUrl
 		)
 			return;
 		await db
@@ -135,15 +168,19 @@ export const webAccessService = {
 				),
 			);
 	},
-	save: async (userId: string, provider: WebAccessProvider, apiKey: string) => {
+	/** A SearXNG saved again at the same address without `apiKey` keeps its token; a new address never gets it. */
+	save: async (userId: string, provider: WebAccessProvider, apiKey?: string, address?: string) => {
 		assertPersonalKeysAllowed();
-		const { encryptedApiKey } = encryptCredential(apiKey.trim());
+		const apiUrl = provider === "searxng" ? searxngAddress(address ?? "") : null;
+		const saved = apiUrl && apiKey === undefined ? await savedCredential(userId) : undefined;
+		const encryptedApiKey =
+			(saved?.apiUrl === apiUrl && readableToken(saved)) || encryptCredential(apiKey?.trim() ?? "").encryptedApiKey;
 		await db
 			.insert(webAccessCredential)
-			.values({ userId, provider, encryptedApiKey })
+			.values({ userId, provider, encryptedApiKey, apiUrl })
 			.onConflictDoUpdate({
 				target: webAccessCredential.userId,
-				set: { provider, encryptedApiKey, testResult: null, lastTestedAt: null },
+				set: { provider, encryptedApiKey, apiUrl, testResult: null, lastTestedAt: null },
 			});
 	},
 	delete: async (userId: string) => {

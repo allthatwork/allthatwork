@@ -49159,7 +49159,7 @@
 			"post": {
 				"operationId": "searchApplicationPostings",
 				"summary": "Search job postings",
-				"description": "Searches through the server's SearXNG when it has one, otherwise the selected Firecrawl, Tavily or Exa connection, otherwise, when the server allows it and nothing is set up, the built-in DuckDuckGo search. Returns up to five public links to review and import. Requires authentication.",
+				"description": "Searches through the server's SearXNG when it has one, otherwise the selected Firecrawl, Tavily, Exa or SearXNG connection, otherwise, when the server allows it and nothing is set up, the built-in DuckDuckGo search. Returns up to five public links to review and import. Requires authentication.",
 				"deprecated": true,
 				"tags": [
 					"Applications",
@@ -181075,8 +181075,19 @@
 													"enum": [
 														"firecrawl",
 														"tavily",
-														"exa"
+														"exa",
+														"searxng"
 													],
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"apiUrl": {
+											"anyOf": [
+												{
 													"type": "string"
 												},
 												{
@@ -181110,6 +181121,7 @@
 										"testResult",
 										"lastTestedAt",
 										"provider",
+										"apiUrl",
 										"managed",
 										"canSave",
 										"search",
@@ -181175,6 +181187,7 @@
 			"put": {
 				"operationId": "saveWebAccessKey",
 				"summary": "Select a personal web connection",
+				"description": "Firecrawl, Tavily and Exa need apiKey and refuse apiUrl. SearXNG needs apiUrl, a public https address; its apiKey is an optional bearer token, and leaving it out keeps the token saved for the same address.",
 				"tags": [
 					"Integrations"
 				],
@@ -181183,25 +181196,50 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"type": "object",
-								"properties": {
-									"provider": {
-										"enum": [
-											"firecrawl",
-											"tavily",
-											"exa"
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"provider": {
+												"enum": [
+													"firecrawl",
+													"tavily",
+													"exa"
+												],
+												"type": "string"
+											},
+											"apiKey": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 2000
+											}
+										},
+										"required": [
+											"provider",
+											"apiKey"
 										],
-										"type": "string"
+										"additionalProperties": false
 									},
-									"apiKey": {
-										"type": "string",
-										"minLength": 1,
-										"maxLength": 2000
+									{
+										"type": "object",
+										"properties": {
+											"provider": {
+												"const": "searxng"
+											},
+											"apiKey": {
+												"type": "string",
+												"maxLength": 2000
+											},
+											"apiUrl": {
+												"type": "string",
+												"maxLength": 2000
+											}
+										},
+										"required": [
+											"provider",
+											"apiUrl"
+										]
 									}
-								},
-								"required": [
-									"provider",
-									"apiKey"
 								]
 							}
 						}
@@ -181210,6 +181248,66 @@
 				"responses": {
 					"200": {
 						"description": "OK"
+					},
+					"400": {
+						"description": "400",
+						"content": {
+							"application/json": {
+								"schema": {
+									"oneOf": [
+										{
+											"type": "object",
+											"properties": {
+												"defined": {
+													"const": true
+												},
+												"code": {
+													"const": "BAD_REQUEST"
+												},
+												"status": {
+													"const": 400
+												},
+												"message": {
+													"type": "string",
+													"default": "That web connection isn't valid."
+												},
+												"data": {}
+											},
+											"required": [
+												"defined",
+												"code",
+												"status",
+												"message"
+											]
+										},
+										{
+											"type": "object",
+											"properties": {
+												"defined": {
+													"const": false
+												},
+												"code": {
+													"type": "string"
+												},
+												"status": {
+													"type": "number"
+												},
+												"message": {
+													"type": "string"
+												},
+												"data": {}
+											},
+											"required": [
+												"defined",
+												"code",
+												"status",
+												"message"
+											]
+										}
+									]
+								}
+							}
+						}
 					},
 					"403": {
 						"description": "403",
@@ -209290,7 +209388,7 @@
 			"post": {
 				"operationId": "createPostingSearch",
 				"summary": "Search job postings",
-				"description": "Searches through the server's SearXNG when it has one, otherwise the selected Firecrawl, Tavily or Exa connection, otherwise, when the server allows it and nothing is set up, the built-in DuckDuckGo search. Returns up to five public links to review and import. Requires authentication.",
+				"description": "Searches through the server's SearXNG when it has one, otherwise the selected Firecrawl, Tavily, Exa or SearXNG connection, otherwise, when the server allows it and nothing is set up, the built-in DuckDuckGo search. Returns up to five public links to review and import. Requires authentication.",
 				"tags": [
 					"Applications",
 					"AI"
