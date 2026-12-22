@@ -46,6 +46,7 @@ export function scheduleKind(kind: string): { icon: IconName; title: string } {
 	if (kind === "prepare") return { icon: "graduation-cap", title: t`Interview preparation` };
 	if (kind === "follow-up") return { icon: "bell", title: t`Follow-up reminder` };
 	if (kind === "boards") return { icon: "briefcase", title: t`Watched companies` };
+	if (kind === "role-search") return { icon: "sparkle", title: t`AI search` };
 	return { icon: "globe-simple", title: t`Role discovery` };
 }
 

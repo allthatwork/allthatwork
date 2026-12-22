@@ -1,9 +1,10 @@
+import type { ScheduleUrl } from "./schedule-shared";
 import type { Kind, Lead, Schedule } from "./schedule-sheet";
 import { i18n } from "@lingui/core";
 import { ph, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -13,7 +14,15 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { cn } from "@reactive-resume/utils/style";
 import { CareerCrumb } from "./career-crumb";
 import { CareerLoadError } from "./load-state";
-import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
+import {
+	canRunNow,
+	isRepeating,
+	KIND_ORDER,
+	ScheduleSheetFor,
+	searchNotStarted,
+	searchStarting,
+} from "./schedule-shared";
+import { rollForward, scheduleKind } from "./schedule-sheet";
 import { useCareerTime, withQueryUndo } from "./shared";
 import { IconTile, List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { Page, PageBody, PageHeader } from "@/components/calm/page";
@@ -22,10 +31,6 @@ import { interviewKindOf } from "@/features/applications/interviews";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
 import { toastError } from "@/libs/error-message";
 import { client, orpc, prepareRpc } from "@/libs/orpc/client";
-
-const KIND_ORDER = ["discovery", "boards", "prepare", "follow-up"];
-
-type ScheduleUrl = { schedule: string | undefined; onScheduleChange: (schedule: string | undefined) => void };
 
 /**
  * The account's schedules in a stable order, with the words each row needs and the switch that pauses one. Deleted
@@ -74,11 +79,18 @@ export function useSchedules() {
 	});
 	const runNow = useMutation({
 		...orpc.career.runSchedule.mutationOptions(),
-		onSuccess: () =>
-			toast.add({ description: t`Checking watched companies within a minute. New roles appear in Today.` }),
-		onError: (error) =>
-			toastError(error, t`Couldn't start checking watched companies. Try again.`, { allowServerMessage: true }),
+		onSuccess: (_data, { id }) =>
+			toast.add({
+				description: isSearch(id)
+					? searchStarting()
+					: t`Checking watched companies within a minute. New roles appear in Today.`,
+			}),
+		onError: (error, { id }) =>
+			toastError(error, isSearch(id) ? searchNotStarted() : t`Couldn't start checking watched companies. Try again.`, {
+				allowServerMessage: true,
+			}),
 	});
+	const isSearch = (id: string) => query.data?.some((row) => row.id === id && row.kind === "role-search");
 
 	// A stable order (kind, then newest): an update must not reshuffle rows that share a creation time.
 	const rows = query.data
@@ -99,6 +111,7 @@ export function useSchedules() {
 		const application = applications?.find((item) => item.id === row.applicationId);
 		if (row.kind === "discovery") return row.query;
 		if (row.kind === "boards") return t`New roles at the companies you watch`;
+		if (row.kind === "role-search") return t`New roles, read and scored`;
 		if (row.kind === "follow-up") return application ? `${application.company} · ${application.role}` : row.query;
 		const interview = application?.activity.find((entry) => entry.type === "interview" && entry.id === row.interviewId);
 		const kind = interview?.type === "interview" ? (interviewKindOf(interview.kind)?.label ?? interview.kind) : null;
@@ -117,7 +130,7 @@ export function useSchedules() {
 		}
 		if (row.lastRun?.status === "failed") return t`Last run failed · open to check it`;
 		let line = when(row.nextRunAt);
-		if (row.kind === "discovery" || row.kind === "boards") {
+		if (isRepeating(row.kind)) {
 			const clock = time(row.nextRunAt);
 			const next = day(row.nextRunAt);
 			const days = row.intervalDays ?? 1;
@@ -137,7 +150,7 @@ export function useSchedules() {
 	/** Both on one line, for Career's short list: "Lumen · 24 hours before · Mon 9 Nov, 10:00". */
 	const summary = (row: Schedule) => {
 		const name = company(row);
-		if (row.kind === "discovery" || row.kind === "boards" || !name) return status(row);
+		if (isRepeating(row.kind) || !name) return status(row);
 		if (row.kind === "follow-up" && done(row) && row.lastRun?.status !== "failed" && row.lastRun?.status !== "running")
 			return t`${name} · done ${day(row.nextRunAt)}`;
 		return `${name} · ${status(row)}`;
@@ -171,6 +184,7 @@ export function useSchedules() {
 			timezone: row.timezone,
 			intervalDays: row.intervalDays,
 			aiProviderId: row.aiProviderId,
+			postingsPerRun: row.postingsPerRun,
 		});
 	};
 
@@ -290,12 +304,19 @@ export function ScheduleRows({ schedules, onOpen, full = false, hide = [] }: Sch
 									</span>
 								</>
 							) : (
-								<span className={cn("truncate text-[13px]/[18px] text-ink-3", failed && "text-danger-text")}>
+								<span
+									className={cn(
+										"text-[13px]/[18px] text-ink-3",
+										// Beside Run now, a long interval would lose its next run.
+										!isRepeating(row.kind) && "truncate",
+										failed && "text-danger-text",
+									)}
+								>
 									{schedules.summary(row)}
 								</span>
 							)}
 						</button>
-						{row.kind === "boards" && row.enabled && !finished && (
+						{canRunNow(row.kind) && row.enabled && !finished && (
 							<Button
 								variant="ghost"
 								size="sm"
@@ -320,18 +341,6 @@ export function ScheduleRows({ schedules, onOpen, full = false, hide = [] }: Sch
 				);
 			})}
 		</List>
-	);
-}
-
-/** The sheet for one schedule, keyed by the account so a form never carries over between sign-ins. */
-export function ScheduleSheetFor({
-	schedule,
-	onScheduleChange,
-	onDelete,
-}: ScheduleUrl & { onDelete: (id: string) => void }) {
-	const { session } = useRouteContext({ strict: false });
-	return (
-		<ScheduleSheet key={session?.user.id} schedule={schedule} onScheduleChange={onScheduleChange} onDelete={onDelete} />
 	);
 }
 

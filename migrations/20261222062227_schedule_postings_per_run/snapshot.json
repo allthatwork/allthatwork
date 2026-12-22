@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d4785eeb-f1be-4930-9e92-51007ad402ba",
+  "prevIds": [
+    "8fec5586-dade-477f-b7fa-e36ac9ee74e4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_schedule",
+        "postings_per_run"
+      ],
+      "writes": [
+        "s|col|public.career_schedule.postings_per_run",
+        "n|col|public.career_schedule.postings_per_run",
+        "e|col|public.career_schedule.postings_per_run"
+      ],
+      "reads": [
+        "n|tbl|public.career_schedule",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_schedule",
+        "name": "postings_per_run",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

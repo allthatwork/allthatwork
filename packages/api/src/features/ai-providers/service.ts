@@ -16,6 +16,7 @@ import { testConnection } from "../ai/service";
 import { resolveAiBaseUrl } from "../ai/url-policy";
 import { createAiUsage } from "../ai/usage";
 import { lockUser } from "../documents/ownership";
+import { ROLE_SEARCH } from "../search/procedure";
 import { assertProviderAvailable, recipientVersion, serverProviderId } from "./identity";
 import { ULTRA_UNSUPPORTED } from "./inputs";
 
@@ -131,12 +132,21 @@ async function getOwnedProvider(input: { id: string; userId: string }, reader: D
 	return provider;
 }
 
-/** The caller holds the owner lock; revoke both future runs and work already claimed by a worker. */
+/**
+ * The caller holds the owner lock; revoke both future runs and work already claimed by a worker. An AI search schedule
+ * is left to its next run, which finds that the approved connection is gone, turns the schedule off and says so.
+ */
 async function pauseProviderSchedules(tx: DbOrTx, input: { id: string; userId: string }) {
 	const schedules = await tx
 		.update(schema.careerSchedule)
 		.set({ enabled: false, aiProviderVersion: null })
-		.where(and(eq(schema.careerSchedule.userId, input.userId), eq(schema.careerSchedule.aiProviderId, input.id)))
+		.where(
+			and(
+				eq(schema.careerSchedule.userId, input.userId),
+				eq(schema.careerSchedule.aiProviderId, input.id),
+				ne(schema.careerSchedule.kind, ROLE_SEARCH),
+			),
+		)
 		.returning({ id: schema.careerSchedule.id });
 	if (schedules.length)
 		await tx

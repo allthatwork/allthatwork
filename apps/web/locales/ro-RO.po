@@ -1326,6 +1326,11 @@ msgstr "{0} astăzi"
 msgid "{0} today · role discovery runs daily at {clock}"
 msgstr "{0} astăzi · descoperirea posturilor rulează zilnic la {clock}"
 
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
 # machine-translated
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
@@ -3952,6 +3957,7 @@ msgid "AI request history unavailable for this result."
 msgstr "Istoricul solicitărilor AI nu este disponibil pentru acest rezultat."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5874,6 +5880,10 @@ msgstr "Schimbați designul CV-ului"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "Schimbă tema la…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -8226,6 +8236,10 @@ msgstr "Verificarea companiilor urmărite nu a putut porni. Încercați din nou.
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Nu s-a putut porni înregistrarea. Alegeți un fișier audio sau scrieți răspunsul."
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15573,6 +15587,10 @@ msgstr "Posturi noi"
 msgid "New roles at the companies you watch"
 msgstr "Posturi noi la companiile urmărite"
 
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
 msgstr "Posturile noi, mementourile și briefingurile finalizate apar aici."
@@ -16049,6 +16067,11 @@ msgstr "Încă nu există un nume, așa că salutul este „Stimată echipă de 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
 msgstr "Niciun post nou. Descoperirea posturilor rulează din nou la {clock}."
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
 
 # machine-translated
 #. placeholder {0}: day(discovery.nextRunAt)
@@ -23450,6 +23473,10 @@ msgstr "Începeți cu CV-ul"
 msgid "Start your resume"
 msgstr "Începeți-vă CV-ul"
 
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Starts"
 msgstr "Începe"
@@ -24421,6 +24448,10 @@ msgstr "Furnizorul AI nu este disponibil momentan. Încercați din nou peste pu�
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "Furnizorul AI a respins cheia salvată. Verificați cheia în Setări sau schimbați conexiunea."
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx

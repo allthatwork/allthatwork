@@ -9,6 +9,7 @@ export const enableRoleSearch = (on = true) => {
 	available = on;
 };
 export const isRoleSearchAvailable = () => available;
+export const SEARCH_UNAVAILABLE = "The AI search isn't available on this server.";
 
 /**
  * The AI search: looks for new roles on the watched companies' boards and the web, picks which to read beside the ones

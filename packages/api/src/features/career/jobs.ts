@@ -27,13 +27,19 @@ import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
 import { startScheduledReview } from "../interview-prep/start";
 import { broughtBySchedule, isPending, knownTerms } from "../search/roles";
+import {
+	assertCanSchedule,
+	assertOnlySearchSchedule,
+	connectionToApprove,
+	startScheduledSearch,
+} from "../search/schedule";
 import { leftOutByCompany, notStated, roleVerdict } from "../search/visible";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
 import { CONTACTS_PER_COMPANY } from "./limits";
 import { matchPosting } from "./matching";
-import { noticeText } from "./notices";
+import { CAREER_URL, noticeText } from "./notices";
 import { isCareerSchedulingEnabled } from "./runner";
 import { assertScheduleCapacity } from "./schedule-limit";
 import {
@@ -45,7 +51,6 @@ import {
 } from "./scheduling";
 import { careerService, requireCareerApplication } from "./service";
 
-export const CAREER_URL = "/dashboard/career";
 const DIRECTORY_URL = "/dashboard/directory";
 const workspaceUrl = (applicationId: string | null, tab?: string) =>
 	applicationId ? `/dashboard/applications/${encodeURIComponent(applicationId)}${tab ? `/${tab}` : ""}` : CAREER_URL;
@@ -178,6 +183,10 @@ export const careerJobs = {
 
 	save: async (userId: string, input: z.infer<typeof careerScheduleInputSchema> & { id?: string | undefined }) => {
 		if (input.enabled) assertRunner();
+		if (input.kind === "role-search") {
+			Object.assign(input, { query: "", applicationId: null, interviewId: null, lead: null });
+			if (input.enabled) await assertCanSchedule(userId, input.intervalDays);
+		} else input.postingsPerRun = null;
 		const application = await requireCareerApplication({ userId, ...input });
 		// A briefing's run time follows its interview, so rescheduling the interview and saving again moves it.
 		const interview = application?.activity.find(
@@ -206,7 +215,7 @@ export const careerJobs = {
 			throw new ORPCError("PRECONDITION_FAILED", {
 				message: "Set up web search in Settings before enabling discovery. AI is not required.",
 			});
-		if (input.kind !== "discovery" && input.kind !== "boards" && !input.applicationId)
+		if (input.kind !== "discovery" && input.kind !== "boards" && input.kind !== "role-search" && !input.applicationId)
 			throw new ORPCError("BAD_REQUEST", { message: "Choose an application." });
 		if (input.kind === "prepare" && !input.interviewId)
 			throw new ORPCError("BAD_REQUEST", { message: "Choose an interview round." });
@@ -214,7 +223,7 @@ export const careerJobs = {
 			if (!input.aiProviderId)
 				throw new ORPCError("BAD_REQUEST", { message: "Choose a tested AI provider for scheduled preparation." });
 			// Rechecked under the user lock before persistence below.
-		} else if (input.aiProviderId) {
+		} else if (input.aiProviderId && !(input.kind === "role-search" && input.enabled)) {
 			// Any other schedule may name a connection too; it still has to be one of the account's own.
 			const [provider] = await db
 				.select({ id: tables.aiProvider.id })
@@ -297,6 +306,10 @@ export const careerJobs = {
 				}
 			}
 			let aiProviderVersion: string | null = null;
+			if (input.kind === "role-search") {
+				await assertOnlySearchSchedule(tx, userId, id);
+				if (input.enabled) aiProviderVersion = await connectionToApprove(tx, userId, input.aiProviderId);
+			}
 			if (input.kind === "prepare" && input.enabled && input.aiProviderId)
 				aiProviderVersion = (await aiProvidersService.getRunnableById({ userId, id: input.aiProviderId }, tx))
 					.recipientVersion;
@@ -316,6 +329,9 @@ export const careerJobs = {
 					)
 					.for("update");
 				if (!owned) throw new ORPCError("NOT_FOUND");
+				// Another kind forgets the times it ran, and the AI search must not run one twice.
+				if (owned.kind !== input.kind && [owned.kind, input.kind].includes("role-search"))
+					throw new ORPCError("BAD_REQUEST", { message: "Create a new schedule instead of changing its kind." });
 				const ran = owned.lastQueuedAt && input.nextRunAt <= owned.lastQueuedAt ? owned.lastQueuedAt : null;
 				// A briefing's time comes from its interview: one that already ran for that time stays done when switched
 				// back on. Other schedules need a new time.
@@ -324,6 +340,8 @@ export const careerJobs = {
 					throw new ORPCError("BAD_REQUEST", {
 						message: "Choose a new run time when rescheduling completed or canceled work.",
 					});
+				// Kept through every edit, so pausing and saving an old time again can't pay for that search twice.
+				if (input.kind === "role-search") keepQueuedAt = owned.lastQueuedAt;
 				await tx
 					.update(tables.careerJob)
 					.set({ status: "canceled", lease: null, leaseUntil: null })
@@ -368,8 +386,10 @@ export const careerJobs = {
 			.from(tables.careerSchedule)
 			.where(and(eq(tables.careerSchedule.id, id), eq(tables.careerSchedule.userId, userId)));
 		if (!schedule) throw new ORPCError("NOT_FOUND");
-		if (schedule.kind !== "boards")
-			throw new ORPCError("BAD_REQUEST", { message: "Only the Watched companies schedule can be run now." });
+		if (schedule.kind !== "boards" && schedule.kind !== "role-search")
+			throw new ORPCError("BAD_REQUEST", {
+				message: "Only the Watched companies and AI search schedules can be run now.",
+			});
 		if (!schedule.enabled) throw new ORPCError("BAD_REQUEST", { message: "Turn this schedule on first." });
 		const [pending] = await db
 			.select({ id: tables.careerJob.id })
@@ -702,6 +722,7 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 			.where(and(eq(tables.careerJob.id, job.id), eq(tables.careerJob.status, "running")));
 		return;
 	}
+	if (schedule.kind === "role-search") return startScheduledSearch(job);
 	if (schedule.kind === "prepare" && (!schedule.aiProviderId || !schedule.aiProviderVersion)) {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, job.userId);

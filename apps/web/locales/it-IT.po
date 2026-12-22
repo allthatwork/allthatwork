@@ -1287,6 +1287,11 @@ msgstr "{0} oggi · la ricerca di posizioni viene eseguita ogni giorno alle {clo
 
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
 msgid "{0} today · watched companies are checked daily at {clock}"
 msgstr ""
 
@@ -3844,6 +3849,7 @@ msgid "AI request history unavailable for this result."
 msgstr "Cronologia delle richieste IA non disponibile per questo risultato."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5715,6 +5721,10 @@ msgstr "Cambia il design del curriculum"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "Cambia il tema in…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -7999,6 +8009,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Impossibile avviare la registrazione. Scegli un file audio o scrivi la risposta."
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15131,6 +15145,10 @@ msgstr "Nuove posizioni"
 msgid "New roles at the companies you watch"
 msgstr ""
 
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
 msgstr "Nuove posizioni, promemoria e briefing completati appaiono qui."
@@ -15588,6 +15606,11 @@ msgstr "Ancora nessun nome, quindi il saluto è “Gentile team di selezione”.
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
 msgstr "Nessuna nuova posizione. La ricerca di posizioni riparte alle {clock}."
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
 
 #. placeholder {0}: day(discovery.nextRunAt)
 #: src/features/career/today.tsx
@@ -22804,6 +22827,10 @@ msgstr "Inizia dal tuo curriculum"
 msgid "Start your resume"
 msgstr "Crea il tuo curriculum"
 
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Starts"
 msgstr "Inizio"
@@ -23746,6 +23773,10 @@ msgstr "Il provider IA non è disponibile in questo momento. Riprova tra poco, o
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "Il provider IA ha rifiutato la chiave salvata. Controlla la chiave nelle Impostazioni, oppure cambia la connessione."
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx

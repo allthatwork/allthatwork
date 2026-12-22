@@ -5,16 +5,15 @@ import type { AiTask } from "@reactive-resume/ai/task-models";
 import type { AiLimits } from "@reactive-resume/schema/career";
 import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import type { RunUsage } from "@reactive-resume/schema/runs";
-import { ORPCError } from "@orpc/client";
 import { eq, sql } from "drizzle-orm";
 import { aiModelForTask } from "@reactive-resume/ai/task-models";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
-import { aiProvidersService } from "../ai-providers/service";
 import { httpStatus } from "../build/errors";
 import { addUsage, callModel, ProviderLimited, transient } from "../build/model";
 import { careerService } from "../career/service";
 import { StepFailed } from "../runs/procedure";
+import { approvedConnection } from "./connection";
 import { CONNECTION_CHANGED, SEARCH_FAILED, UnreadableReplies } from "./errors";
 import { SEARCH_WAIT_MAX_MS } from "./limits";
 import { ROLE_SEARCH } from "./procedure";
@@ -57,13 +56,9 @@ export type RoleStep = {
 };
 
 /** The connection the search was started with, or the run fails: nothing goes anywhere the user didn't approve. */
-async function approvedConnection(userId: string, id: string, recipientVersion: string, task: AiTask) {
-	const provider = await aiProvidersService.getRunnableById({ id, userId }).catch((error: unknown) => {
-		// Removed, switched off or failing its test since.
-		if (error instanceof ORPCError) throw new StepFailed(CONNECTION_CHANGED);
-		throw error;
-	});
-	if (provider.id !== id || provider.recipientVersion !== recipientVersion) throw new StepFailed(CONNECTION_CHANGED);
+async function requireConnection(run: StepContext["run"], task: AiTask) {
+	const provider = await approvedConnection(run.userId, roleSearchInput.parse(run.input));
+	if (!provider) throw new StepFailed(CONNECTION_CHANGED);
 	return { id: provider.id, label: provider.label, model: aiModelForTask(provider, task) };
 }
 
@@ -87,12 +82,12 @@ export async function askModel<T>(
 	spent: Spent,
 	turn: () => Turn<T> | Promise<Turn<T>>,
 ): Promise<{ result: T } | { error: unknown } | null> {
-	const { providerId, recipientVersion } = roleSearchInput.parse(run.input);
+	const { providerId } = roleSearchInput.parse(run.input);
 	for (let retry = 0; ; retry++) {
 		signal.throwIfAborted();
 		const request = await turn();
 		if (!request || "result" in request) return request;
-		await approvedConnection(run.userId, providerId, recipientVersion, task);
+		await requireConnection(run, task);
 		let reply: ModelReply;
 		try {
 			reply = await callModel({
@@ -134,8 +129,7 @@ export async function pauseAtLimit(
 	{ until }: ProviderLimited,
 ): Promise<Extract<StepResult, { pause: unknown }> | null> {
 	if (await waitedLongEnough(run.id)) return null;
-	const { providerId, recipientVersion } = roleSearchInput.parse(run.input);
-	const connection = await approvedConnection(run.userId, providerId, recipientVersion, task);
+	const connection = await requireConnection(run, task);
 	const limited = [{ connection, reason: "provider-limit", until: until.toISOString() }];
 	return { pause: { kind: "provider-limit", until, detail: { limited } } };
 }

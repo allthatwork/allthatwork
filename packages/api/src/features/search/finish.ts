@@ -1,10 +1,11 @@
 import type { StepContext } from "../runs/procedure";
 import type { FindOutput, ReadOutput, ScoreOutput, SetupOutput, ShortlistOutput, TermsOutput } from "./roles";
 import * as tables from "@reactive-resume/db/schema";
-import { CAREER_URL, readOlderRoleNotices, shownRoles } from "../career/jobs";
+import { readOlderRoleNotices, shownRoles } from "../career/jobs";
+import { CAREER_URL } from "../career/notices";
 import { careerService } from "../career/service";
 import { ROLE_SEARCH } from "./procedure";
-import { knownTerms, leftOut, pickedRoles, whileHeld } from "./roles";
+import { knownTerms, leftOut, pickedRoles, roleSearchRunInput, whileHeld } from "./roles";
 
 /** Tells the user what the search found, once however often this step starts again. Nothing shown, nothing to say. */
 async function notify(context: StepContext, ids: string[], failed: string[]) {
@@ -18,7 +19,8 @@ async function notify(context: StepContext, ids: string[], failed: string[]) {
 	if (!count) return;
 	const out = found.leftOut.filter(({ row }) => picked.has(row.id)).length;
 	const more = { ...(failed.length ? { failed } : {}), ...(out ? { leftOut: out } : {}) };
-	const key = `${ROLE_SEARCH}:${runId}`;
+	// A scheduled search's notice has its job's id, which is how the schedule's email finds it.
+	const key = roleSearchRunInput.parse(context.run.input).jobId ?? `${ROLE_SEARCH}:${runId}`;
 	await whileHeld(context, async (tx) => {
 		const [written] = await tx
 			.insert(tables.careerNotification)

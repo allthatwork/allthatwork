@@ -1,6 +1,8 @@
 import type { CareerNotice } from "@reactive-resume/schema/career";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 
+export const CAREER_URL = "/dashboard/career";
+
 type RolesNotice = Extract<CareerNotice, { type: "opportunities" }>;
 
 function rolesBody({ source, query, failed, leftOut }: RolesNotice) {

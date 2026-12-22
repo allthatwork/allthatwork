@@ -118,6 +118,8 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "listCareerSchedules",
 			summary: "List career schedules",
+			description:
+				"Lists the schedules by kind: discovery (Find roles), boards (Watched companies), prepare, follow-up and role-search (the AI search, with postingsPerRun, the most postings one run reads, or null for the default). lastRun of a role-search schedule says whether its search was started; getRoleSearch returns the search itself.",
 		})
 		.input(z.object({}))
 		.output(z.array(careerScheduleListItemSchema))
@@ -129,6 +131,8 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "saveCareerSchedule",
 			summary: "Save a career schedule",
+			description:
+				"Creates a schedule, or replaces the one with the given id. Kind role-search runs the AI search and sends new titles, postings and shared career facts to aiProviderId without asking each time, so get the user's approval of that connection first. Turning it on needs intervalDays, a target role in Preferences, a tested connection and a server with the run worker; web search is optional. postingsPerRun (1 to 50, or null for the default) is the most postings one run reads. An account has one role-search and one boards schedule; a second returns CONFLICT. Saving with enabled true approves the connection as it is now: when its provider, model, address or key changes, or it is switched off or deleted, a role-search schedule turns itself off at its next run and leaves a notice, and saving it again with enabled true approves the connection again.",
 		})
 		.input(careerScheduleInputSchema.extend({ id: z.string().optional() }))
 		.output(careerScheduleSchema)
@@ -143,9 +147,9 @@ export const careerRouter = {
 			path: "/career/schedules/{id}/run",
 			tags: ["Career"],
 			operationId: "runCareerSchedule",
-			summary: "Check watched companies now",
+			summary: "Run a schedule now",
 			description:
-				"Queues a run of the account's Watched companies schedule (kind boards) now, beside its own times. The scheduler starts it within a minute. Only that schedule can be run this way.",
+				"Queues a run of the account's Watched companies (kind boards) or AI search (kind role-search) schedule now, beside its own times. The scheduler starts it within a minute. An AI search starts nothing while another one is active. The other kinds can't be run this way.",
 		})
 		.input(id)
 		.output(z.void())

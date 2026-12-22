@@ -34,6 +34,7 @@ import { lockUser } from "../documents/ownership";
 import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { findFreeRandomSlug, findFreeSlug, SLUG_PATTERN } from "../resume/slugs";
 import { writeVersion } from "../resume/version-history";
+import { ROLE_SEARCH } from "../search/procedure";
 import { buildPublicUrl, getStorageService, readStoredType, uploadFile } from "../storage/service";
 import * as records from "./records";
 import { flattenIds, mapIdList, remapIds } from "./remap";
@@ -993,15 +994,30 @@ async function importJobSearch(userId: string, input: AreaInput<"jobSearch">) {
 			report.skip("opportunities", "exists", part.length - added.length);
 		}
 
+		// An account has one schedule of each of these kinds.
+		const single = new Set(["boards", ROLE_SEARCH]);
+		const s = schema.careerSchedule;
+		const existing = await tx
+			.select({ kind: s.kind })
+			.from(s)
+			.where(and(eq(s.userId, userId), inArray(s.kind, [...single])));
+		const taken = new Set(existing.map(({ kind }) => kind));
 		const scheduleRows = schedules.flatMap(({ id: oldId, applicationId, ...schedule }) => {
+			if (taken.has(schedule.kind)) {
+				report.skip("schedules", "exists");
+				return [];
+			}
 			const mapped = applicationId ? applications.get(applicationId) : null;
 			if (mapped === undefined) {
 				report.skip("schedules", "unlinked");
 				return [];
 			}
+			if (single.has(schedule.kind)) taken.add(schedule.kind);
 			const id = generateId();
 			report.map("schedule", oldId, id);
-			return [defined({ ...schedule, id, userId, applicationId: mapped, enabled: false, aiProviderId: null })];
+			const postingsPerRun = schedule.kind === ROLE_SEARCH ? schedule.postingsPerRun : null;
+			const off = { enabled: false, aiProviderId: null };
+			return [defined({ ...schedule, id, userId, applicationId: mapped, postingsPerRun, ...off })];
 		});
 		for (const part of chunks(scheduleRows)) await tx.insert(schema.careerSchedule).values(part);
 		report.add("schedules", scheduleRows.length);

@@ -31,7 +31,15 @@ import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
 import { useRoleReview } from "./opportunity-review";
 import { isQuietDay, quietTasks, rankRolesByLanes } from "./quiet-today";
-import { rollForward, ScheduleSheet, scheduleKind } from "./schedule-sheet";
+import {
+	canRunNow,
+	isRepeating,
+	KIND_ORDER,
+	ScheduleSheetFor,
+	searchNotStarted,
+	searchStarting,
+} from "./schedule-shared";
+import { rollForward, scheduleKind } from "./schedule-sheet";
 import { CollapseRow, isEndOfDay, useCareerTime, useNow, withQueryUndo } from "./shared";
 import { briefSummary, dayDistance, dayPeriod, featuredInterview, interviewsToday } from "./today-brief";
 import { TodayScene } from "./today-scene";
@@ -193,14 +201,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 		});
 	};
 
-	const sheet = (
-		<ScheduleSheet
-			key={session?.user.id}
-			schedule={schedule}
-			onScheduleChange={onScheduleChange}
-			onDelete={deleteSchedule}
-		/>
-	);
+	const sheet = <ScheduleSheetFor schedule={schedule} onScheduleChange={onScheduleChange} onDelete={deleteSchedule} />;
 
 	if (notifications.isError || documents.isError || applications.isError)
 		return (
@@ -1018,9 +1019,10 @@ function NewRoles({
 
 	const shown = selecting ? visible : visible.slice(0, 2);
 	const discovery = schedules.data
-		?.filter((row) => (row.kind === "discovery" || row.kind === "boards") && row.enabled)
+		?.filter((row) => isRepeating(row.kind) && row.enabled)
 		.sort((a, b) => new Date(a.nextRunAt).getTime() - new Date(b.nextRunAt).getTime())[0];
 	const boards = discovery?.kind === "boards";
+	const aiSearch = discovery?.kind === "role-search";
 	const today = visible.filter((row) => distance(row.firstSeenAt, now) === 0).length;
 	const selection = visible.filter((row) => selected.has(row.id)).map((row) => row.id);
 
@@ -1082,14 +1084,18 @@ function NewRoles({
 			? daily && !selecting
 				? boards
 					? t`Watched companies are checked daily at ${clock}`
-					: t`Role discovery runs daily at ${clock}`
+					: aiSearch
+						? t`The AI search runs daily at ${clock}`
+						: t`Role discovery runs daily at ${clock}`
 				: undefined
 			: selecting
 				? t`${i18n.number(today)} found today`
 				: daily
 					? boards
 						? t`${i18n.number(today)} today · watched companies are checked daily at ${clock}`
-						: t`${i18n.number(today)} today · role discovery runs daily at ${clock}`
+						: aiSearch
+							? t`${i18n.number(today)} today · the AI search runs daily at ${clock}`
+							: t`${i18n.number(today)} today · role discovery runs daily at ${clock}`
 					: t`${i18n.number(today)} today`;
 	const offset = discovery ? distance(discovery.nextRunAt, now) : null;
 	const all = visible.length > 0 && selection.length === visible.length;
@@ -1153,6 +1159,10 @@ function NewRoles({
 									No new roles. Watched companies are checked again on {day(discovery.nextRunAt)} at {clock}.
 								</Trans>
 							)
+						) : aiSearch ? (
+							<Trans>
+								No new roles. The AI search runs again on {day(discovery.nextRunAt)} at {clock}.
+							</Trans>
 						) : (
 							<Trans>No new roles. Role discovery runs again at {clock}.</Trans>
 						)
@@ -1543,8 +1553,6 @@ function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
 
 type SchedulesPanelProps = { deleted: string[]; onOpenSchedule: (schedule: string) => void };
 
-const KIND_ORDER = ["discovery", "boards", "prepare", "follow-up"];
-
 function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 	const queryClient = useQueryClient();
 	const { day, time, when } = useCareerTime();
@@ -1584,10 +1592,18 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 	});
 	const runNow = useMutation({
 		...orpc.career.runSchedule.mutationOptions(),
-		onSuccess: () => toast.add({ description: t`Checking watched companies within a minute. New roles appear here.` }),
-		onError: (error) =>
-			toastError(error, t`Couldn't start checking watched companies. Try again.`, { allowServerMessage: true }),
+		onSuccess: (_data, { id }) =>
+			toast.add({
+				description: isSearch(id)
+					? searchStarting()
+					: t`Checking watched companies within a minute. New roles appear here.`,
+			}),
+		onError: (error, { id }) =>
+			toastError(error, isSearch(id) ? searchNotStarted() : t`Couldn't start checking watched companies. Try again.`, {
+				allowServerMessage: true,
+			}),
 	});
+	const isSearch = (id: string) => schedules?.some((row) => row.id === id && row.kind === "role-search");
 	// A stable order (kind, then newest): an update must not reshuffle rows that share a creation time.
 	const rows = schedules
 		?.filter((row) => !deleted.includes(row.id))
@@ -1609,7 +1625,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 		}
 		if (row.lastRun?.status === "failed") return t`Last run failed · open to check it`;
 		let line = when(row.nextRunAt);
-		if (row.kind === "discovery" || row.kind === "boards") {
+		if (isRepeating(row.kind)) {
 			const clock = time(row.nextRunAt);
 			const next = day(row.nextRunAt);
 			const days = row.intervalDays ?? 1;
@@ -1645,6 +1661,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 			timezone: row.timezone,
 			intervalDays: row.intervalDays,
 			aiProviderId: row.aiProviderId,
+			postingsPerRun: row.postingsPerRun,
 		});
 	};
 
@@ -1679,7 +1696,7 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 								trailing={
 									!finished && (
 										<span className="flex items-center gap-2">
-											{row.kind === "boards" && row.enabled && (
+											{canRunNow(row.kind) && row.enabled && (
 												<Button
 													variant="ghost"
 													size="sm"
@@ -1707,7 +1724,9 @@ function SchedulesPanel({ deleted, onOpenSchedule }: SchedulesPanelProps) {
 									<span className="truncate text-sm/[22px] font-medium">{title}</span>
 									<span
 										className={cn(
-											"truncate text-[13px]/[18px]",
+											"text-[13px]/[18px]",
+											// Beside Run now, a long interval would lose its next run.
+											!isRepeating(row.kind) && "truncate",
 											row.lastRun?.status === "failed" ? "text-danger-text" : "text-ink-3",
 										)}
 									>

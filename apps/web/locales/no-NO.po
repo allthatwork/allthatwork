@@ -1287,6 +1287,11 @@ msgstr "{0} i dag · stillingssøket kjører daglig kl. {clock}"
 
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
 msgid "{0} today · watched companies are checked daily at {clock}"
 msgstr ""
 
@@ -3844,6 +3849,7 @@ msgid "AI request history unavailable for this result."
 msgstr "Historikk for AI-forespørsler er ikke tilgjengelig for dette resultatet."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5715,6 +5721,10 @@ msgstr "Endre CV-ens design"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "Endre tema til…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -7999,6 +8009,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "Kunne ikke starte opptaket. Velg en lydfil, eller skriv svaret ditt."
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15131,6 +15145,10 @@ msgstr "Nye stillinger"
 msgid "New roles at the companies you watch"
 msgstr ""
 
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
 msgstr "Nye stillinger, påminnelser og ferdige brifinger vises her."
@@ -15588,6 +15606,11 @@ msgstr "Ikke noe navn ennå, så hilsenen blir «Kjære rekrutteringsteam»."
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
 msgstr "Ingen nye stillinger. Stillingssøket kjører igjen kl. {clock}."
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
 
 #. placeholder {0}: day(discovery.nextRunAt)
 #: src/features/career/today.tsx
@@ -22804,6 +22827,10 @@ msgstr "Start med CV-en din"
 msgid "Start your resume"
 msgstr "Start CV-en din"
 
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Starts"
 msgstr "Starter"
@@ -23746,6 +23773,10 @@ msgstr "KI-tilbyderen er utilgjengelig akkurat nå. Prøv igjen om et øyeblikk,
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "KI-tilbyderen avviste den lagrede nøkkelen. Kontroller nøkkelen i Innstillinger, eller bytt tilkobling."
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx

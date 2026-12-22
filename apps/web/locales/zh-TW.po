@@ -1287,6 +1287,11 @@ msgstr "今天 {0} 個 · 職位探索每天 {clock} 執行"
 
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
 msgid "{0} today · watched companies are checked daily at {clock}"
 msgstr ""
 
@@ -3844,6 +3849,7 @@ msgid "AI request history unavailable for this result."
 msgstr "此結果沒有可用的 AI 請求歷史。"
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5715,6 +5721,10 @@ msgstr "更改簡歷的設計"
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "改主題為…"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -7999,6 +8009,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "無法開始錄音。請選擇音訊檔案，或輸入您的回答。"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15131,6 +15145,10 @@ msgstr "新職位"
 msgid "New roles at the companies you watch"
 msgstr ""
 
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
 msgstr "新職位、提醒和已完成的簡報會顯示在這裡。"
@@ -15588,6 +15606,11 @@ msgstr "尚無姓名，因此問候語為「敬啟者」。"
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
 msgstr "沒有新職位。職位探索會在 {clock} 再次執行。"
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
 
 #. placeholder {0}: day(discovery.nextRunAt)
 #: src/features/career/today.tsx
@@ -22804,6 +22827,10 @@ msgstr "從你的履歷開始"
 msgid "Start your resume"
 msgstr "開始製作您的履歷"
 
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Starts"
 msgstr "到職日"
@@ -23746,6 +23773,10 @@ msgstr "AI 服務提供者目前無法使用。請稍後再試，或變更連線
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "AI 服務提供者拒絕了已儲存的金鑰。請在「設定」中檢查金鑰，或變更連線。"
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx

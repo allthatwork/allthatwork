@@ -31,6 +31,9 @@ export const roleSearchInput = z.object({
 });
 export type RoleSearchInput = z.infer<typeof roleSearchInput>;
 
+/** What a search's run holds: a search a schedule started also names the schedule's job. */
+export const roleSearchRunInput = roleSearchInput.extend({ jobId: z.string().optional() });
+
 /** The outputs handed from step to step. */
 export type SetupOutput = {
 	targetRoles: string[];

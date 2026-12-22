@@ -90,6 +90,14 @@ If search still needs a connection, choose **Set up web access** at the top or b
 
 The server runs the schedule while your browser is closed. Only its saved query and search countries go to web search; discovery does not send resumes or Knowledge to that service. Found posting links are read by Reactive Resume and the sites being read, with the configured reader used when needed. The schedule names that reader before you enable it. Both search and reading services may charge for usage. Repeating schedules retain local wall-clock time across clock changes. A nonexistent time moves forward on a recurrence; an invalid initial time must be corrected before saving. Missed occurrences combine into one run, rather than replaying every missed search. See [Schedule controls](/guides/career-workspace-reference#schedules) for delivery and email options.
 
+### Schedule an AI search
+
+An [AI search](#roles-an-ai-search-finds-and-scores) can run on a schedule too. For now you set it up, and change it, through the API or a connected agent; [Schedule the AI search](/guides/using-the-mcp-server#schedule-the-ai-search) shows how. You choose the AI connection, how often it runs (every 1 to 30 days), the time, and how many roles one search reads: 20 unless you say otherwise, 50 at most. You need a target role in Preferences and a tested AI connection. Web search is optional: without it, the search uses the companies you watch.
+
+You have one **AI search** schedule. Its row in **Career → Schedules** has a switch and **Run now**, which starts a search within a minute. If a search is already running at a scheduled time, that time is skipped.
+
+By turning the schedule on you approve that connection as it is, and each search sends it postings and your shared career facts without asking again. If you change the connection's model, key or address, switch it off or delete it, the next run starts nothing, turns the schedule off and leaves a notice in Today. Turn the schedule on again with the connection you want. Pausing or deleting the schedule doesn't stop a search that has already started.
+
 ## Check the companies you watch
 
 **Watched companies** is a second search, without AI or a web search service. Most companies list their jobs on Greenhouse, Ashby or Lever. This schedule reads the public pages there of the companies you watch in the Directory, and brings new roles that pass your preferences into the same list.
@@ -134,7 +142,7 @@ Roles from watched companies say where they were found, such as **From Greenhous
 
 ### Roles an AI search finds and scores
 
-An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one, and set the dealbreakers and lowest score below that Preferences doesn't show, through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
+An AI search looks for new roles itself, then reads the terms of the best ones and scores them out of 100 against your Knowledge. For now you start one or [put it on a schedule](#schedule-an-ai-search), and set the dealbreakers and lowest score below that Preferences doesn't show, through the [API or an agent](/guides/using-the-mcp-server#additional-api-workflows). When it finds something, **From your schedules** has an **AI search** row, and its **Review** opens the whole **New roles** list. It also names the watched companies whose jobs page couldn't be read.
 
 It needs shared facts in Knowledge and at least one target role in Preferences, and looks in two places:
 

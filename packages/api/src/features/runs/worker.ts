@@ -9,6 +9,8 @@ import * as tables from "@reactive-resume/db/schema";
 import { generateId } from "@reactive-resume/utils/string";
 import { reportRun } from "../dorel/reports";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
+import { ROLE_SEARCH } from "../search/procedure";
+import { scheduledSearchFailed } from "../search/schedule";
 import {
 	RUN_CLAIM_CANDIDATES,
 	RUN_ERROR_CHARS,
@@ -221,7 +223,8 @@ const errorText = (error: unknown, procedure: Procedure) =>
 
 /**
  * Releases the run with its outcome; a no-op once the run is no longer this worker's. A run that ends moves its job's
- * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`.
+ * build status in the same transaction (`cardFollowsRun`); queued and paused leave the job `building`. A scheduled AI
+ * search that fails leaves its notice there too.
  */
 const release = async (
 	run: Run,
@@ -244,6 +247,8 @@ const release = async (
 			values.status === "completed" || values.status === "failed"
 				? await cardFollowsRun(tx, run, values.status, { error: values.error ?? null, outputs })
 				: undefined;
+		if (values.status === "failed" && run.procedure === ROLE_SEARCH)
+			await scheduledSearchFailed(tx, run, values.error ?? null);
 		const deliver =
 			values.status === "paused" || values.status === "completed" || values.status === "failed"
 				? await reportRun(tx, run.userId, run.id, {

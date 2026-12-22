@@ -12,6 +12,7 @@ import {
 	opportunityRecord,
 	resumeRecord,
 	resumeVersionRecord,
+	scheduleRecord,
 	stageRecord,
 } from "./records";
 
@@ -229,6 +230,17 @@ describe("a found role's AI search result", () => {
 			...role,
 			assessment: null,
 		});
+	});
+});
+
+describe("an AI search schedule's cap", () => {
+	const schedule = { id: "search", kind: "role-search", nextRunAt: "2030-01-01T00:00:00.000Z" };
+
+	it("is kept when a schedule can hold it, and otherwise read as the default", () => {
+		for (const cap of [1, 50])
+			expect(scheduleRecord.parse({ ...schedule, postingsPerRun: cap }).postingsPerRun).toBe(cap);
+		for (const cap of [undefined, null, 0, 51, 2.5, "20"])
+			expect(scheduleRecord.parse({ ...schedule, postingsPerRun: cap }).postingsPerRun).toBeNull();
 	});
 });
 

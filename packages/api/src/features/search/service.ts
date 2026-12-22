@@ -5,12 +5,11 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { aiProvidersService } from "../ai-providers/service";
 import { runsService } from "../runs/service";
-import { isRoleSearchAvailable, ROLE_SEARCH } from "./procedure";
+import { isRoleSearchAvailable, ROLE_SEARCH, SEARCH_UNAVAILABLE } from "./procedure";
 
 /** Queues a search over the roles waiting in New roles, on the connection as the user approved it. One at a time. */
 export async function startRoleSearch(userId: string, input: RoleSearchInput) {
-	if (!isRoleSearchAvailable())
-		throw new ORPCError("PRECONDITION_FAILED", { message: "The AI search isn't available on this server." });
+	if (!isRoleSearchAvailable()) throw new ORPCError("PRECONDITION_FAILED", { message: SEARCH_UNAVAILABLE });
 	const provider = await aiProvidersService.getRunnableById({ userId, id: input.providerId });
 	if (provider.id !== input.providerId || provider.recipientVersion !== input.recipientVersion)
 		throw new ORPCError("CONFLICT", {

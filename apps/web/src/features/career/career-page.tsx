@@ -15,7 +15,8 @@ import { formatList } from "@reactive-resume/utils/locale";
 import { useProfile } from "./knowledge/preferences";
 import { CareerLoadError } from "./load-state";
 import { useApplicationsNeedingAttention } from "./needs-you";
-import { ScheduleRows, ScheduleSheetFor, useSchedules } from "./schedules";
+import { ScheduleSheetFor } from "./schedule-shared";
+import { ScheduleRows, useSchedules } from "./schedules";
 import { useCareerTime, useNow } from "./shared";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { Columns, Page, PageBody, RootHeader } from "@/components/calm/page";
@@ -367,7 +368,7 @@ function CareerAside({
 			<ScheduleRows
 				schedules={schedules}
 				onOpen={onScheduleChange}
-				hide={noAi ? ["prepare", "discovery"] : undefined}
+				hide={noAi ? ["role-search", "prepare", "discovery"] : undefined}
 			/>
 			{noAi ? (
 				<p className="pt-2.5 text-[13px]/[18px] text-ink-3">

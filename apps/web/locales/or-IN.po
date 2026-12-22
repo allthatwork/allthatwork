@@ -1287,6 +1287,11 @@ msgstr "ଆଜି {0} · ପଦବୀ ଖୋଜା ପ୍ରତିଦିନ {clo
 
 #. placeholder {0}: i18n.number(today)
 #: src/features/career/today.tsx
+msgid "{0} today · the AI search runs daily at {clock}"
+msgstr ""
+
+#. placeholder {0}: i18n.number(today)
+#: src/features/career/today.tsx
 msgid "{0} today · watched companies are checked daily at {clock}"
 msgstr ""
 
@@ -3844,6 +3849,7 @@ msgid "AI request history unavailable for this result."
 msgstr "ଏହି ଫଳାଫଳ ପାଇଁ AI ଅନୁରୋଧ ଇତିହାସ ଉପଲବ୍ଧ ନାହିଁ।"
 
 #: src/features/ai/usage.tsx
+#: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
@@ -5715,6 +5721,10 @@ msgstr "ରେଜୁମର ଡିଜାଇନ୍ ପରିବର୍ତ୍ତନ 
 #: src/features/command-palette/pages/preferences/index.tsx
 msgid "Change theme to…"
 msgstr "ଥିମ୍‌କୁ… ରେ ପରିବର୍ତ୍ତନ କରନ୍ତୁ"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Change this schedule through the API or a connected agent for now."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Change this timeline entry."
@@ -7999,6 +8009,10 @@ msgstr ""
 #: src/features/career/workspace/practise.tsx
 msgid "Couldn't start recording. Choose an audio file, or type your answer."
 msgstr "ରେକର୍ଡିଂ ଆରମ୍ଭ କରିହେଲା ନାହିଁ। ଏକ ଅଡିଓ ଫାଇଲ୍ ବାଛନ୍ତୁ, କିମ୍ବା ଆପଣଙ୍କ ଉତ୍ତର ଟାଇପ୍ କରନ୍ତୁ।"
+
+#: src/features/career/schedule-shared.tsx
+msgid "Couldn't start the AI search. Try again."
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/career/coach-thread.tsx
@@ -15131,6 +15145,10 @@ msgstr "ନୂଆ ପଦବୀ"
 msgid "New roles at the companies you watch"
 msgstr ""
 
+#: src/features/career/schedules.tsx
+msgid "New roles, read and scored"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "New roles, reminders and finished briefings appear here."
 msgstr "ନୂଆ ପଦବୀ, ସ୍ମାରକ ଓ ସମାପ୍ତ ବ୍ରିଫିଂ ଏଠାରେ ଦେଖାଯାଏ।"
@@ -15588,6 +15606,11 @@ msgstr "ଏପର୍ଯ୍ୟନ୍ତ ନାମ ନାହିଁ, ତେଣୁ �
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
 msgstr "ନୂଆ ପଦବୀ ନାହିଁ। ପଦବୀ ଖୋଜା ପୁଣି {clock} ରେ ଚାଲିବ।"
+
+#. placeholder {0}: day(discovery.nextRunAt)
+#: src/features/career/today.tsx
+msgid "No new roles. The AI search runs again on {0} at {clock}."
+msgstr ""
 
 #. placeholder {0}: day(discovery.nextRunAt)
 #: src/features/career/today.tsx
@@ -22805,6 +22828,10 @@ msgstr "ଆପଣଙ୍କ ରେଜ୍ୟୁମେରୁ ଆରମ୍ଭ କର
 msgid "Start your resume"
 msgstr "ନିଜ ରେଜ୍ୟୁମେ ଆରମ୍ଭ କରନ୍ତୁ"
 
+#: src/features/career/schedule-shared.tsx
+msgid "Starting the AI search within a minute. New roles appear in Today."
+msgstr ""
+
 #: src/features/career/offers.tsx
 msgid "Starts"
 msgstr "ଆରମ୍ଭ"
@@ -23747,6 +23774,10 @@ msgstr "AI ପ୍ରଦାନକାରୀ ଏବେ ଅନୁପଲବ୍ଧ। 
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "AI ପ୍ରଦାନକାରୀ ସେଭ୍ ହୋଇଥିବା କିକୁ ପ୍ରତ୍ୟାଖ୍ୟାନ କରିଛି। ସେଟିଂସ୍‌ରେ କି ଯାଞ୍ଚ କରନ୍ତୁ, କିମ୍ବା ସଂଯୋଗ ବଦଳାନ୍ତୁ।"
+
+#: src/features/career/today.tsx
+msgid "The AI search runs daily at {clock}"
+msgstr ""
 
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx

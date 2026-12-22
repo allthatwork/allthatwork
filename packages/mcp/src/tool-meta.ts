@@ -83,9 +83,10 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 		"Save parts of an application's workspace. Each key given replaces that whole key; keys left out keep their values.",
 	"career.trackOpportunity":
 		"Create an application at Saved from a discovered role, with its posting link and text, and its AI search score, note, gaps and what the posting doesn't state, or the preferences it matched when it has no score.",
-	"career.schedules": "List the user's career discovery, interview preparation, and follow-up schedules.",
+	"career.schedules":
+		"List the user's career schedules: discovery, watched companies (`boards`), the AI search (`role-search`, with `postingsPerRun`), interview preparation, and follow-ups.",
 	"career.saveSchedule":
-		"Create a career schedule, or replace one by providing its id. Explicitly choose enabled and email preferences, nextRunAt, timezone, optional repeat interval, and any application, interview, or saved AI provider. Enabled schedules may later perform research or coaching and send configured notifications; saving does not run a job immediately.",
+		"Create a career schedule, or replace one by providing its id. Explicitly choose enabled and email preferences, nextRunAt, timezone, optional repeat interval, and any application, interview, or saved AI provider. Kind `role-search` runs the AI search: it needs `intervalDays`, a target role in Preferences and the id of a tested AI connection the user approved, since it sends postings and shared career facts there without asking each time; `postingsPerRun` (1 to 50, null for 20) caps what one run reads. An account has one `role-search` schedule, so edit the existing one by its id and send `postingsPerRun` back to keep it. Enabled schedules may later perform research or coaching and send configured notifications; saving does not run a job immediately.",
 	"career.deleteSchedule": "Delete an owned career schedule and prevent its future scheduled runs.",
 	"career.opportunities":
 		"List discovered opportunities for review. A role an AI search read has its `assessment`, with a score from 0 to 100, a note, strengths and gaps, and `notStated`, the terms its posting doesn't state (`employerPage` when the employer's own page wasn't found). The ones that break a dealbreaker or score below the user's lowest are in api_career_left_out_roles instead. Discovery results are suggestions; create a tracked application only when the user chooses one.",

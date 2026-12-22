@@ -24,6 +24,9 @@ const api = vi.hoisted(() => ({
 	briefings: [] as unknown[],
 	offers: [] as unknown[],
 	opportunities: [] as unknown[],
+	schedules: [] as unknown[],
+	saveSchedule: vi.fn(),
+	runSchedule: vi.fn(),
 	readRoles: vi.fn(),
 	track: vi.fn(),
 	dismiss: vi.fn(),
@@ -75,9 +78,9 @@ vi.mock("@/libs/orpc/client", () => {
 				}),
 				opportunities: endpoint("opportunities", () => api.readRoles()),
 				profile: endpoint("profile", async () => api.profile),
-				schedules: endpoint("schedules"),
-				saveSchedule: endpoint("saveSchedule"),
-				runSchedule: endpoint("runSchedule"),
+				schedules: endpoint("schedules", async () => api.schedules),
+				saveSchedule: { mutationOptions: () => ({ mutationFn: (input: unknown) => api.saveSchedule(input) }) },
+				runSchedule: { mutationOptions: () => ({ mutationFn: (input: unknown) => api.runSchedule(input) }) },
 			},
 		},
 		client: { career: { trackOpportunity: api.track, dismissOpportunity: api.dismiss } },
@@ -198,6 +201,9 @@ beforeEach(() => {
 	api.briefings = [];
 	api.offers = [];
 	api.opportunities = [];
+	api.schedules = [];
+	api.saveSchedule.mockReset().mockResolvedValue({});
+	api.runSchedule.mockReset().mockResolvedValue(undefined);
 	api.readRoles.mockReset().mockImplementation(async () => api.opportunities);
 	api.track.mockReset();
 	api.dismiss.mockReset();
@@ -434,6 +440,66 @@ describe("Today's columns", () => {
 		const aside = found(document.querySelector("[data-brief=aside]"));
 		expect(within(aside).getByRole("heading", { name: /Needs you/ })).toBeTruthy();
 		expect(within(aside).getByRole("heading", { name: /Schedules/ })).toBeTruthy();
+	});
+
+	const schedule = (kind: string, values: object = {}) => ({
+		id: kind,
+		kind,
+		applicationId: null,
+		interviewId: null,
+		query: "",
+		lead: null,
+		enabled: true,
+		email: false,
+		nextRunAt: new Date("2026-12-14T07:30:00Z"),
+		timezone: "UTC",
+		intervalDays: 3,
+		aiProviderId: null,
+		postingsPerRun: null,
+		lastQueuedAt: null,
+		lastRun: null,
+		createdAt: new Date("2026-12-01T00:00:00Z"),
+		...values,
+	});
+
+	it("says when the AI search runs next while New roles is empty, instead of offering to set up discovery", async () => {
+		api.applications = [application("northstar", "Northstar", [])];
+		api.notifications = [notification("n1", null)];
+		api.schedules = [schedule("role-search")];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+		expect(
+			await screen.findByText(/^No new roles\. The AI search runs again on Mon, Dec 14 at 7:30.AM UTC\.$/),
+		).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Set up discovery" })).toBeNull();
+	});
+
+	it("lists the AI search first among the schedules, runs it now and pauses it with its number of postings", async () => {
+		api.applications = [application("northstar", "Northstar", [])];
+		api.notifications = [notification("n1", null)];
+		api.schedules = [schedule("boards"), schedule("role-search", { aiProviderId: "made-up-ai", postingsPerRun: 35 })];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+		const pause = await screen.findByRole("switch", { name: "role-search is on" });
+		const panel = within(found(pause.closest("section")));
+		expect(panel.getAllByRole("switch")[0]).toBe(pause);
+		expect(panel.getAllByText(/^Every 3 days at 7:30.AM UTC · next /)).toHaveLength(2);
+		fireEvent.click(found(panel.getAllByRole("button", { name: "Run now" })[0]));
+		await waitFor(() => expect(api.runSchedule).toHaveBeenCalledWith({ id: "role-search" }));
+		await waitFor(() =>
+			expect(api.toast).toHaveBeenCalledWith({
+				description: "Starting the AI search within a minute. New roles appear in Today.",
+			}),
+		);
+		fireEvent.click(pause);
+		await waitFor(() =>
+			expect(api.saveSchedule).toHaveBeenCalledWith(
+				expect.objectContaining({
+					kind: "role-search",
+					enabled: false,
+					postingsPerRun: 35,
+					aiProviderId: "made-up-ai",
+				}),
+			),
+		);
 	});
 
 	it("gives a new account its setup actions", async () => {

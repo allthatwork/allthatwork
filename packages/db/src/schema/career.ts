@@ -190,6 +190,8 @@ export const careerSchedule = pg.pgTable(
 		aiProviderId: pg.text("ai_provider_id").references(() => aiProvider.id, { onDelete: "set null" }),
 		/** Recipient revision approved when this schedule was enabled; never supplied by a client. */
 		aiProviderVersion: pg.text("ai_provider_version"),
+		/** AI search only: the most postings one run reads; null is the search's default. */
+		postingsPerRun: pg.integer("postings_per_run"),
 	},
 	(t) => [
 		pg.index().on(t.enabled, t.nextRunAt),
