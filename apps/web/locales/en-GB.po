@@ -15156,6 +15156,10 @@ msgstr "New stage colour"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "New teams at Northwind were stalling in setup; most never got through."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr "New titles an AI search looks at"
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "Tip"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "Title"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr "titles"
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

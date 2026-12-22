@@ -260,6 +260,48 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 		expect(await jobs.notifications("alice")).toHaveLength(1);
 	});
 
+	it("brings a role an AI search found and hasn't scored as its own", async () => {
+		await watchLinear("alice");
+		const o = tables.careerOpportunity;
+		const [kept, waiting] = await getDb().select().from(o).orderBy(o.url);
+		const assessment = {
+			terms: null,
+			openChecked: false,
+			foundBySearch: true,
+			termsModel: null,
+			textHash: "",
+			tries: 0,
+			at: new Date().toISOString(),
+		};
+		for (const [row, status] of [
+			[kept, "scored"],
+			[waiting, "waiting"],
+		] as const)
+			await getDb()
+				.update(o)
+				.set({ assessment: { ...assessment, status } })
+				.where(eq(o.id, row?.id ?? ""));
+		// Its page couldn't be read, so all it has is a search result's title.
+		const guess = { role: "Guess", company: "", location: "", snippet: "", description: "" };
+		await getDb()
+			.update(o)
+			.set(guess)
+			.where(eq(o.id, waiting?.id ?? ""));
+		expect(await jobs.opportunities("alice")).toHaveLength(2);
+		await expect(watchLinear("alice")).resolves.toMatchObject({ added: 1 });
+		expect(await jobs.opportunities("alice")).toHaveLength(3);
+		const rows = await getDb().select().from(o).orderBy(o.url);
+		// What the search scored stays its own, and the other is as if the schedule had found it: nobody has read it.
+		expect(rows[0]).toEqual({
+			...kept,
+			assessment: expect.objectContaining({ foundBySearch: true }),
+			lastSeenAt: expect.any(Date),
+			updatedAt: expect.any(Date),
+		});
+		const { role, company, location, snippet, description } = waiting ?? guess;
+		expect(rows[1]).toMatchObject({ role, company, location, snippet, description, assessment: null });
+	});
+
 	it("keeps a failing board's postings and names it in the run's notice", async () => {
 		await watchLinear("alice");
 		const saved = await schedule();
@@ -308,6 +350,69 @@ describe.skipIf(!databaseUrl)("job board checks", () => {
 			sourceUrl: "https://job-boards.greenhouse.io/gitlab/jobs/8771512002",
 		});
 		expect(application?.jobDescription).toMatch(/^GitLab is the intelligent orchestration platform/);
+	});
+
+	it("gives an AI search every open posting of a new watch, and a Greenhouse one its text and pay once", async () => {
+		const { newBoardPostings, readPostings } = await import("./service");
+		await boards.watch("alice", {
+			companyId: "alice-gitlab",
+			ats: "greenhouse",
+			region: "us",
+			slug: "gitlab",
+			source: "posting",
+		});
+		await getDb().update(tables.jobBoardPosting).set({ detailFetchedAt: null, description: "", pay: [] });
+		const look = async (since: Date, stop = new AbortController().signal) => {
+			const found: string[] = [];
+			const looked = await newBoardPostings("alice", since, stop, (_company, postings) => {
+				for (const posting of postings) found.push(posting.id);
+			});
+			return { ...looked, found };
+		};
+		const all = await look(new Date(Date.now() - 86_400_000));
+		// Whatever the title says: the keyword check brought two of them.
+		expect(all.found).toHaveLength(greenhouseJobs.jobs.length);
+		expect(all.found.length).toBeGreaterThan(2);
+		expect((await look(all.lookedAt)).found).toEqual([]);
+
+		const [orbit] = await getDb()
+			.select()
+			.from(tables.jobBoardPosting)
+			.where(eq(tables.jobBoardPosting.externalId, "8771512002"));
+		calls.length = 0;
+		for (const _again of [1, 2])
+			expect((await readPostings("alice", [orbit?.id ?? ""])).get(orbit?.id ?? "")).toMatchObject({
+				description: expect.stringMatching(/^GitLab is the intelligent orchestration platform/),
+				pay: [{ min: 139_200, max: 235_200, currency: "USD", period: "year" }],
+			});
+		expect(calls).toHaveLength(1);
+
+		// Another check is reading the board: its new postings will date from when that began, whatever failed before.
+		const began = new Date(Date.now() - 20_000);
+		for (const error of [null, "unreachable"]) {
+			await getDb()
+				.update(tables.jobBoard)
+				.set({ checkedAt: began, fetchedAt: new Date(Date.now() - 86_400_000), error });
+			expect((await look(all.lookedAt)).lookedAt.getTime()).toBeLessThan(began.getTime());
+		}
+		// One that stopped halfway long ago holds nothing back, and nor does this check's own failed read.
+		await getDb()
+			.update(tables.jobBoard)
+			.set({ checkedAt: new Date(Date.now() - 1_800_000), error: null });
+		let before = Date.now();
+		expect((await look(all.lookedAt)).lookedAt.getTime()).toBeGreaterThanOrEqual(before);
+		await expire();
+		answers = {};
+		before = Date.now();
+		const own = await look(all.lookedAt);
+		expect(own.failed).toEqual(["GitLab"]);
+		expect(own.lookedAt.getTime()).toBeGreaterThanOrEqual(before);
+
+		// Out of time before this board's turn: it isn't asked, and it is named.
+		await expire();
+		calls.length = 0;
+		expect(await look(all.lookedAt, AbortSignal.abort())).toMatchObject({ failed: ["GitLab"], found: [] });
+		expect(calls).toEqual([]);
 	});
 
 	it("gives a board the account's own time limit for reading it", async () => {

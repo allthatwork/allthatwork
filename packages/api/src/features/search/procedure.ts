@@ -11,8 +11,9 @@ export const enableRoleSearch = (on = true) => {
 export const isRoleSearchAvailable = () => available;
 
 /**
- * The AI search over the roles waiting in New roles: picks them, checks that each is still open, reads its terms
- * and scores the ones that pass the dealbreakers against Knowledge.
+ * The AI search: looks for new roles on the watched companies' boards and the web, picks which to read beside the ones
+ * waiting in New roles, checks that each is still open, reads its terms and scores the ones that pass the dealbreakers
+ * against Knowledge.
  * Each step's code loads when it first runs, as the resume build's does: the services it reaches load the runner.
  */
 export const roleSearch = defineProcedure({
@@ -20,12 +21,18 @@ export const roleSearch = defineProcedure({
 	stepError: searchError,
 	steps: [
 		{ key: "setup", run: async (context) => (await import("./setup")).setup(context) },
-		{ key: "read", reads: ["setup"], run: async (context) => (await import("./read")).read(context) },
+		{ key: "find", reads: ["setup"], run: async (context) => (await import("./find")).find(context) },
+		{
+			key: "shortlist",
+			reads: ["setup", "find"],
+			run: async (context) => (await import("./shortlist")).shortlist(context),
+		},
+		{ key: "read", reads: ["shortlist"], run: async (context) => (await import("./read")).read(context) },
 		{ key: "terms", reads: ["read"], run: async (context) => (await import("./terms")).terms(context) },
 		{ key: "score", reads: ["read", "terms"], run: async (context) => (await import("./score")).score(context) },
 		{
 			key: "finish",
-			reads: ["read", "terms", "score"],
+			reads: ["setup", "find", "shortlist", "read", "terms", "score"],
 			run: async (context) => (await import("./finish")).finish(context),
 		},
 	],

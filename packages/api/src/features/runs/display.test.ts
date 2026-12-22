@@ -38,6 +38,8 @@ it("shows each error an AI search can end with as it was saved, with nothing abo
 		searchError(new UnreadableReplies()),
 		searchError(new StepFailed(messages.CONNECTION_CHANGED)),
 		searchError(new StepFailed(messages.NO_KNOWLEDGE)),
+		searchError(new StepFailed(messages.NO_TARGET_ROLES)),
+		searchError(new StepFailed(messages.SEARCH_CHANGED)),
 		searchError(new Error("made-up provider words echoing the posting")),
 	];
 	// Every fixed message the search has is one of them, so a new one can't be left out here.

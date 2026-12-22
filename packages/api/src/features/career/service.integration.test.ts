@@ -3129,6 +3129,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			replyStepTimeoutSeconds: 120,
 			replyTimeoutSeconds: 240,
 			discoveryTimeoutSeconds: 90,
+			searchTitles: 300,
 			webCallTimeoutSeconds: 20,
 			transcriptionTimeoutSeconds: 60,
 			speechTimeoutSeconds: 30,

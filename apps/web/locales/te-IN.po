@@ -15156,6 +15156,10 @@ msgstr "కొత్త దశ రంగు"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Northwindలో కొత్త బృందాలు సెటప్‌లో ఆగిపోతున్నాయి; చాలావరకు పూర్తిచేయలేదు."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "చిట్కా"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "టైటిల్"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

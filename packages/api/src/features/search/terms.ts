@@ -1,6 +1,6 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { RoleStep } from "./ask";
-import type { ReadOutput, TermsOutput } from "./roles";
+import type { ReadOutput, Role, TermsOutput } from "./roles";
 import type { RoleTerms } from "@reactive-resume/schema/role-search";
 import { roleTermsSchema } from "@reactive-resume/schema/role-search";
 import { cutText } from "../ai/tolerant";
@@ -33,8 +33,12 @@ export function quotedTerms(terms: RoleTerms, sent: string): RoleTerms {
 /** Reads each open role's terms. A role whose terms are known from an earlier search and the same text keeps them. */
 export async function terms(context: StepContext): Promise<StepResult> {
 	const { run } = context;
-	const checked = new Map((context.inputs.read as ReadOutput).roles.map((role) => [role.id, role.openChecked]));
-	const openChecked = (id: string) => checked.get(id) ?? false;
+	const checked = new Map((context.inputs.read as ReadOutput).roles.map((role) => [role.id, role]));
+	/** What is saved with the terms: how the page was checked. */
+	const about = ({ id }: Role) => {
+		const { openChecked = false, employerPage } = checked.get(id) ?? {};
+		return { openChecked, ...(employerPage === undefined ? {} : { employerPage }) };
+	};
 	const { actionPostingChars } = await careerService.aiLimits(run.userId);
 	const ids: string[] = [];
 	let kept = 0;
@@ -46,7 +50,7 @@ export async function terms(context: StepContext): Promise<StepResult> {
 		}
 		// It keeps the earlier run's id, so a step that starts again still tells it from the ones this search read.
 		const status = assessment.status === "failed" ? "terms" : assessment.status;
-		await saveAssessment(context, [role.id], { ...assessment, status, openChecked: openChecked(role.id) });
+		await saveAssessment(context, [role.id], { ...assessment, status, ...about(role) });
 		kept++;
 	}
 	const request: RoleStep["request"] = (role) => {
@@ -55,7 +59,7 @@ export async function terms(context: StepContext): Promise<StepResult> {
 			status: "terms" as const,
 			terms,
 			termsModel,
-			openChecked: openChecked(role.id),
+			...about(role),
 		});
 		// With no saved text there is nothing to ask.
 		if (!text.trim()) return { result: read(NO_TERMS, null) };
@@ -71,7 +75,7 @@ export async function terms(context: StepContext): Promise<StepResult> {
 		task: "fast",
 		done: "terms",
 		request,
-		failed: ({ id }) => ({ status: "failed", terms: null, termsModel: null, openChecked: openChecked(id) }),
+		failed: (role) => ({ status: "failed", terms: null, termsModel: null, ...about(role) }),
 	});
 	if ("pause" in asked) return asked;
 	const { counts, ...rest } = asked;

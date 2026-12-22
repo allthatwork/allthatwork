@@ -34,6 +34,7 @@ import {
 	type SavedItemData,
 } from "@reactive-resume/schema/career";
 import { type ResumeRules, resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import {
 	factPromptChars,
 	groupAncestors,
@@ -2580,7 +2581,7 @@ export const careerService = {
 							jobDescription: opportunity.description || null,
 							closesAt: opportunity.closesAt,
 							...values,
-							foundBy: FOUND_BY_IN_APP_SEARCH,
+							foundBy: opportunity.assessment?.foundBySearch ? ASSISTANT_NAME : FOUND_BY_IN_APP_SEARCH,
 							...(searchAssessment(opportunity, preferences) ?? matched),
 							...(board
 								? {

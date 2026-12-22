@@ -15156,6 +15156,10 @@ msgstr "Barva nové fáze"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Nové týmy v Northwind uvízly u nastavení; většina ho nikdy nedokončila."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "Tip"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "Název"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

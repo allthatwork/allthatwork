@@ -34,6 +34,13 @@ it.each([
 	});
 });
 
+it("names the watched companies an AI search couldn't check", () => {
+	const notice = { type: "opportunities" as const, count: 1, query: "", source: "role-search" as const, leftOut: 1 };
+	expect(noticeText({ ...notice, failed: ["Acme", "Harbor"] }).body).toBe(
+		"Read and scored by Dorel. Review them before tracking any. 1 more was left out. Couldn't check Acme, Harbor this time.",
+	);
+});
+
 it("keeps the words of the notices from schedules", () => {
 	expect(noticeText({ type: "opportunities", count: 1, query: "Design" })).toEqual({
 		title: "1 new role to review",

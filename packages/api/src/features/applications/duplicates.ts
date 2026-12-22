@@ -4,6 +4,18 @@ import * as tables from "@reactive-resume/db/schema";
 import { canonicalOpportunityUrl } from "@reactive-resume/schema/applications/posting-url";
 import { activeApplications } from "./access";
 
+/** The applications in use, with what a found posting is compared with. */
+export const trackedPostings = (db: DbOrTx, userId: string) =>
+	db
+		.select({
+			id: tables.application.id,
+			company: tables.application.company,
+			role: tables.application.role,
+			sourceUrl: tables.application.sourceUrl,
+		})
+		.from(tables.application)
+		.where(activeApplications(userId));
+
 export async function findTrackedPosting(
 	db: DbOrTx,
 	userId: string,
@@ -13,15 +25,7 @@ export async function findTrackedPosting(
 	const url = sourceUrl && canonicalOpportunityUrl(sourceUrl);
 	if (!url) return null;
 	// Existing rows keep original URLs; normalize both sides so old clients and saved tracking links still match.
-	const rows = await db
-		.select({
-			id: tables.application.id,
-			company: tables.application.company,
-			role: tables.application.role,
-			sourceUrl: tables.application.sourceUrl,
-		})
-		.from(tables.application)
-		.where(activeApplications(userId));
+	const rows = await trackedPostings(db, userId);
 	return (
 		rows.find((row) => row.id !== excludeId && row.sourceUrl && canonicalOpportunityUrl(row.sourceUrl) === url) ?? null
 	);

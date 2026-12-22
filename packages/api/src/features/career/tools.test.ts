@@ -235,10 +235,13 @@ describe("read_found_roles", () => {
 			role("Saved", { assessment: scored, notStated: [], trackedApplicationId: "application" }),
 		]);
 		const reasons = [{ kind: "dealbreaker", dealbreaker: "officeDays", stated: "4 days a week in the office" }];
-		found.leftOutRoles.mockResolvedValue([
-			{ company: "Acme", count: 1, roles: [left("acme", "2026-12-19T10:00:00Z", reasons)] },
-			{ company: "Zephyr", count: 1, roles: [left("zephyr", "2026-12-20T10:00:00Z")] },
-		]);
+		found.leftOutRoles.mockResolvedValue({
+			companies: [
+				{ company: "Acme", count: 1, roles: [left("acme", "2026-12-19T10:00:00Z", reasons)] },
+				{ company: "Zephyr", count: 1, roles: [left("zephyr", "2026-12-20T10:00:00Z")] },
+			],
+			pending: 2,
+		});
 		const { shown, leftOut } = await readRoles();
 		expect(found.opportunities).toHaveBeenCalledWith("alice");
 		expect(found.leftOutRoles).toHaveBeenCalledWith("alice");
@@ -263,7 +266,7 @@ describe("read_found_roles", () => {
 		const roles = Array.from({ length: 60 }, (_, n) =>
 			left(`role-${n}`, new Date(Date.UTC(2026, 11, 1, n)).toISOString()),
 		);
-		found.leftOutRoles.mockResolvedValue([{ company: "Acme", count: 60, roles }]);
+		found.leftOutRoles.mockResolvedValue({ companies: [{ company: "Acme", count: 60, roles }], pending: 0 });
 		const many = await readRoles();
 		expect([many.shown.total, many.shown.roles.length]).toEqual([60, 50]);
 		expect([many.leftOut.total, many.leftOut.roles.length]).toEqual([60, 50]);
@@ -279,7 +282,7 @@ describe("read_found_roles", () => {
 
 		const stated = "x".repeat(4000);
 		const long = roles.map((row) => ({ ...row, reasons: [{ kind: "dealbreaker", dealbreaker: "pay", stated }] }));
-		found.leftOutRoles.mockResolvedValue([{ company: "Acme", count: 60, roles: long }]);
+		found.leftOutRoles.mockResolvedValue({ companies: [{ company: "Acme", count: 60, roles: long }], pending: 0 });
 		expect(JSON.stringify((await readRoles()).leftOut.roles).length).toBeLessThan(21_000);
 	});
 });

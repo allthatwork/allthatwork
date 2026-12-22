@@ -1,6 +1,7 @@
 import type { ScreenPreferences } from "./screen";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { BoardRef, BoardSource } from "@reactive-resume/schema/boards";
+import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import { ORPCError } from "@orpc/server";
 import { and, desc, eq, gt, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
@@ -17,10 +18,12 @@ import { aiLimitsSchema, careerProfileDataSchema } from "@reactive-resume/schema
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { canonicalOpportunityUrl, plainSnippet } from "../career/scheduling";
 import { lockDirectoryOwner, ownedCompany } from "../directory/links";
+import { broughtBySchedule, isPending, pendingRole } from "../search/roles";
 import { readBuiltinPage } from "../web-access/builtin";
 import { BoardError, fetchBoard, fetchGreenhouseDetail, websiteFromPostings } from "./ats";
 import {
 	BOARD_FETCHES_AT_ONCE,
+	BOARD_READ_MAX_MS,
 	BOARD_REUSE_MS,
 	DETAIL_FETCHES_AT_ONCE,
 	DETAILS_ON_CONFIRM,
@@ -208,7 +211,8 @@ type Watched = {
 	company: typeof tables.company.$inferSelect;
 };
 
-export type FoundRole = { company: Watched["company"]; posting: StoredPosting };
+/** `assessment` is what an AI search saves with a role it picked; a schedule's finds have none. */
+export type FoundRole = { company: Watched["company"]; posting: StoredPosting; assessment?: RoleAssessment };
 
 async function collectRoles(watched: Watched[], preferences: ScreenPreferences, all: boolean, timeoutMs: number) {
 	const found: FoundRole[] = [];
@@ -243,15 +247,20 @@ async function fillWebsites(watched: Watched[]) {
 }
 
 export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRole[]) {
-	const rows = found.flatMap(({ company, posting }) => {
+	const rows = found.flatMap(({ posting, ...role }) => {
 		const url = canonicalOpportunityUrl(posting.url);
-		return url ? [{ url, company, posting }] : [];
+		return url ? [{ url, posting, ...role }] : [];
 	});
 	if (!rows.length) return 0;
 	const known = new Set(
 		(
 			await tx
-				.select({ url: tables.careerOpportunity.url })
+				.select({
+					url: tables.careerOpportunity.url,
+					dismissedAt: tables.careerOpportunity.dismissedAt,
+					trackedApplicationId: tables.careerOpportunity.trackedApplicationId,
+					assessment: tables.careerOpportunity.assessment,
+				})
 				.from(tables.careerOpportunity)
 				.where(
 					and(
@@ -262,10 +271,27 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 						),
 					),
 				)
-		).map((row) => row.url),
+		)
+			// One that waits for an AI search's score isn't in New roles yet, so a schedule that brings it counts it.
+			.filter((row) => row.dismissedAt || row.trackedApplicationId || !isPending(row.assessment))
+			.map((row) => row.url),
 	);
 	let added = 0;
-	for (const { url, company, posting } of rows) {
+	const o = tables.careerOpportunity;
+	// A find of an AI search that nobody could read yet has no text, and only a search result's word for the rest.
+	const unlessRead = (
+		column: typeof o.role | typeof o.company | typeof o.location | typeof o.snippet | typeof o.description,
+	) =>
+		sql`case when ${pendingRole} and ${o.description} = '' then excluded.${sql.identifier(column.name)} else ${column} end`;
+	const fromBoard = {
+		role: unlessRead(o.role),
+		company: unlessRead(o.company),
+		location: unlessRead(o.location),
+		snippet: unlessRead(o.snippet),
+		description: unlessRead(o.description),
+		assessment: broughtBySchedule(),
+	};
+	for (const { url, company, posting, assessment } of rows) {
 		const values = {
 			companyId: company.id,
 			postingId: posting.id,
@@ -285,11 +311,17 @@ export async function saveFoundRoles(tx: DbOrTx, userId: string, found: FoundRol
 				location: posting.location.slice(0, OPPORTUNITY_FIELD_CHARS),
 				snippet: plainSnippet(posting.description),
 				description: posting.description,
+				assessment,
 				...values,
 			})
 			.onConflictDoUpdate({
 				target: [tables.careerOpportunity.userId, tables.careerOpportunity.url],
-				set: { ...values, source: "board", lastSeenAt: new Date() },
+				set: {
+					...values,
+					source: "board",
+					lastSeenAt: new Date(),
+					...(assessment ? {} : fromBoard),
+				},
 				setWhere: sql`${tables.careerOpportunity.dismissedAt} is null and ${tables.careerOpportunity.trackedApplicationId} is null`,
 			});
 		if (!known.has(url)) added++;
@@ -313,20 +345,94 @@ function watchedBy(userId: string, companyId?: string): Promise<Watched[]> {
 		);
 }
 
-export async function checkBoards(userId: string) {
+/**
+ * Reads the watched boards again. `failed` names the companies whose board couldn't be read, or wasn't before `stop`;
+ * their last postings are kept.
+ */
+async function refreshWatched(userId: string, stop?: AbortSignal) {
 	const [watched, timeoutMs] = await Promise.all([watchedBy(userId), boardTimeoutMs(userId)]);
 	const boards = [...new Map(watched.map((row) => [row.board.id, row.board])).values()];
+	const unread = new Set<string>();
+	/** When this check read a board itself, so it isn't taken for someone else's read still going on. */
+	const readHere = new Map<string, number>();
+	const recent = ({ checkedAt }: Board) => !!checkedAt && Date.now() - checkedAt.getTime() < BOARD_REUSE_MS;
 	const fresh = new Map(
-		(await pool(boards, BOARD_FETCHES_AT_ONCE, (board) => refreshBoard(board, timeoutMs))).map((board) => [
-			board.id,
-			board,
-		]),
+		(
+			await pool(boards, BOARD_FETCHES_AT_ONCE, async (board) => {
+				if (stop?.aborted && !recent(board)) {
+					unread.add(board.id);
+					return board;
+				}
+				const asked = Date.now();
+				const refreshed = await refreshBoard(board, timeoutMs);
+				const checked = refreshed.checkedAt?.getTime() ?? 0;
+				if (checked >= asked) readHere.set(board.id, checked);
+				return refreshed;
+			})
+		).map((board) => [board.id, board]),
 	);
 	const current = watched.map((row) => ({ ...row, board: fresh.get(row.board.id) ?? row.board }));
 	await fillWebsites(current);
-	const failed = [...new Set(current.filter((row) => row.board.error).map((row) => row.company.name))];
+	const failed = current.filter(({ board }) => board.error || unread.has(board.id)).map((row) => row.company.name);
+	return { current, failed: [...new Set(failed)], timeoutMs, readHere };
+}
+
+export async function checkBoards(userId: string) {
+	const { current, failed, timeoutMs } = await refreshWatched(userId);
 	const found = await collectRoles(current, await preferencesOf(userId), false, timeoutMs);
 	return { found, failed };
+}
+
+/**
+ * Every open posting on the watched boards first seen after `since`, and all of a company watched after it, handed to
+ * `take` board by board. The next look starts at `lookedAt`.
+ */
+export async function newBoardPostings(
+	userId: string,
+	since: Date,
+	stop: AbortSignal,
+	take: (company: Watched["company"], postings: StoredPosting[]) => void,
+) {
+	const { current, failed, readHere } = await refreshWatched(userId, stop);
+	const now = Date.now();
+	const looked = new Set(current.map(({ watch }) => watch.id));
+	const missed = (await watchedBy(userId)).flatMap(({ watch, board: { id, checkedAt, fetchedAt } }) => {
+		// Watched since this look began: the next one brings all of its postings.
+		if (!looked.has(watch.id)) return [watch.confirmedAt.getTime() - 1];
+		// A board another check is reading right now dates its new postings from when that began.
+		const since = checkedAt?.getTime() ?? 0;
+		const reading =
+			since > (fetchedAt?.getTime() ?? 0) && now - since < BOARD_READ_MAX_MS && readHere.get(id) !== since;
+		return reading ? [since - 1] : [];
+	});
+	const lookedAt = new Date(Math.min(now, ...missed));
+	const p = tables.jobBoardPosting;
+	for (const { watch, board, company } of current) {
+		const seenAfter = watch.confirmedAt > since ? undefined : gt(p.firstSeenAt, since);
+		const open = and(eq(p.boardId, board.id), isNull(p.closedAt), seenAfter);
+		take(company, await db.select().from(p).where(open).orderBy(desc(p.firstSeenAt)));
+	}
+	return { lookedAt, failed };
+}
+
+/** The postings with these ids, a Greenhouse one with the text and pay from its own page, which its list leaves out. */
+export async function readPostings(userId: string, ids: string[]) {
+	const [rows, timeoutMs] = await Promise.all([
+		db
+			.select({ posting: tables.jobBoardPosting, board: tables.jobBoard })
+			.from(tables.jobBoardPosting)
+			.innerJoin(tables.jobBoard, eq(tables.jobBoardPosting.boardId, tables.jobBoard.id))
+			.where(inArray(tables.jobBoardPosting.id, ids)),
+		boardTimeoutMs(userId),
+	]);
+	const postings = new Map(rows.map(({ posting }) => [posting.id, posting]));
+	const greenhouse = rows.filter(({ board }) => board.ats === "greenhouse");
+	for (const board of new Map(greenhouse.map((row) => [row.board.id, row.board])).values()) {
+		const own = greenhouse.filter((row) => row.board.id === board.id).map((row) => row.posting);
+		for (const posting of await fillGreenhouseDetails(board, own, DETAILS_PER_RUN, timeoutMs))
+			postings.set(posting.id, posting);
+	}
+	return postings;
 }
 
 export type BoardCandidate = BoardRef & {

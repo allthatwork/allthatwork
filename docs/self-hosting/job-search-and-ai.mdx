@@ -248,6 +248,12 @@ Enabling discovery requires available web search. A paused schedule can retain i
 
 The additive `career_opportunity.discovery_source` column records the successful posting check time and query for new or rechecked results. Null means historical provenance is unknown. Account export includes this metadata and account deletion cascades it with opportunities. This metadata does not certify current availability, publication date, completeness or hiring success. Apply migrations before deploying the new backend.
 
+## AI search
+
+An AI search, started through the API or an MCP client, runs in the server's run worker. It reads the jobs pages of the companies the account watches, on Greenhouse, Ashby and Lever, and reuses one read within the last hour. With web search available it also sends one query for each target role, 10 at most, and one more for each role it reads from a general job site, to find the employer's own page. These count against your search service's quota. Queries hold the target role with the account's search countries and places, or a posting's title and company, and never career facts. Without web search it completes from the watched companies and says so.
+
+Looking for new roles, on jobs pages and the web together, stops after the account's limit for **One scheduled discovery run** (90 seconds by default, in **Settings → AI → Web access → Time limits**), and the search goes on with what it has found.
+
 ## Browser capture
 
 The browser helper connects to an explicit HTTPS installation origin and opens its normal authenticated review form. It stores no API key or OAuth token and needs no extra backend service, CORS allowlist, broad host permission or scraping account. Serve the built `capture-helper.zip` alongside web assets. Build from source with `pnpm --filter @reactive-resume/tooling capture:build`; the normal web build includes it. HTTP localhost is supported only for development.

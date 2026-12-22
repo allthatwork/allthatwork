@@ -4,15 +4,13 @@ import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 type RolesNotice = Extract<CareerNotice, { type: "opportunities" }>;
 
 function rolesBody({ source, query, failed, leftOut }: RolesNotice) {
-	if (source === "boards")
-		return [
-			"From the companies you watch. Review them before tracking any.",
-			failed?.length ? `Couldn't check ${failed.join(", ")} this time.` : "",
-		];
+	const unread = failed?.length ? `Couldn't check ${failed.join(", ")} this time.` : "";
+	if (source === "boards") return ["From the companies you watch. Review them before tracking any.", unread];
 	if (source === "role-search")
 		return [
 			`Read and scored by ${ASSISTANT_NAME}. Review them before tracking any.`,
 			leftOut ? `${leftOut} more ${leftOut === 1 ? "was" : "were"} left out.` : "",
+			unread,
 		];
 	return [`Found by your search for “${query}”. Review them before tracking any.`];
 }

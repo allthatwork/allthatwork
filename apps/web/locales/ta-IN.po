@@ -15156,6 +15156,10 @@ msgstr "புதிய நிலையின் நிறம்"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Northwind-இல் புதிய குழுக்கள் அமைவில் தேங்கிக்கொண்டிருந்தன; பெரும்பாலானவை முடிக்கவே இல்லை."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25062,6 +25066,10 @@ msgstr "குறிப்பு"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "தலைப்பு"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

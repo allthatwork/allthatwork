@@ -216,8 +216,13 @@ export const aiLimitsSchema = z.object({
 	replyStepTimeoutSeconds: z.number().int().min(30).max(840).default(120),
 	/** Coach and Assistant: a whole reply, tools included. Stays under the 15-minute stale-run cleanup. */
 	replyTimeoutSeconds: z.number().int().min(60).max(840).default(240),
-	/** One scheduled discovery run: its search plus reading every posting found. Inside the job's 16-minute lease. */
+	/**
+	 * One scheduled discovery run: its search plus reading every posting found. Inside the job's 16-minute lease. Also
+	 * the time an AI search takes to look for new roles, on job boards and the web.
+	 */
 	discoveryTimeoutSeconds: z.number().int().min(30).max(900).default(90),
+	/** AI search: new titles one search looks at to pick which postings to read. */
+	searchTitles: z.number().int().min(20).max(1000).default(300),
 	/** One web search or page read, fallback to the built-in reader included. Search services get 6 seconds less. */
 	webCallTimeoutSeconds: z.number().int().min(10).max(120).default(20),
 	/** Turning one voice answer into text. */
@@ -774,7 +779,7 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 		query: z.string(),
 		/** Where the roles came from: a web search, watched companies' job boards, or the AI search that scored them. */
 		source: z.enum(["search", "boards", "role-search"]).optional(),
-		/** Board checks: companies whose board couldn't be read this run (their last postings are kept). */
+		/** Board checks and AI searches: companies whose board couldn't be read this run (their last postings are kept). */
 		failed: z.array(z.string()).optional(),
 		/** AI searches: roles it read that a dealbreaker or the lowest score left out. */
 		leftOut: z.number().int().min(1).optional(),

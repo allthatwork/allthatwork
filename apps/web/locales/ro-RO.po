@@ -15598,6 +15598,10 @@ msgstr "Culoarea etapei noi"
 msgid "New teams at Northwind were stalling in setup; most never got through."
 msgstr "Echipele noi de la Northwind se blocau la configurare; majoritatea nu o terminau."
 
+#: src/features/settings/ai/ai-limits.tsx
+msgid "New titles an AI search looks at"
+msgstr ""
+
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/saved.tsx
 msgid "Newest first"
@@ -25775,6 +25779,10 @@ msgstr "Sfat"
 #: src/features/resume/editor/write/section-view.tsx
 msgid "Title"
 msgstr "Titlu"
+
+#: src/features/settings/ai/ai-limits.tsx
+msgid "titles"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"

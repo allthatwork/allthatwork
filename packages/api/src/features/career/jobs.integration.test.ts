@@ -2165,7 +2165,7 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		};
 		const shown = async () => (await jobs.opportunities("alice")).map((row) => row.id);
 		const leftOut = async () =>
-			(await jobs.leftOutRoles("alice")).flatMap(({ roles }) => roles.map((row) => row.id)).sort();
+			(await jobs.leftOutRoles("alice")).companies.flatMap(({ roles }) => roles.map((row) => row.id)).sort();
 
 		it("leaves out the ones that fail now, says why, and brings them back when a setting changes", async () => {
 			const seen = (minute: number) => ({ lastSeenAt: new Date(Date.UTC(2026, 11, 20, 10, minute)) });
@@ -2178,7 +2178,7 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 			await role("office", { ...seen(6), assessment: read("office", { status: "terms", terms: office }) });
 
 			expect(await shown()).toEqual(["terms", "failed", "unread", "strong"]);
-			expect(await jobs.leftOutRoles("alice")).toEqual([
+			expect((await jobs.leftOutRoles("alice")).companies).toEqual([
 				{
 					company: "Acme",
 					count: 1,
@@ -2216,8 +2216,8 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 
 			await prefer({ maxOfficeDays: 4, minRoleScore: 60 });
 			expect(await shown()).toEqual(["office", "weak", "terms", "failed", "unread", "strong"]);
-			expect(await jobs.leftOutRoles("alice")).toEqual([]);
-			expect(await jobs.leftOutRoles("bob")).toEqual([]);
+			expect(await jobs.leftOutRoles("alice")).toEqual({ companies: [], pending: 0 });
+			expect(await jobs.leftOutRoles("bob")).toEqual({ companies: [], pending: 0 });
 		});
 
 		it("puts every read role in exactly one of the two lists, whatever its source and the settings", async () => {
@@ -2365,6 +2365,34 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		expect(await seenAgain("search")).toBeNull();
 		expect(await jobs.opportunities("alice")).toHaveLength(1);
 		expect(await seenAgain("board")).toEqual(longAgo);
+	});
+
+	it("brings a role an AI search found and hasn't scored, and leaves one it scored to that search", async () => {
+		await schedule();
+		await run();
+		const o = tables.careerOpportunity;
+		const again = async (status: RoleAssessment["status"]) => {
+			await getDb().delete(tables.careerNotification);
+			const assessment: RoleAssessment = {
+				status,
+				terms: null,
+				openChecked: false,
+				foundBySearch: true,
+				termsModel: null,
+				textHash: "",
+				tries: 0,
+				at: new Date().toISOString(),
+			};
+			await getDb().update(o).set({ assessment });
+			await schedule();
+			await run();
+			const [row] = await getDb().select().from(o);
+			return { foundBySearch: row?.assessment?.foundBySearch, notices: await jobs.notifications("alice") };
+		};
+		const brought = await again("waiting");
+		expect(brought).toMatchObject({ foundBySearch: undefined, notices: [{ title: "1 new role to review" }] });
+		expect(await jobs.opportunities("alice")).toHaveLength(1);
+		expect(await again("scored")).toMatchObject({ foundBySearch: true, notices: [] });
 	});
 
 	it("records check time separately from search sightings, preserves historical unknowns and exports provenance", async () => {

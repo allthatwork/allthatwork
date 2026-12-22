@@ -2,6 +2,7 @@ import type { ModelReply } from "../build/model";
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { Role } from "./roles";
 import type { AiTask } from "@reactive-resume/ai/task-models";
+import type { AiLimits } from "@reactive-resume/schema/career";
 import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import { ORPCError } from "@orpc/client";
@@ -25,14 +26,18 @@ const CONNECTION_REFUSED = new Set(["Status 401", "Status 404"]);
 /** What a step makes of a role; the loop adds the run, the text's hash, the tries and the time. */
 export type RoleResult = Omit<RoleAssessment, "runId" | "textHash" | "tries" | "at">;
 
-type RoleRequest = {
+type AiRequest<T> = {
 	system: string;
 	text: string;
 	/** Throws when the reply can't be read. */
-	read: (reply: Pick<ModelReply, "text" | "answeredModel">) => RoleResult;
+	read: (reply: Pick<ModelReply, "text" | "answeredModel">) => T;
 };
 
-type Turn = RoleRequest | { result: RoleResult } | null;
+/** What to ask, a result when there is nothing to ask, or null to leave it. */
+type Turn<T> = AiRequest<T> | { result: T } | null;
+
+/** What a step's calls used, added up. */
+type Spent = { usage: RunUsage; model: string | null };
 
 export type RoleStep = {
 	/** The roles this step works on, in order. */
@@ -46,12 +51,10 @@ export type RoleStep = {
 	 * The call for a role, made again for every try, so it holds only what may be sent at that moment. A result when
 	 * there is nothing to ask, null when the role is left alone.
 	 */
-	request: (role: Role) => Turn | Promise<Turn>;
+	request: (role: Role) => Turn<RoleResult> | Promise<Turn<RoleResult>>;
 	/** What a role is saved as when the AI gave no usable answer for it. */
 	failed: (role: Role) => RoleResult;
 };
-
-type Asked = { role: Role; result: RoleResult } | { role: Role; result: null; error: unknown };
 
 /** The connection the search was started with, or the run fails: nothing goes anywhere the user didn't approve. */
 async function approvedConnection(userId: string, id: string, recipientVersion: string, task: AiTask) {
@@ -74,6 +77,70 @@ async function waitedLongEnough(runId: string) {
 }
 
 /**
+ * One question to the search's connection, asked again after a transient failure or a reply that can't be read.
+ * `turn` is called for every try, so nothing goes that may no longer be sent.
+ */
+export async function askModel<T>(
+	{ run, signal }: StepContext,
+	task: AiTask,
+	limits: AiLimits,
+	spent: Spent,
+	turn: () => Turn<T> | Promise<Turn<T>>,
+): Promise<{ result: T } | { error: unknown } | null> {
+	const { providerId, recipientVersion } = roleSearchInput.parse(run.input);
+	for (let retry = 0; ; retry++) {
+		signal.throwIfAborted();
+		const request = await turn();
+		if (!request || "result" in request) return request;
+		await approvedConnection(run.userId, providerId, recipientVersion, task);
+		let reply: ModelReply;
+		try {
+			reply = await callModel({
+				userId: run.userId,
+				connectionId: providerId,
+				system: request.system,
+				content: [{ type: "text", text: request.text }],
+				signal,
+				kind: {
+					action: ROLE_SEARCH,
+					task,
+					timeoutSeconds: limits.actionTimeoutSeconds,
+					maxOutputTokens: limits.jsonOutputTokens,
+				},
+			});
+		} catch (error) {
+			if (signal.aborted || error instanceof ProviderLimited) throw error;
+			// The key or the model is refused for every request alike, so it isn't counted against this one. A 403 is: some
+			// providers answer it for one posting's words.
+			const refused = httpStatus(error);
+			if (refused && CONNECTION_REFUSED.has(refused)) throw new StepFailed(refused);
+			if (retry < limits.modelRetries && transient(error)) continue;
+			return { error };
+		}
+		spent.usage = addUsage(spent.usage, reply.usage);
+		spent.model = reply.answeredModel;
+		try {
+			return { result: request.read(reply) };
+		} catch {
+			if (retry >= limits.modelRetries) return { error: new UnreadableReplies() };
+		}
+	}
+}
+
+/** The pause until the provider's limit resets, or null once the search has waited long enough to end with what it has. */
+export async function pauseAtLimit(
+	{ run }: StepContext,
+	task: AiTask,
+	{ until }: ProviderLimited,
+): Promise<Extract<StepResult, { pause: unknown }> | null> {
+	if (await waitedLongEnough(run.id)) return null;
+	const { providerId, recipientVersion } = roleSearchInput.parse(run.input);
+	const connection = await approvedConnection(run.userId, providerId, recipientVersion, task);
+	const limited = [{ connection, reason: "provider-limit", until: until.toISOString() }];
+	return { pause: { kind: "provider-limit", until, detail: { limited } } };
+}
+
+/**
  * Asks the AI about each role, one at a time, and saves each answer as it arrives, so a step that starts again asks
  * only for the roles that are left. A role the AI gives no usable answer for is saved as failed and the rest go on;
  * when none worked and none was kept, the step fails and its next try asks for all of them again.
@@ -85,10 +152,8 @@ export async function askRoles(
 	| Extract<StepResult, { pause: unknown }>
 	| { counts: { done: number; failed: number; left: number }; model: string | null; usage: RunUsage }
 > {
-	const { run, signal } = context;
-	const input = roleSearchInput.parse(run.input);
+	const { run } = context;
 	const limits = await careerService.aiLimits(run.userId);
-	const approved = () => approvedConnection(run.userId, input.providerId, input.recipientVersion, step.task);
 	const picked = (await pickedRoles(run.userId, step.ids)).filter((role) => !role.closedAt);
 	const saved = tables.careerOpportunity.assessment;
 	const resultOf = (assessment: RoleAssessment | null) => {
@@ -107,53 +172,8 @@ export async function askRoles(
 		);
 
 	const counts = { done: 0, failed: 0, left: 0 };
-	let usage: RunUsage = {};
-	let model: string | null = null;
+	const spent: Spent = { usage: {}, model: null };
 	let failure: unknown = null;
-
-	const ask = async (id: string): Promise<Asked | null> => {
-		for (let retry = 0; ; retry++) {
-			signal.throwIfAborted();
-			// Read again: a search is long enough for a role that waits its turn to be dismissed, tracked or closed.
-			const [role] = await pickedRoles(run.userId, [id]);
-			if (!role || role.closedAt) return null;
-			const request = await step.request(role);
-			if (!request) return null;
-			if ("result" in request) return { role, result: request.result };
-			await approved();
-			let reply: ModelReply;
-			try {
-				reply = await callModel({
-					userId: run.userId,
-					connectionId: input.providerId,
-					system: request.system,
-					content: [{ type: "text", text: request.text }],
-					signal,
-					kind: {
-						action: ROLE_SEARCH,
-						task: step.task,
-						timeoutSeconds: limits.actionTimeoutSeconds,
-						maxOutputTokens: limits.jsonOutputTokens,
-					},
-				});
-			} catch (error) {
-				if (signal.aborted || error instanceof ProviderLimited) throw error;
-				// The key or the model is refused for every role alike, so it isn't counted against them. A 403 is: some
-				// providers answer it for one posting's words.
-				const refused = httpStatus(error);
-				if (refused && CONNECTION_REFUSED.has(refused)) throw new StepFailed(refused);
-				if (retry < limits.modelRetries && transient(error)) continue;
-				return { role, result: null, error };
-			}
-			usage = addUsage(usage, reply.usage);
-			model = reply.answeredModel;
-			try {
-				return { role, result: request.read(reply) };
-			} catch {
-				if (retry >= limits.modelRetries) return { role, result: null, error: new UnreadableReplies() };
-			}
-		}
-	};
 
 	for (const [at, { id, assessment }] of picked.entries()) {
 		const own = startOver ? null : resultOf(assessment);
@@ -161,24 +181,27 @@ export async function askRoles(
 			counts[own]++;
 			continue;
 		}
-		let asked: Asked | null;
+		let role: Role | undefined;
+		let asked: Awaited<ReturnType<typeof askModel<RoleResult>>>;
 		try {
-			asked = await ask(id);
+			asked = await askModel(context, step.task, limits, spent, async () => {
+				// Read again: a search is long enough for a role that waits its turn to be dismissed, tracked or closed.
+				[role] = await pickedRoles(run.userId, [id]);
+				return role && !role.closedAt ? step.request(role) : null;
+			});
 		} catch (error) {
 			if (!(error instanceof ProviderLimited)) throw error;
-			if (await waitedLongEnough(run.id)) {
-				counts.left = picked.length - at;
-				break;
-			}
-			const limited = [{ connection: await approved(), reason: "provider-limit", until: error.until.toISOString() }];
-			return { pause: { kind: "provider-limit", until: error.until, detail: { limited } } };
+			const paused = await pauseAtLimit(context, step.task, error);
+			if (paused) return paused;
+			counts.left = picked.length - at;
+			break;
 		}
-		if (!asked) continue;
-		const { role, result } = asked;
+		if (!asked || !role) continue;
+		const result = "result" in asked ? asked.result : null;
 		const hash = textHash(role.description);
 		// One search counts once, however often its step starts again. A changed text starts the count over.
 		const earlier = role.assessment?.textHash === hash ? role.assessment.tries : 0;
-		if (!asked.result) failure = asked.error;
+		if ("error" in asked) failure = asked.error;
 		await saveAssessment(context, [id], {
 			...(result ?? step.failed(role)),
 			runId: run.id,
@@ -189,5 +212,5 @@ export async function askRoles(
 		counts[result ? "done" : "failed"]++;
 	}
 	if (counts.failed && !counts.done && !counts.left && !step.kept) throw failure ?? new Error(SEARCH_FAILED);
-	return { counts, model, usage };
+	return { counts, ...spent };
 }

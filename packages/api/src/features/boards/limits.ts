@@ -16,6 +16,8 @@ export const ONSITE_OFFICE_DAYS = 5;
 
 /** A board fetched (or tried) within this long is reused, so accounts and runs close together cost one request. */
 export const BOARD_REUSE_MS = 3_600_000;
+/** No read of a board takes this long: its time limit is two minutes at most, and saving it takes seconds. */
+export const BOARD_READ_MAX_MS = 5 * 60_000;
 /** Greenhouse job pages read per board and run; the rest wait for the next run. Confirming reads more, once. */
 export const DETAILS_PER_RUN = 40;
 export const DETAILS_ON_CONFIRM = 200;

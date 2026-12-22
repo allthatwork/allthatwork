@@ -3,7 +3,25 @@
 /** Postings one search reads: the default, and the most a caller may ask for. */
 export const SEARCH_POSTINGS = { default: 20, max: 50 } as const;
 
-/** Searches in a row that may fail on a role's text before the role is left alone. */
+/** How far back the first search looks for new postings. A later one starts where the last completed one stopped. */
+export const SEARCH_FIRST_LOOK_DAYS = 7;
+export const SEARCH_FIRST_LOOK_MS = SEARCH_FIRST_LOOK_DAYS * 24 * 60 * 60_000;
+
+/** Web searches in one run, one for each target role. Each can cost the user, and all share the step's time limit. */
+export const SEARCH_WEB_QUERIES = 10;
+
+/** Sites that list other companies' postings. A role found on one is looked for on the employer's own page. */
+export const GENERAL_JOB_SITES = [
+	/(?:^|\.)linkedin\.com$/,
+	/(?:^|\.)indeed\.[a-z.]+$/,
+	/(?:^|\.)glassdoor\.[a-z.]+$/,
+	/(?:^|\.)ziprecruiter\.[a-z.]+$/,
+	/(?:^|\.)dice\.com$/,
+	/(?:^|\.)wellfound\.com$/,
+	/(?:^|\.)welcometothejungle\.com$/,
+];
+
+/** Searches in a row that may fail on a role's page or text before the role is left alone. */
 export const ROLE_TRIES = 3;
 
 /** A posting page read within this long isn't opened again. */

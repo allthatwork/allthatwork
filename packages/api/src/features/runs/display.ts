@@ -1,5 +1,6 @@
 import type { runMemberSchema } from "../../dto/runs";
 import type { NoteOutputs } from "../build/note";
+import type { FindOutput } from "../search/roles";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunPause } from "@reactive-resume/schema/runs";
 import { and, eq, sql } from "drizzle-orm";
@@ -26,7 +27,9 @@ import { isLive } from "../documents/live";
 import {
 	CONNECTION_CHANGED,
 	NO_KNOWLEDGE,
+	NO_TARGET_ROLES,
 	REPLIES_UNREADABLE,
+	SEARCH_CHANGED,
 	SEARCH_FAILED,
 	SEARCH_TIMED_OUT,
 } from "../search/errors";
@@ -56,7 +59,9 @@ const buildLabels = {
 	finish: "Finish",
 };
 const searchLabels = {
-	setup: "Choose the roles",
+	setup: "Check your preferences",
+	find: "Look for new roles",
+	shortlist: "Pick which to read",
 	read: "Check they're open",
 	terms: "Read the terms",
 	score: "Score against Knowledge",
@@ -218,7 +223,23 @@ const counted = (counts: [number, string][]) =>
 		.join(", ")}.`;
 const total = z.int().nonnegative();
 const picked = z.object({ roles: z.array(z.string()) });
-const opened = z.object({ roles: z.array(z.object({ openChecked: z.boolean() })), closed: total });
+const targets = z.object({ targetRoles: z.array(z.string()) });
+const looked = z.object({
+	batches: z.array(z.array(z.unknown())),
+	over: total,
+	dropped: z.array(z.object({ count: total })),
+	failed: z.array(z.string()),
+	web: z.object({ failed: total, cutShort: z.boolean() }).nullable(),
+});
+const shortlisted = z.object({ picked: total, missed: total, waiting: total, roles: z.array(z.string()) });
+// A search from before it looked for roles itself has no counts for its finds.
+const opened = z.object({
+	roles: z.array(z.object({ openChecked: z.boolean() })),
+	closed: total,
+	notOne: total.default(0),
+	known: total.default(0),
+	unread: total.default(0),
+});
 // A search from before roles were scored has no counts for it.
 const termsRead = z.object({ read: total, kept: total.default(0), failed: total, left: total });
 const scored = z.object({ scored: total, leftOut: total, failed: total, left: total });
@@ -232,12 +253,56 @@ const found = z.object({
 	left: total,
 });
 
+/** What a search's step hands back. The titles it looked at are for its next step, and can be a thousand: they're counted. */
+function searchOutput(key: string, output: unknown) {
+	const found = key === "find" ? looked.safeParse(output).data : undefined;
+	if (!found) return output;
+	const { batches: _, ...rest } = output as FindOutput;
+	return { ...rest, titles: found.batches.flat().length };
+}
+
 /** One line for each finished step of an AI search. A count of zero is left out, except the first. */
 function searchSummary(key: string, output: unknown) {
 	switch (key) {
 		case "setup": {
+			const wanted = targets.safeParse(output).data?.targetRoles.length;
+			if (wanted) return `Looking for ${wanted} target ${wanted === 1 ? "role" : "roles"}.`;
+			// A search from before it looked for roles itself chose them here.
 			const result = picked.safeParse(output).data;
 			return result ? (result.roles.length ? `Chose ${roles(result.roles.length)}.` : "No roles to read.") : null;
+		}
+		case "find": {
+			const result = looked.safeParse(output).data;
+			if (!result) return null;
+			const titles = result.batches.flat().length;
+			const { web } = result;
+			return [
+				counted([
+					[titles, titles === 1 ? "new title" : "new titles"],
+					[result.over, "past the limit"],
+					[result.dropped.reduce((sum, { count }) => sum + count, 0), "dropped on pay or office days"],
+					[
+						result.failed.length,
+						result.failed.length === 1 ? "company couldn't be read" : "companies couldn't be read",
+					],
+				]),
+				web ? "" : "Web search was skipped.",
+				web?.failed ? `${web.failed} web ${web.failed === 1 ? "search" : "searches"} failed.` : "",
+				web?.cutShort ? "Web search was cut short." : "",
+			]
+				.filter(Boolean)
+				.join(" ");
+		}
+		case "shortlist": {
+			const result = shortlisted.safeParse(output).data;
+			return result
+				? counted([
+						[result.picked, "picked"],
+						[result.roles.length, "to read now"],
+						[result.waiting, "waiting for the next search"],
+						[result.missed, "not looked at"],
+					])
+				: null;
 		}
 		case "read": {
 			const result = opened.safeParse(output).data;
@@ -246,7 +311,9 @@ function searchSummary(key: string, output: unknown) {
 			return counted([
 				[open, "open"],
 				[result.closed, "closed"],
-				[result.roles.length - open, "couldn't be checked"],
+				[result.roles.length - open + result.unread, "couldn't be checked"],
+				[result.notOne, "not a posting"],
+				[result.known, "already known"],
 			]);
 		}
 		case "terms": {
@@ -334,8 +401,10 @@ const safeErrors = new Set([
 	"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
 	CONNECTION_CHANGED,
 	NO_KNOWLEDGE,
+	NO_TARGET_ROLES,
 	REPLIES_UNREADABLE,
 	SEARCH_TIMED_OUT,
+	SEARCH_CHANGED,
 	SEARCH_FAILED,
 ]);
 export function failure(error: string | null) {
@@ -463,7 +532,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 							: null;
 			return {
 				...step,
-				output,
+				output: search ? searchOutput(step.key, output) : output,
 				display: {
 					label: stepLabel(step.key, step.position, run.procedure),
 					summary: build ? summary(step.key, output, members) : search ? searchSummary(step.key, output) : null,
