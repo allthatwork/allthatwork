@@ -1532,47 +1532,52 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
 	}, 120_000);
 
-	it("resumes a limited second round without repeating triage or an answered review", async () => {
-		await connect(["a", "b"]);
-		models.limitSecondReview = true;
-		write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] })]);
-		const { id } = await start();
-		expect(await drive(id)).toMatchObject({
-			status: "paused",
-			pauseReason: { kind: "provider-limit", step: "review_2" },
-		});
-		expect(await copyText(id)).not.toContain(REWRITE);
-		const paused = await runs.getRun("alice", id);
-		expect(paused.display.pause).toMatchObject({ kind: "provider-limit", provider: "Made-up b" });
-		expect(paused.steps[11]?.display).toMatchObject({
-			label: "Review round 2",
-			members: [
-				{ letter: "A", score: 70, verdict: "yes", status: "ran" },
-				{ letter: "B", score: null, verdict: null, status: "limited" },
-			],
-		});
-		expect(JSON.stringify(paused.steps[11]?.display)).not.toContain("Reviewed by");
-		const saved = (await outputs(id)).get("triage_1");
-		expect(saved).toMatchObject({ changed: true });
-		await elapse(id);
-		expect(await drive(id)).toMatchObject({ status: "completed", error: null });
-		const steps = await outputs(id);
-		expect(steps.get("triage_1")).toEqual(saved);
-		expect(steps.get("review_2")).toMatchObject({
-			round: 2,
-			reviewOnly: true,
-			sha256: (steps.get("fit_triage") as { sha256: string }).sha256,
-		});
-		expect(await rounds(id)).toEqual([1, 1, 2, 2]);
-		expect(asks("triage")).toBe(1);
-		expect(
-			models.asked
-				.filter((ask) => ask.step === "review")
-				.map((ask) => ask.model)
-				.sort(),
-		).toEqual(["made-up-a", "made-up-a", "made-up-b", "made-up-b", "made-up-b"]);
-		expect(await copyText(id)).toContain(REWRITE);
-	}, 120_000);
+	it.each(["at its time", "by hand"])(
+		"resumes a limited second round %s without repeating triage or an answered review",
+		async (how) => {
+			await connect(["a", "b"]);
+			models.limitSecondReview = true;
+			write([reply({ findings: [finding("f1", ["A", "B"], "shared")], edits: [edit("f1", target, REWRITE)] })]);
+			const { id } = await start();
+			expect(await drive(id)).toMatchObject({
+				status: "paused",
+				pauseReason: { kind: "provider-limit", step: "review_2" },
+			});
+			expect(await copyText(id)).not.toContain(REWRITE);
+			const paused = await runs.getRun("alice", id);
+			expect(paused.display.pause).toMatchObject({ kind: "provider-limit", provider: "Made-up b" });
+			expect(paused.steps[11]?.display).toMatchObject({
+				label: "Review round 2",
+				members: [
+					{ letter: "A", score: 70, verdict: "yes", status: "ran" },
+					{ letter: "B", score: null, verdict: null, status: "limited" },
+				],
+			});
+			expect(JSON.stringify(paused.steps[11]?.display)).not.toContain("Reviewed by");
+			const saved = (await outputs(id)).get("triage_1");
+			expect(saved).toMatchObject({ changed: true });
+			if (how === "by hand") await runs.resumeRun("alice", id);
+			else await elapse(id);
+			expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+			const steps = await outputs(id);
+			expect(steps.get("triage_1")).toEqual(saved);
+			expect(steps.get("review_2")).toMatchObject({
+				round: 2,
+				reviewOnly: true,
+				sha256: (steps.get("fit_triage") as { sha256: string }).sha256,
+			});
+			expect(await rounds(id)).toEqual([1, 1, 2, 2]);
+			expect(asks("triage")).toBe(1);
+			expect(
+				models.asked
+					.filter((ask) => ask.step === "review")
+					.map((ask) => ask.model)
+					.sort(),
+			).toEqual(["made-up-a", "made-up-a", "made-up-b", "made-up-b", "made-up-b"]);
+			expect(await copyText(id)).toContain(REWRITE);
+		},
+		120_000,
+	);
 
 	async function elapse(id: string) {
 		const by = sql`make_interval(secs => 120)`;
@@ -1819,6 +1824,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				expect((await reports()).at(-1)).toContain((await runs.getRun("alice", id)).display.failure);
 			}
 		}, 120_000);
+		it("says the draft couldn't be read, on the job and in the report, when both replies were unreadable", async () => {
+			write([]);
+			models.writer.draft = [reply("Here is your draft, but not as JSON.")];
+			const id = await queue();
+			expect(await drive(id)).toMatchObject({ status: "failed" });
+			expect(asks("draft")).toBe(2);
+			const { failure } = (await runs.getRun("alice", id)).display;
+			expect(failure).toMatch(/^The model's answer couldn't be read\. Retry to ask again\./);
+			expect(await reports()).toEqual([expect.stringContaining(` ${failure} `)]);
+		}, 120_000);
 		it("retries finish in the same run without another model call", async () => {
 			const id = await queue();
 			await through(id, "answers");
@@ -1826,14 +1841,16 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			const { StepFailed } = await import("../runs/procedure");
 			const finishing = await import("./finish");
 			const fail = vi.spyOn(finishing, "finish").mockImplementationOnce(() => {
-				throw new StepFailed("Try delivery again.");
+				throw new StepFailed(`Try delivery again. ${made.facts[0]?.id} waited since 2026-12-20T22:28:36.835Z.`);
 			});
 			try {
 				expect(await drive(id)).toMatchObject({ status: "failed" });
 			} finally {
 				fail.mockRestore();
 			}
-			expect((await card())?.targetingNotes).toMatch(/^Try delivery again\.[\s\S]+## Written by/);
+			expect((await card())?.targetingNotes).toMatch(
+				/^Try delivery again\. "[^"\n]+" waited since 2026-12-20\.\n[\s\S]+## Written by/,
+			);
 			expect((await card())?.targetingReviews).toEqual([]);
 			expect((await linked(id)).isLocked).toBe(false);
 			expect(await queue()).toBe(id);

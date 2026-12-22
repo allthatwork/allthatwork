@@ -339,7 +339,7 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 
 	const [[pages], groups, resumes] = await Promise.all([
 		db
-			.select({ copy: tables.resume.resumePages, account: tables.user.resumePages })
+			.select({ copy: tables.resume.resumePages, account: tables.user.resumePages, timezone: tables.user.timezone })
 			.from(tables.resume)
 			.innerJoin(tables.user, eq(tables.user.id, tables.resume.userId))
 			.where(eq(tables.resume.id, copyId)),
@@ -369,10 +369,12 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 	if (!source) throw new RetryBuildError("The resume copy is gone.");
 	const base = parseResumeData(source.data);
 	const baseName = resumes.find((resume) => resume.id === baseId)?.name;
-	// For the messages about a length the build can't reach. Optional: runs saved before these existed still read.
-	const length: { lengthFrom?: LengthFrom; baseName?: string } = {
+	// The first two are for the messages about a length the build can't reach, the timezone for the days in the note.
+	// Optional: runs saved before these existed still read.
+	const added: { lengthFrom?: LengthFrom; baseName?: string; timezone?: string } = {
 		lengthFrom: pages.copy === null ? "account" : "resume",
 		...(baseName ? { baseName } : {}),
+		timezone: pages.timezone || "UTC",
 	};
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 
@@ -393,7 +395,7 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 			copyId,
 			base,
 			pageTarget: pages.copy ?? pages.account,
-			...length,
+			...added,
 			facts: context.facts.map(({ id, text, category }) => ({ id, text, category, group: groupOf.get(id) ?? null })),
 			stories: context.stories,
 			preferences: preferencesForAi(context.profile),

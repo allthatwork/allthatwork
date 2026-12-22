@@ -310,6 +310,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			})
 			.where(eq(tables.application.id, "app"));
 
+		await getDb().update(tables.user).set({ timezone: "Pacific/Auckland" }).where(eq(tables.user.id, "alice"));
 		const { id } = await start();
 		expect((await drive(id)).status).toBe("completed");
 		const output = await setupOf(id);
@@ -322,6 +323,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			copyId: copies[0]?.id,
 			pageTarget: 2,
 			lengthFrom: "account",
+			timezone: "Pacific/Auckland",
 			baseName: "Resume base",
 			lineup: {
 				writer: { id: "second" },

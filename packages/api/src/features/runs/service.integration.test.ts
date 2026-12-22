@@ -13,6 +13,7 @@ import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
 import { runsDto } from "../../dto/runs";
 import { truncateCascade } from "../../test-database";
+import { RESUME_PACKAGE } from "../build/procedure";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { defineProcedure, needsInput, providerLimit, StepFailed } from "./procedure";
 
@@ -960,6 +961,74 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(await runOf(id)).toMatchObject({ status: "completed", pauseReason: null });
 		expect(calls).toHaveBeenCalledTimes(2);
 	});
+
+	it.each([
+		{ step: "review_1", by: "hand", asked: ["3-B"] },
+		{ step: "review_2", by: "hand", asked: ["4-B"] },
+		{ step: "review_1", by: "itself", asked: [] },
+		{ step: "triage_1", by: "hand", asked: [] },
+	])(
+		"lets only the paused round's limited reviewers be asked now: $step, resumed by $by",
+		async ({ step, by, asked }) => {
+			const clock = appClock();
+			const deadline = new Date(Date.now() + 60_000);
+			let paused = false;
+			const registry = {
+				[RESUME_PACKAGE]: defineProcedure({
+					name: RESUME_PACKAGE,
+					steps: ["setup", "review_1", "triage_1", "review_2"].map((key) => ({
+						key,
+						run: async () => {
+							if (key !== step || paused) return { output: { firstReviewRound: 3 } };
+							paused = true;
+							return providerLimit(deadline);
+						},
+					})),
+				}),
+			};
+			const { id } = await service.startRun(
+				{ userId: "alice", procedure: RESUME_PACKAGE, applicationId: "alice-app" },
+				registry,
+			);
+			await drive(id, registry);
+			const review = tables.careerBuildReview;
+			const later = new Date(Date.now() + 3_600_000);
+			const since = new Date(Date.now() - 3_600_000);
+			await getDb()
+				.insert(review)
+				.values(
+					[2, 3, 4].flatMap((round) =>
+						(["ran", "limited", "failed"] as const).map((status, n) => ({
+							userId: "alice",
+							runId: id,
+							round,
+							letter: "ABC".charAt(n),
+							model: "made-up",
+							independent: true,
+							status,
+							pdfSha256: "made-up",
+							limitedUntil: later,
+							limitedSince: since,
+							failures: n,
+						})),
+					),
+				);
+			const before = Date.now();
+			if (by === "hand") await service.resumeRun("alice", id);
+			else clock.passTo(deadline);
+			expect((await drive(id, registry)).status).toBe(by === "hand" ? "completed" : "paused");
+			if (by === "itself") expect(await worker.workNextRun(registry)).toBe(true);
+			const rows = await getDb().select().from(review).where(eq(review.runId, id));
+			const changed = rows.filter((row) => row.limitedUntil?.getTime() !== later.getTime());
+			expect(changed.map((row) => `${row.round}-${row.letter}`)).toEqual(asked);
+			for (const row of changed) {
+				expect(row.limitedUntil?.getTime()).toBeGreaterThanOrEqual(before);
+				expect(row.limitedUntil?.getTime()).toBeLessThanOrEqual(Date.now());
+			}
+			expect(rows.every((row) => row.limitedSince?.getTime() === since.getTime())).toBe(true);
+			expect(rows.map((row) => row.failures).sort()).toEqual([0, 0, 0, 1, 1, 1, 2, 2, 2]);
+		},
+	);
 
 	it("runs a group's steps side by side, and a sibling that pauses keeps the finished ones", async () => {
 		const seen = recorder();

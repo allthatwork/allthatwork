@@ -1,6 +1,7 @@
 import type { NoteOutputs } from "./note";
 import { describe, expect, it } from "vite-plus/test";
-import { composeTargetingNote } from "./note";
+import fc from "fast-check";
+import { composeTargetingNote, readable } from "./note";
 
 // Saved outputs as the steps leave them, for a made-up person and employer.
 const outputs = {
@@ -10,6 +11,11 @@ const outputs = {
 		sourceUrl: "https://jobs.example.test/fictional/1",
 		posting: { text: "", source: null, savedAt: "2026-12-17T09:00:00.000Z", readAt: "2026-12-18T10:00:00.000Z" },
 		card: { foundBy: "A made-up search agent", source: "Made-up board", searchNotes: null, notes: null },
+		facts: [
+			{ id: "fact-1", text: "Ran a made-up build farm of 400 imaginary machines for a studio." },
+			{ id: "fact-2", text: "Cut build time by half." },
+			{ id: "fact-3", text: "Moved 40 services to Kubernetes | Nomad." },
+		],
 	},
 	draft: {
 		leftOut: { facts: 4, stories: 1 },
@@ -20,8 +26,8 @@ const outputs = {
 			secondaryLane: "Data",
 			role: "Runs the build farm and its pipelines.",
 			centralRequirements: [
-				{ requirement: "Build farm at scale", factIds: ["f1", "f2"], scope: "paid", coverage: "direct" },
-				{ requirement: "Kubernetes", factIds: ["f3"], scope: "both", coverage: "direct" },
+				{ requirement: "Build farm at scale", factIds: ["fact-1", "fact-2"], scope: "paid", coverage: "direct" },
+				{ requirement: "Kubernetes", factIds: ["fact-3"], scope: "both", coverage: "direct" },
 				{ requirement: "Rust | Go", factIds: [], scope: "not-recorded", coverage: "open" },
 			],
 			requirements: [
@@ -29,7 +35,7 @@ const outputs = {
 					requirement: "Kubernetes",
 					origin: "posting",
 					knowledge: "supported",
-					factIds: ["f3"],
+					factIds: ["fact-3"],
 					wording: "Moved 40 services to Kubernetes.",
 					onPage: "supported",
 				},
@@ -73,14 +79,14 @@ describe("composeTargetingNote", () => {
 		expect(composeTargetingNote(outputs)).toBe(`# Targeting note: Platform Engineer at Fictional Robotics
 
 - **Posting:** https://jobs.example.test/fictional/1
-- **Posting saved:** 2026-12-17T09:00:00.000Z
+- **Posting saved:** 2026-12-17
 - **Source:** Made-up board, found by A made-up search agent
 - **Classification:** intersection. Platform work with a data side.
 - **Primary lane:** Platform
 - **Secondary lane:** Data
 - Hey, note this: The posting asks for a clearance.
-- Hey, note this: On-call is unknown. The posting doesn't say.
 - Hey, note this: Travel is not met.
+- Not stated in the posting: On-call.
 
 ## The role
 
@@ -90,15 +96,15 @@ Runs the build farm and its pipelines.
 
 | Requirement | Evidence | Scope | Coverage |
 | --- | --- | --- | --- |
-| Build farm at scale | f1, f2 | paid | direct |
-| Kubernetes | f3 | both | direct |
+| Build farm at scale | "Ran a made-up build farm of 400 imaginary…"; "Cut build time by half." | paid | direct |
+| Kubernetes | "Moved 40 services to Kubernetes \\| Nomad." | both | direct |
 | Rust \\| Go | none | not-recorded | open |
 
 ## Requirement table
 
 | Requirement | Origin | In Knowledge | Evidence | Resume wording | On the page |
 | --- | --- | --- | --- | --- | --- |
-| Kubernetes | posting | supported | f3 | Moved 40 services to Kubernetes. | supported |
+| Kubernetes | posting | supported | "Moved 40 services to Kubernetes \\| Nomad." | Moved 40 services to Kubernetes. | supported |
 
 | Preference check | Status | Note |
 | --- | --- | --- |
@@ -131,6 +137,156 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 
 - Rust isn't in Knowledge.
 `);
+	});
+
+	describe("the days in it", () => {
+		const savedAs = (posting: { savedAt: string | null; readAt?: string }, timezone?: string) => {
+			const setup = { ...outputs.setup, ...(timezone ? { timezone } : {}) };
+			const note = composeTargetingNote({
+				...outputs,
+				setup: { ...setup, posting: { ...setup.posting, ...posting } },
+			} as NoteOutputs);
+			return /^- \*\*Posting saved:\*\* (.*)$/m.exec(note)?.[1];
+		};
+
+		it("are the account's, on either side of midnight UTC, and UTC in a run saved before the timezone was", () => {
+			const late = "2026-12-20T22:28:36.835Z";
+			expect(savedAs({ savedAt: late }, "Pacific/Auckland")).toBe("2026-12-21");
+			expect(savedAs({ savedAt: "2026-12-20T03:00:00.000Z" }, "America/Los_Angeles")).toBe("2026-12-19");
+			expect(savedAs({ savedAt: null, readAt: late }, "Pacific/Auckland")).toBe("read 2026-12-21");
+			expect(savedAs({ savedAt: late })).toBe("2026-12-20");
+			expect(savedAs({ savedAt: null, readAt: late })).toBe("read 2026-12-20");
+		});
+
+		it("name the day a limited reviewer's limit ends, and leave the posting's link as it is", () => {
+			const link = "https://jobs.example.test/1?at=2026-12-20T22:28:36Z&ref=fact-1";
+			const reason = "At its provider limit until 2026-12-20T22:28:36.835Z.";
+			const note = composeTargetingNote({
+				...outputs,
+				setup: { ...outputs.setup, sourceUrl: link, timezone: "Pacific/Auckland" },
+				review_1: { round: 1, independent: true, reviewers: [{ letter: "A", model: "m", status: "limited", reason }] },
+			} as unknown as NoteOutputs);
+			expect(note).toContain(`- **Posting:** ${link}\n`);
+			expect(note).toContain("No review (limited): At its provider limit until 2026-12-21. |");
+		});
+	});
+
+	it("puts every check the posting doesn't answer on one line, after a line each for the ones not met", () => {
+		const check = (name: string, status: string) => ({ check: name, status, note: `About ${name}.` });
+		const noteOf = (...preferenceChecks: object[]) =>
+			composeTargetingNote({
+				...outputs,
+				draft: { ...outputs.draft, targeting: { ...outputs.draft.targeting, postingConcerns: [], preferenceChecks } },
+			} as NoteOutputs);
+		const note = noteOf(
+			check("Pay", "unknown"),
+			check("Travel", "not-met"),
+			check("Office days", "unknown"),
+			check("Relocation", "not-met"),
+			check("Lane", "met"),
+			check("On-call", "unknown"),
+		);
+		expect(note.slice(note.indexOf("- **Secondary lane:**"), note.indexOf("\n\n## The role"))).toBe(
+			[
+				"- **Secondary lane:** Data",
+				"- Hey, note this: Travel is not met. About Travel.",
+				"- Hey, note this: Relocation is not met. About Relocation.",
+				"- Not stated in the posting: Pay, Office days, On-call.",
+			].join("\n"),
+		);
+		expect(note).toContain("| Pay | unknown | About Pay. |");
+		expect(noteOf(check("Lane", "met"))).not.toContain("Not stated in the posting");
+	});
+
+	it("names facts by their words, never an id or a raw time, in the note of a build with two rounds", () => {
+		const id = (n: number) => `01a29570-a73c-7000-8000-00000000000${n}`;
+		const facts = [
+			{ id: id(1), text: "Ran a made-up build farm of 400 imaginary machines for a studio." },
+			{ id: id(2), text: "Wrote C | C++\ntools." },
+		];
+		const [farm, tools] = ['"Ran a made-up build farm of 400 imaginary\u2026"', '"Wrote C \\| C++ tools."'];
+		const { targeting } = outputs.draft;
+		const row = { ...targeting.requirements[0], factIds: [id(1), id(9)] };
+		const round = {
+			independent: true,
+			reviewers: [{ letter: "A", model: "m", status: "ran", fit: 60, verdict: "no" }],
+		};
+		const note = composeTargetingNote({
+			...outputs,
+			setup: { ...outputs.setup, facts, base: { sections: { projects: { items: [] } } } },
+			draft: {
+				...outputs.draft,
+				targeting: {
+					...targeting,
+					classificationWhy: `Rests on ${id(1)}.`,
+					centralRequirements: [{ ...targeting.centralRequirements[0], factIds: [id(1), id(2)] }],
+					requirements: [row],
+				},
+			},
+			editor: {
+				seen: "text",
+				visual: "fail",
+				problems: [`page 1: ${id(1)} is cut`],
+				findings: [{ rating: "high", bulletId: null, finding: `Repeats ${id(2)}.` }],
+				rewrites: [],
+				swap: null,
+				projects: [],
+				requirements: [],
+				gaps: [],
+				changed: false,
+			},
+			review_1: { round: 1, ...round },
+			triage_1: {
+				changed: true,
+				findings: [
+					{
+						finding: `Understates ${id(1)}`,
+						letters: ["A"],
+						kind: "rule-break",
+						done: "fixed",
+						why: `Misstated fact on the page (fact ${id(2)})`,
+					},
+				],
+				edits: [{ change: `Now says what (${id(1)}) says.` }],
+				dropped: [{ finding: "f2", text: "A rewrite.", reason: `it leaves out ${id(2)}` }],
+			},
+			review_2: { round: 2, ...round },
+		} as unknown as NoteOutputs);
+
+		expect(note).toContain(`Rests on ${farm}.`);
+		expect(note).toContain(`| Build farm at scale | ${farm}; ${tools} | paid |`);
+		expect(note).toContain(`| supported | ${farm}; a fact no longer listed | Moved 40`);
+		expect(note).toContain(`- page 1: ${farm} is cut\n`);
+		expect(note).toContain(`|   | Repeats ${tools}. |`);
+		expect(note).toContain(
+			`| Understates ${farm} | A | rule break | fixed | Misstated fact on the page (fact ${tools}) |`,
+		);
+		expect(note).toContain(`- "A rewrite." (finding f2): it leaves out ${tools}.\n`);
+		expect(note).toContain(`- Now says what (${farm}) says.\n`);
+		expect(note).not.toMatch(/01a29570|\dT\d\d:/);
+		expect(note.match(/Not stated in the posting/g)).toHaveLength(1);
+	});
+
+	it("cuts the name of a fact written without spaces", () => {
+		const facts = [{ id: "f1", text: "架空".repeat(200) }] as NoteOutputs["setup"]["facts"];
+		expect(readable("f1", { facts })).toBe(`"${"架空".repeat(50)}\u2026"`);
+	});
+
+	it("leaves a text without a known id or a raw time unchanged, whatever it holds", () => {
+		const facts = [{ id: "f1", text: "One." }] as NoteOutputs["setup"]["facts"];
+		fc.assert(
+			fc.property(
+				fc.array(fc.constantFrom("f10", "xf1", "f1x", "éf1", " ", "$&", "|", "2026-12-20", "f2", ".")),
+				(words) => {
+					const text = words.join(" ");
+					expect(readable(text, { facts })).toBe(text);
+					expect(readable(text, { facts: [] })).toBe(text);
+					expect(readable(`${text} f1 ${text}`, { facts })).toBe(`${text} "One." ${text}`);
+				},
+			),
+		);
+		// Not a real time: left as it is instead of failing the note.
+		expect(readable("2026-13-45T00:00:00Z", { facts })).toBe("2026-13-45T00:00:00Z");
 	});
 
 	describe("the line for a short length", () => {
@@ -183,9 +339,9 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			},
 		} as NoteOutputs);
 		expect(note).toContain(
-			"- **Posting:** pasted into the application\n- **Posting saved:** read 2026-12-18T10:00:00.000Z\n- **Classification:**",
+			"- **Posting:** pasted into the application\n- **Posting saved:** read 2026-12-18\n- **Classification:**",
 		);
-		expect(note).not.toMatch(/Secondary lane|Hey, note this|Left out by the AI limits/);
+		expect(note).not.toMatch(/Secondary lane|Hey, note this|Not stated|Left out by the AI limits/);
 		expect(note).toContain("### Projects\n\nNo projects in Knowledge.");
 		expect(note).toContain("## Gaps\n\nNone.\n");
 	});
@@ -232,7 +388,9 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			},
 		} as unknown as NoteOutputs);
 
-		expect(note).toContain("| Kubernetes | posting | supported | f3 | Moved 40 services to Kubernetes. | partial |");
+		expect(note).toContain(
+			'| Kubernetes | posting | supported | "Moved 40 services to Kubernetes \\| Nomad." | Moved 40 services to Kubernetes. | partial |',
+		);
 		expect(note.slice(note.indexOf("## Mechanical checks"))).toBe(`## Mechanical checks
 
 - ATS checks: score 91 (1 error, 2 warnings, 0 notes); 1 the resume ignores left out.
@@ -670,7 +828,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			ats: "greenhouse",
 			fields: 12,
 			answers: [
-				{ id: "a1", question: "Why\n us?", answer: "The secret answer text.", factIds: ["f1", "f2"] },
+				{ id: "a1", question: "Why\n us?", answer: "The secret answer text.", factIds: ["fact-2", "gone"] },
 				{ id: "a2", question: `Long ${"q".repeat(300)}`, answer: "Yes", factIds: [] },
 			],
 			left: [
@@ -698,7 +856,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				[
 					"## Application answers",
 					"",
-					'- "Why us?" (facts: f1, f2)',
+					'- "Why us?" (facts: "Cut build time by half."; a fact no longer listed)',
 					`- "Long ${"q".repeat(195)}\u2026" (facts: none)`,
 					"",
 					"An answer you already had for the same question was kept.",

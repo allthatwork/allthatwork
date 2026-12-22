@@ -79,7 +79,7 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 		expect(summary).toContain(text);
 });
 
-it("gives a run saved before the AI-writing pass and the support check the note it was saved with, byte for byte", () => {
+it("writes the note of a run saved before the AI-writing pass and the support check without a word about either", () => {
 	const { setup, draftStep, draft, long } = fixture(3);
 	const by = draftStep.writtenBy;
 	const fit = (tries: number) => ({
@@ -151,7 +151,7 @@ it("gives a run saved before the AI-writing pass and the support check the note 
 		"# Targeting note: Gameplay Engineer at Fictional Arcade
 
 		- **Posting:** https://jobs.example.test/fictional-arcade/1
-		- **Posting saved:** read 2026-12-18T10:00:00.000Z
+		- **Posting saved:** read 2026-12-18
 		- **Classification:** core-fit. Gameplay systems are the role.
 		- **Primary lane:** Gameplay
 
@@ -201,7 +201,7 @@ it("gives a run saved before the AI-writing pass and the support check the note 
 
 		| Requirement | Origin | In Knowledge | Evidence | Resume wording | On the page |
 		| --- | --- | --- | --- | --- | --- |
-		| Combat systems | posting | supported | f-2 | combat system | partial |
+		| Combat systems | posting | supported | "Architected and implemented core combat system including hit…" | combat system | partial |
 
 		| Preference check | Status | Note |
 		| --- | --- | --- |
@@ -258,6 +258,30 @@ it("gives a run saved before the AI-writing pass and the support check the note 
 	`);
 	const saved = new Map<string, unknown>([...Object.entries(inputs), ["finish", structuredClone(output)]]);
 	expect(deliveryError(saved, { targetingReviews: [], targetingNotes: null })).toBeNull();
+});
+
+it("delivers a finished run whose note is in the wording from before the timezone was saved, but not with other reviews", () => {
+	const { setup, draftStep } = fixture(3);
+	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
+	const skipped = { skipped: "stretch: one review round" };
+	const deliver = (timezone: string | undefined, change: object) => {
+		const inputs = {
+			setup: { ...setup, timezone },
+			draft: draftStep,
+			review_1: { round: 1, reviewOnly: true, independent: true, reviewers: [{ ...row, independent: true }] },
+			triage_1: skipped,
+			review_2: skipped,
+		};
+		const saved = { ...inputs, finish: { ...finish(inputs).output, ...change } };
+		return deliveryError(new Map(Object.entries(saved)), { targetingReviews: [], targetingNotes: null });
+	};
+	const refused = "The saved package no longer matches its reviews.";
+	const old = { targetingNotes: "- **Posting saved:** read 2026-12-18T10:00:00.000Z\n| Combat systems | f-2 |" };
+	expect(deliver(undefined, old)).toBeNull();
+	expect(deliver(undefined, { ...old, targetingReviews: [] })).toBe(refused);
+	expect(deliver(undefined, { ...old, targetingPrimaryLane: "Tools" })).toBe(refused);
+	expect(deliver("UTC", {})).toBeNull();
+	expect(deliver("UTC", old)).toBe(refused);
 });
 
 it("names the job in both notifications and explains the failure", () => {

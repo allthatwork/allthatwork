@@ -13,7 +13,7 @@ import { lockUser } from "../documents/ownership";
 import { reportRun } from "../dorel/reports";
 import { ROLE_SEARCH } from "../search/procedure";
 import { newerSearch } from "../search/retry";
-import { presentRun } from "./display";
+import { presentRun, reviewRound } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
 import { procedures } from "./procedures";
@@ -207,6 +207,25 @@ async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$i
 		});
 }
 
+/**
+ * Lets a build's round paused on its limited reviewers ask them again at once instead of at the time the provider gave:
+ * the person may have raised the limit. `limitedSince` and `failures` stay, so the 24 hours still count from the first.
+ */
+async function askLimitedReviewersNow(tx: DbOrTx, runId: string, stepKey: string) {
+	const step = tables.careerRunStep;
+	const [setup] = await tx
+		.select({ output: step.output })
+		.from(step)
+		.where(and(eq(step.runId, runId), eq(step.key, "setup")));
+	const round = reviewRound(stepKey, setup?.output);
+	if (round === null) return;
+	const review = tables.careerBuildReview;
+	await tx
+		.update(review)
+		.set({ limitedUntil: new Date() })
+		.where(and(eq(review.runId, runId), eq(review.round, round), eq(review.status, "limited")));
+}
+
 export const runsService = {
 	/** Queues a run of the procedure, with all its steps pending. One active run per application and procedure. */
 	startRun: (input: StartInput, registry: ProcedureRegistry = procedures) =>
@@ -300,6 +319,8 @@ export const runsService = {
 						.for("update");
 					if (!live) throw new ORPCError("CONFLICT", { message: "The build conversation changed." });
 				}
+				if (run.procedure === RESUME_PACKAGE && pause.kind === "provider-limit")
+					await askLimitedReviewersNow(tx, run.id, pause.step);
 				const deliver = await reportRun(tx, userId, runId, conversation ? "posting-reply" : "resume");
 				await tx
 					.update(step)

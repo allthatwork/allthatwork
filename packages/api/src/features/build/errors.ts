@@ -9,6 +9,7 @@ export const SHARED_ID = "Two entries of the base resume share";
 export const PDF_CHANGED =
 	"The resume copy is no longer the one the build fitted: it was changed after the fit step, so the reviewers would read another PDF. Start a new build to review the copy as it is now.";
 export const EDITOR_BROKE_RULE = "The editor broke a rule:";
+export const DRAFT_UNREADABLE = "The draft's reply couldn't be read.";
 export const EDITOR_UNREADABLE = "The editor's reply couldn't be read.";
 export const TRIAGE_UNREADABLE = "Triage's reply couldn't be read.";
 export const TRIAGE_BROKE_RULE = "Triage broke a rule:";

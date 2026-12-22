@@ -11,7 +11,7 @@ import { applicationService } from "../applications/service";
 import { careerService } from "../career/service";
 import { documentsService } from "../documents/service";
 import { sameOutput } from "../runs/procedure";
-import { composeTargetingNote } from "./note";
+import { composeTargetingNote, readable } from "./note";
 import { isSkipped } from "./reviewed-data";
 import { unchanged } from "./triage";
 
@@ -91,8 +91,12 @@ function merged(saved: ReadonlyMap<string, unknown>, job: History) {
 
 /** Check the saved finish and API limits against the locked job before publishing anything. */
 export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History) {
-	if (!sameOutput(saved.get("finish"), prepare(Object.fromEntries(saved) as NoteOutputs)))
-		return "The saved package no longer matches its reviews.";
+	const outputs = Object.fromEntries(saved) as NoteOutputs;
+	const result = saved.get("finish") as ReturnType<typeof prepare> | undefined;
+	const again = prepare(outputs);
+	// A run set up before the timezone was saved can hold a note in the old wording, with raw times and fact ids.
+	if (!outputs.setup.timezone && result) again.targetingNotes = result.targetingNotes;
+	if (!sameOutput(result, again)) return "The saved package no longer matches its reviews.";
 	if (!targetingSchema.safeParse(merged(saved, job)).success)
 		return "The package and earlier results do not fit on this application. Check the targeting note and reviews.";
 	return null;
@@ -146,7 +150,7 @@ export const publish: NonNullable<Procedure["onEnd"]> = async (tx, run, end) => 
 	try {
 		await tx.transaction(async (savepoint) => {
 			const warning = "The resume made for this job holds the build's last try and wasn't reviewed in full.";
-			const header = `${reason}\n${warning}`;
+			const header = `${outputs.setup ? readable(reason, outputs.setup) : reason}\n${warning}`;
 			const note = outputs.setup && outputs.draft ? `${header}\n\n${composeTargetingNote(outputs)}` : header;
 			const prefix =
 				withHistory(note, job.targetingNotes).length <= MAX_APPLICATION_TARGETING_NOTES_CHARS ? note : header;

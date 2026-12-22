@@ -65,6 +65,12 @@ export const ANSWERS_RERUNS = 1;
 /** How much of a form's question the note repeats: enough to find it on the form. */
 export const NOTE_QUESTION_CHARS = 200;
 
+/** How many of a fact's words the note names it by. */
+export const NOTE_FACT_WORDS = 8;
+
+/** The longest such name, for a fact written without spaces, as in Japanese. */
+export const NOTE_FACT_CHARS = 100;
+
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 

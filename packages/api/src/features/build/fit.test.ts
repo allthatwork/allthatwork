@@ -84,7 +84,8 @@ vi.mock("@reactive-resume/db/client", () => ({
 	db: new Proxy({}, { get: () => () => Promise.reject(new Error("The fit step read the database.")) }),
 }));
 
-const { fitDraft, fitEditor, TITLE_LINES_MISSING, COPY_LOCKED, missingTitleLines } = await import("./fit");
+const { failingChecks, fitDraft, fitEditor, TITLE_LINES_MISSING, COPY_LOCKED, missingTitleLines } =
+	await import("./fit");
 const { COPY_GONE } = await import("./procedure");
 const { FIT_MOVES_MAX, FIT_TRIES } = await import("./limits");
 const { LAYOUT_FAILS, nothingToRemove, stillTooLong, stillTooShort } = await import("./errors");
@@ -710,6 +711,41 @@ describe("fit_draft", () => {
 		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(COPY_GONE);
 		copy.refuse = new ORPCError("RESUME_LOCKED", { status: 403 });
 		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(COPY_LOCKED);
+	});
+});
+
+describe("failingChecks", () => {
+	it("names a heading left alone, and a cut entry, by title: a section's id only when its title is empty", () => {
+		const data = storedBase();
+		const id = "019becaf-0b87-7000-8000-000000000001";
+		const custom = { ...data.sections.experience, id, type: "experience" as const, title: "Made-up Residencies" };
+		data.customSections = [custom] as typeof data.customSections;
+		data.summary.title = "About me";
+		data.sections.education.title = "Schooling";
+		data.sections.awards.title = " ";
+		const [entry] = custom.items;
+		const checks = {
+			length: { pass: true },
+			pageBreaks: {
+				pass: false,
+				entries: [{ sectionId: id, itemId: entry?.id, headerPage: 1, bodyPage: 2 }],
+				roles: [],
+				headings: [id, "summary", "education", "awards", "gone"].map((sectionId) => ({ sectionId, page: 1 })),
+			},
+			boldBullets: { pass: true },
+			contact: { pass: true },
+			links: { pass: true },
+			emDash: { pass: true },
+		};
+		const alone = (title: string) => `the "${title}" heading is alone at the foot of page 1`;
+		expect(
+			failingChecks({ measure: { checks }, missing: [], data } as unknown as Parameters<typeof failingChecks>[0]),
+		).toEqual([
+			`page breaks (${[
+				`"${entry?.company}" starts on page 1 and goes on on page 2`,
+				...["Made-up Residencies", "About me", "Schooling", "awards", "gone"].map(alone),
+			].join("; ")})`,
+		]);
 	});
 });
 
