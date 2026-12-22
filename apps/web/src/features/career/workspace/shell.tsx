@@ -7,7 +7,7 @@ import { Trans } from "@lingui/react/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { m, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { WORKSPACE_TABS } from "@reactive-resume/schema/career";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -52,6 +52,8 @@ export type WorkspaceSearch = {
 	warmup?: boolean | undefined;
 	/** Messages opens with the offer form ("Add the offer's terms"). */
 	offer?: "new" | undefined;
+	/** Moves to the overview's Build section once, then leaves the address (the waiting line's link). */
+	show?: "build" | undefined;
 	/** The interview round to work on, when a link names one (a later round of the same application). */
 	round?: string | undefined;
 };
@@ -148,13 +150,27 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 			replace: true,
 		});
 	}, [coach, applicationId, requested, search, navigate, queryClient]);
+	// The overview moves to Build once it has loaded; a tab has no Build section, so there it only leaves the address.
+	const show = search.show;
+	const onBuildShown = () =>
+		void navigate({
+			to: "/dashboard/applications/$applicationId/{-$tab}",
+			params: { applicationId, tab: requested },
+			search: { ...search, show: undefined },
+			replace: true,
+			resetScroll: false,
+		});
+	const leaveShow = useEffectEvent(onBuildShown);
+	useEffect(() => {
+		if (show && requested) leaveShow();
+	}, [show, requested]);
 	// Motion's reduced-motion setting keeps opacity fades; the tab swap ends at once instead.
 	const reduceMotion = useReducedMotion();
 
 	if (query.isPending)
 		return (
 			// E3: the page at its final size, the crumb real, the rest still grey, and the loader with its words.
-			<Page className="h-svh flex-none overflow-y-auto">
+			<Page className="relative h-svh flex-none overflow-y-auto">
 				<PageBody>
 					<div className="flex min-h-7 items-center">
 						<Crumb>
@@ -240,7 +256,9 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const editingId = editing ? editing.id : (interview?.id ?? null);
 	const editingInterview = application.activity.filter(isInterview).find((entry) => entry.id === editingId);
 	return (
-		<Page className="h-svh flex-none overflow-y-auto">
+		// `relative` keeps the screen-reader text inside this scroller. Without it the text stretches the document, and
+		// moving to Build scrolls the whole app.
+		<Page className="relative h-svh flex-none overflow-y-auto">
 			<PageBody className={!requested ? "pb-0" : undefined}>
 				<div className="flex min-h-7 items-center justify-between gap-3">
 					{!requested && (
@@ -282,6 +300,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 							savedFailed={saved.isError}
 							onRetrySaved={() => void saved.refetch()}
 							go={go}
+							{...(show ? { onBuildShown } : {})}
 							onDetails={(opener) => {
 								detailsOpener.current = opener;
 								openSearch({ details: true });

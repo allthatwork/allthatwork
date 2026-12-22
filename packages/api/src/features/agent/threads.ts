@@ -1,4 +1,5 @@
 import z from "zod";
+import { THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 import { protectedProcedure } from "../../context";
 import {
 	agentThreadSchema,
@@ -7,7 +8,7 @@ import {
 	threadAttentionSchema,
 } from "../../dto/agent";
 import { paginationShape } from "../../pagination";
-import { THREAD_TEXT_MAX, THREAD_LIST_MAX, ATTENTION_RUNS_MAX } from "./limits";
+import { THREAD_TEXT_MAX, ATTENTION_RUNS_MAX } from "./limits";
 import { mapAgentEnvironmentError } from "./routing";
 import { agentService } from "./service";
 
@@ -19,7 +20,7 @@ export const threadsRouter = {
 			tags: ["Agent"],
 			operationId: "listAgentThreads",
 			summary: "List agent threads",
-			description: `Up to ${THREAD_LIST_MAX} conversations, archived ones included, newest first. The query matches titles and message text, ignoring case.`,
+			description: `Up to ${THREAD_LIST_MAX} conversations, archived ones included, newest first. The query matches titles and message text, ignoring case. With an ID, only that conversation, however old, or an empty list when it is deleted or not yours.`,
 		})
 		.use(mapAgentEnvironmentError)
 		.output(z.array(threadListRowSchema))
@@ -30,6 +31,11 @@ export const threadsRouter = {
 					limit: paginationShape.limit.describe(
 						"Maximum results (1–100). With no pagination fields, returns the first conversation page.",
 					),
+					id: z
+						.string()
+						.min(1)
+						.optional()
+						.describe("One conversation's ID, to read its row even when it is older than the first page."),
 					query: z
 						.string()
 						.trim()

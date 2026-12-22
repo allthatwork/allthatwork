@@ -32,6 +32,8 @@ export function useConversationActions({ onDeleted }: ActionsOptions = {}) {
 		try {
 			await client.agent.threads.update({ id: thread.id, title: next });
 		} catch (error) {
+			// The refresh below never reads an older page, so its rows go back by hand here and in the other two.
+			patch(thread.id, { title: thread.title });
 			toastError(error, t`Couldn't rename this conversation. Try again.`);
 		}
 		void refresh();
@@ -42,6 +44,8 @@ export function useConversationActions({ onDeleted }: ActionsOptions = {}) {
 		try {
 			await client.agent.threads.update({ id: thread.id, archived: false });
 		} catch (error) {
+			// Undo of an archive brings the row as it was before that archive.
+			patch(thread.id, { archivedAt: thread.archivedAt ?? new Date() });
 			// The server refuses (CONFLICT) when its application, resume or letter has another live conversation: trying
 			// again can't help, so say which one to archive first.
 			toastError(error, t`Couldn't unarchive this conversation. Try again.`, {
@@ -61,6 +65,7 @@ export function useConversationActions({ onDeleted }: ActionsOptions = {}) {
 		try {
 			await client.agent.threads.update({ id: thread.id, archived: true });
 		} catch (error) {
+			patch(thread.id, { archivedAt: thread.archivedAt });
 			toastError(error, t`Couldn't archive this conversation. Try again.`);
 			void refresh();
 			return;

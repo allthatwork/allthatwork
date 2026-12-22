@@ -1,8 +1,12 @@
-// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+// @vitest-environment happy-dom
+import fc from "fast-check";
 import {
 	groupByDay,
+	joinPages,
 	openingConversation,
+	pushedOut,
+	readOlder,
 	readLastConversation,
 	writeLastConversation,
 	yesterdayKey,
@@ -121,5 +125,75 @@ describe("the last conversation, kept per account", () => {
 		});
 		expect(() => writeLastConversation("account-1", "thread-a")).not.toThrow();
 		expect(readLastConversation("account-1")).toBeNull();
+	});
+});
+
+describe("the list in pages", () => {
+	const at = (id: string, minute: number) => ({ id, lastMessageAt: new Date(minute * 60_000) });
+
+	it("tells a row pushed off a full page from a deleted one, and keeps none of a page that isn't full", () => {
+		const before = [at("c", 3), at("b", 2), at("a", 1)];
+		expect(pushedOut(before, [at("d", 4), at("c", 3), at("b", 2)], 3).map((row) => row.id)).toEqual(["a"]);
+		// b was deleted and an older one moved up.
+		expect(pushedOut(before, [at("c", 3), at("a", 1), at("z", 0)], 3)).toEqual([]);
+		expect(pushedOut(before, [at("c", 3), at("b", 2)], 3)).toEqual([]);
+		expect(pushedOut([], [], 3)).toEqual([]);
+	});
+
+	it("shows every conversation once, in order, however chats start, get a message or are deleted between presses, here or elsewhere", async () => {
+		const step = fc.oneof(
+			{ weight: 3, arbitrary: fc.constant({ kind: "older" as const, at: 0 }) },
+			{ weight: 1, arbitrary: fc.constant({ kind: "new" as const, at: 0 }) },
+			{ weight: 1, arbitrary: fc.record({ kind: fc.constant("message" as const), at: fc.nat(30) }) },
+			{ weight: 1, arbitrary: fc.record({ kind: fc.constant("delete" as const), at: fc.nat(30) }) },
+			// Another tab's: this list doesn't hear about it for its older rows.
+			{ weight: 2, arbitrary: fc.record({ kind: fc.constant("gone" as const), at: fc.nat(30) }) },
+		);
+		await fc.assert(
+			fc.asyncProperty(
+				fc.integer({ min: 0, max: 14 }),
+				fc.integer({ min: 1, max: 5 }),
+				fc.integer({ min: 2, max: 4 }),
+				fc.array(step, { maxLength: 25 }),
+				async (count, max, size, steps) => {
+					let clock = count;
+					let server = Array.from({ length: count }, (_, index) => at(`t${index}`, count - index));
+					let first = server.slice(0, max);
+					let older: typeof server = [];
+					const refresh = () => {
+						const next = server.slice(0, max);
+						older = joinPages(pushedOut(first, next, max), older);
+						first = next;
+					};
+					const load = async () => {
+						const page = await readOlder(joinPages(first, older), size, async (offset) =>
+							server.slice(offset, offset + size),
+						);
+						older = joinPages(older, page);
+						return page.length === size;
+					};
+					for (const { kind, at: index } of steps) {
+						const shown = joinPages(first, older);
+						const target = shown[index % Math.max(1, shown.length)];
+						if (kind === "older") await load();
+						if (kind === "new") server = [at(`n${++clock}`, clock), ...server];
+						if (kind === "message" && target)
+							server = [at(target.id, ++clock), ...server.filter((row) => row.id !== target.id)];
+						if (kind === "gone" && target) server = server.filter((row) => row.id !== target.id);
+						if (kind === "delete" && target) {
+							server = server.filter((row) => row.id !== target.id);
+							older = older.filter((row) => row.id !== target.id);
+						}
+						refresh();
+					}
+					while (await load());
+					const kept = new Set(server.map((row) => row.id));
+					const shown = joinPages(first, older).filter((row) => kept.has(row.id));
+					expect(shown.toSorted((a, b) => +b.lastMessageAt - +a.lastMessageAt).map((row) => row.id)).toEqual(
+						server.map((row) => row.id),
+					);
+				},
+			),
+		);
 	});
 });

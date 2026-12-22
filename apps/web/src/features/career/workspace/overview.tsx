@@ -48,6 +48,8 @@ type Props = Pick<WorkspaceTabProps, "application" | "interview" | "now" | "go">
 	saved: SavedItem[];
 	onDetails: (opener: HTMLButtonElement) => void;
 	onEdit: () => void;
+	/** Moves to Build once it has loaded, then says so (`?show=build`). */
+	onBuildShown?: () => void;
 	savedPending: boolean;
 	savedFailed: boolean;
 	onRetrySaved: () => void;
@@ -62,6 +64,7 @@ export function ApplicationOverview({
 	go,
 	onDetails,
 	onEdit,
+	onBuildShown,
 	savedPending,
 	savedFailed,
 	onRetrySaved,
@@ -322,7 +325,7 @@ export function ApplicationOverview({
 							/>
 							<AssessmentContext application={application} />
 						</List>
-						<ApplicationBuild application={application} />
+						<ApplicationBuild application={application} onShown={onBuildShown} />
 						<div className="pt-6">
 							<ApplicationKnowledge applicationId={application.id} />
 						</div>

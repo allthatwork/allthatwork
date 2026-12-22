@@ -24,6 +24,8 @@ export const Route = createFileRoute("/dashboard/applications/$applicationId/{-$
 		warmup: z.boolean().optional().catch(undefined),
 		// "Add the offer's terms": Messages opens with the offer form.
 		offer: z.literal("new").optional().catch(undefined),
+		// The waiting line's link to a build with no conversation: the overview, on its Build section.
+		show: z.literal("build").optional().catch(undefined),
 		// The interview round to work on, from links to a later round of the same application.
 		round: z.string().min(1).optional().catch(undefined),
 	}),

@@ -12,6 +12,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { EMPTY_WORKSPACE, offerTermsSchema } from "@reactive-resume/schema/career";
 import { Workspace } from "./shell";
 import { useDorelPanel } from "@/features/dorel/store";
+import { setAccountScope } from "@/libs/auth/account-scope";
 
 const api = vi.hoisted(() => ({
 	saved: vi.fn(),
@@ -21,6 +22,9 @@ const api = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	timeZone: "UTC",
 	threads: vi.fn(),
+	lookup: vi.fn(),
+	runs: vi.fn(),
+	run: vi.fn(),
 }));
 vi.mock("@/libs/orpc/client", () => {
 	const endpoint = (name: string, queryFn = async (): Promise<unknown> => [], mutationFn = vi.fn()) => ({
@@ -43,7 +47,17 @@ vi.mock("@/libs/orpc/client", () => {
 				linkApplication: endpoint("linkApplication"),
 			},
 			coverLetters: { create: endpoint("createLetter") },
-			agent: { threads: { list: endpoint("threads", api.threads) } },
+			agent: {
+				threads: {
+					list: {
+						...endpoint("threads", api.threads),
+						queryOptions: ({ input }: { input?: { id: string } } = {}) =>
+							input
+								? { queryKey: ["threads", input.id], queryFn: () => api.lookup(input.id) }
+								: { queryKey: ["threads"], queryFn: api.threads, staleTime: Infinity },
+					},
+				},
+			},
 			career: {
 				answers: {
 					list: endpoint("reviewedAnswers"),
@@ -60,9 +74,10 @@ vi.mock("@/libs/orpc/client", () => {
 				generate: endpoint("generate"),
 			},
 		},
-		client: { career: { generate: vi.fn() } },
+		client: { career: { generate: vi.fn() }, runs: { forApplication: api.runs, get: api.run } },
 	};
 });
+vi.mock("@/features/runs/build-steps", () => ({ BuildSteps: () => <p>The steps</p>, BuildProgress: () => null }));
 vi.mock("@tanstack/react-router", () => ({
 	createLink: (Component: React.ComponentType<{ children: ReactNode }>) => Component,
 	useNavigate: () => api.navigate,
@@ -206,6 +221,8 @@ beforeEach(() => {
 	api.workspace.mockResolvedValue(current);
 	api.documents.mockResolvedValue([]);
 	api.save.mockResolvedValue(current);
+	api.lookup.mockResolvedValue([]);
+	api.runs.mockResolvedValue([]);
 	i18n.loadAndActivate({ locale: "en-US", messages: {} });
 });
 afterEach(() => {
@@ -541,6 +558,24 @@ describe("an old link to the coach", () => {
 		);
 	});
 
+	it("opens one of its conversations that is older than the list, looked up by its ID", async () => {
+		api.lookup.mockResolvedValue([thread("years-old", new Date("2024-11-01T12:00:00Z"))]);
+		mount(undefined, { search: { coach: "years-old" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "conversations", conversation: "years-old" }),
+		);
+		expect(api.lookup).toHaveBeenCalledExactlyOnceWith("years-old");
+		expect(api.threads).toHaveBeenCalledOnce();
+	});
+
+	it("leaves a failed look-up to Conversations, which tries again and offers Retry", async () => {
+		api.lookup.mockRejectedValue(new Error("offline"));
+		mount(undefined, { search: { coach: "years-old" } });
+		await waitFor(() =>
+			expect(useDorelPanel.getState()).toMatchObject({ open: true, tab: "conversations", conversation: "years-old" }),
+		);
+	});
+
 	it("opens an archived conversation it names under Conversations, read-only there", async () => {
 		mount(undefined, { search: { coach: "earlier" } });
 		await waitFor(() =>
@@ -554,4 +589,87 @@ it("links the company name back to the application overview from a tab", () => {
 	for (const link of screen.getAllByRole("link", { name: /Harbor/ })) {
 		expect(link.getAttribute("href")).toBe("#shell-application/");
 	}
+});
+
+describe("the waiting line's link to Build (?show=build)", () => {
+	const run = {
+		id: "run",
+		applicationId: application.id,
+		procedure: "resume-package",
+		status: "failed",
+		createdAt: application.createdAt,
+		updatedAt: application.updatedAt,
+		steps: [],
+		display: { subject: { company: "Harbor", role: "Engineer" }, pause: null },
+	};
+	const scrolled = vi.fn();
+	const left = () => api.navigate.mock.calls.filter(([to]) => "show" in to.search && to.search.show === undefined);
+	beforeEach(() => {
+		setAccountScope("shell-user");
+		vi.spyOn(HTMLElement.prototype, "scrollIntoView").mockImplementation(function (this: HTMLElement) {
+			scrolled(this.getAttribute("aria-label"));
+		});
+		api.runs.mockResolvedValue([run]);
+	});
+	afterEach(() => {
+		setAccountScope(null);
+		vi.restoreAllMocks();
+	});
+
+	it("waits for Build to load, then moves focus and the page there and leaves the address, once", async () => {
+		let answer = (_run: object) => {};
+		api.run.mockReturnValue(
+			new Promise((resolve) => {
+				answer = resolve;
+			}),
+		);
+		const { client } = mount(undefined, { overview: true, search: { show: "build", details: true } });
+		await waitFor(() => expect(api.run).toHaveBeenCalled());
+		expect(left()).toEqual([]);
+		expect(scrolled).not.toHaveBeenCalled();
+		await act(async () => answer(run));
+		const build = await screen.findByRole("region", { name: "Build" });
+		await waitFor(() => expect(build).toHaveFocus());
+		expect(within(build).getByText("The steps")).toBeInTheDocument();
+		expect(scrolled.mock.calls).toEqual([["Build"]]);
+		expect(left()).toEqual([
+			[
+				{
+					to: "/dashboard/applications/$applicationId/{-$tab}",
+					params: { applicationId: application.id, tab: undefined },
+					search: { show: undefined, details: true },
+					replace: true,
+					resetScroll: false,
+				},
+			],
+		]);
+		// The run is read again as it goes on; that never moves the page a second time.
+		await act(() => client.refetchQueries({ queryKey: ["builds"] }));
+		expect(scrolled).toHaveBeenCalledOnce();
+		expect(left()).toHaveLength(1);
+	});
+
+	it("gives up quietly when the application has no build", async () => {
+		api.runs.mockResolvedValue([]);
+		mount(undefined, { overview: true, search: { show: "build" } });
+		await waitFor(() => expect(left()).toHaveLength(1));
+		expect(scrolled).not.toHaveBeenCalled();
+		expect(screen.queryByRole("region", { name: "Build" })).toBeNull();
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("only leaves the address on a tab, which has no Build", async () => {
+		mount(undefined, { search: { show: "build" } });
+		await waitFor(() => expect(left()).toHaveLength(1));
+		expect(left()[0]?.[0].params).toEqual({ applicationId: application.id, tab: "apply" });
+		expect(scrolled).not.toHaveBeenCalled();
+	});
+
+	it("stays where it is without the link", async () => {
+		api.run.mockResolvedValue(run);
+		mount(undefined, { overview: true });
+		await screen.findByRole("region", { name: "Build" });
+		expect(scrolled).not.toHaveBeenCalled();
+		expect(left()).toEqual([]);
+	});
 });

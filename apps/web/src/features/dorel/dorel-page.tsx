@@ -2,17 +2,16 @@ import type { Conversation } from "./conversations";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { RUN_POLL_MS } from "../runs/limits";
 import { useConversationActions } from "./actions";
 import { WaitingLine } from "./attention";
 import { ConversationList } from "./conversation-list";
+import { useConversationPages, useOpenConversation } from "./conversation-pages";
 import {
 	isLive,
 	NEW_CHAT,
@@ -27,7 +26,6 @@ import { Page, PageBody } from "@/components/calm/page";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { SetUpAi } from "@/features/ai/set-up-ai";
-import { orpc } from "@/libs/orpc/client";
 
 type DorelPageProps = {
 	/** The conversation in the address; `new` for a new chat; none opens on the conversation you were last in. */
@@ -46,7 +44,8 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	const userId = session.user.id;
 	const breakpoint = useBreakpoint();
 	const wide = breakpoint === "desktop" || breakpoint === "wide";
-	const threads = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchInterval: RUN_POLL_MS });
+	const pages = useConversationPages();
+	const { threads } = pages;
 	const [earlier, setEarlier] = useState(false);
 
 	const isNew = conversationId === NEW_CHAT || (conversationId === undefined && offerIds.length > 0);
@@ -71,7 +70,10 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	if (!landing && pinned !== undefined) setPinned(undefined);
 	if (landing && threads.data && pinned === undefined) setPinned(opening);
 	const shownId = isNew ? null : (requested ?? (wide ? (pinned !== undefined ? pinned : opening) : undefined));
-	const summary = shownId ? all.find((thread) => thread.id === shownId) : undefined;
+	const conversationRow = useOpenConversation(shownId, pages, actions.hidden);
+	const { summary, missing } = conversationRow;
+	// Gone while it was open here: the page opens as if just arrived.
+	if (missing && requested === null && pinned !== undefined) setPinned(undefined);
 	// A conversation that is already archived when it opens (a reload, a link) shows with its row, under Earlier
 	// conversations. One archived while open stays where the list was.
 	const [seen, setSeen] = useState<string | null>(null);
@@ -81,30 +83,11 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 	}
 
 	// A conversation that opens elsewhere goes there; one deleted or never there opens the page again.
-	// The list may be older than the address (a search result, ⌘K, another tab's new chat): read it again once before
-	// calling a conversation gone.
-	const found = requested !== null && all.some((thread) => thread.id === requested);
-	const [checked, setChecked] = useState<string | null>(null);
-	const [reread, setReread] = useState<string | null>(null);
-	const loaded = threads.isSuccess && !threads.isFetching;
-	if (requested !== null && loaded && !found && checked !== requested) setChecked(requested);
-	const missing = requested !== null && loaded && !found && reread === requested;
-	const { refetch } = threads;
-	useEffect(() => {
-		if (checked === null) return;
-		let current = true;
-		void refetch().then(() => {
-			if (current) setReread(checked);
-		});
-		return () => {
-			current = false;
-		};
-	}, [checked, refetch]);
 	const elsewhere = summary !== undefined && !opensHere(summary);
 	useEffect(() => {
 		if (elsewhere && summary)
 			void navigate({ to: "/agent/$threadId", params: { threadId: summary.id }, replace: true });
-		else if (missing) toLanding();
+		else if (missing && requested !== null) toLanding();
 	});
 
 	// The page reopens on the conversation you were last in.
@@ -140,7 +123,8 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 		<ConversationList
 			loading={threads.isPending}
 			failed={threads.isError}
-			threads={threads.data ?? []}
+			threads={pages.rows}
+			older={pages.older}
 			// On a phone the list marks the conversation you were last in.
 			currentId={shownId ?? (wide ? null : opening)}
 			earlier={earlier}
@@ -163,6 +147,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 				empty: threads.data?.length === 0,
 				refetch: () => void threads.refetch(),
 			}}
+			lookup={conversationRow}
 			offerIds={offerIds}
 			actions={actions}
 			onCreated={onCreated}

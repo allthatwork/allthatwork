@@ -10,9 +10,9 @@ import { useMediaQuery } from "usehooks-ts";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
-import { RUN_POLL_MS } from "../runs/limits";
 import { useConversationActions } from "./actions";
 import { ConversationList } from "./conversation-list";
+import { useConversationPages } from "./conversation-pages";
 import { liveConversationOf, NEW_CHAT } from "./conversations";
 import { HEARTBEAT_MS, FOLLOW_READ_MS } from "./limits";
 import { DorelPanel, LIST } from "./panel";
@@ -79,7 +79,8 @@ export function AssistantWindow({ user }: WindowProps) {
 	const navigate = useNavigate();
 	const wide = useMediaQuery("(min-width: 900px)");
 	const [earlier, setEarlier] = useState(false);
-	const { data: threads = [] } = useQuery({ ...orpc.agent.threads.list.queryOptions(), refetchInterval: RUN_POLL_MS });
+	const pages = useConversationPages();
+	const threads = pages.threads.data ?? [];
 	const actions = useConversationActions({
 		onDeleted: (thread) => {
 			if (thread.id === conversation) choose(LIST);
@@ -253,9 +254,10 @@ export function AssistantWindow({ user }: WindowProps) {
 			if (!window.opener || window.opener.closed || next.pathname.startsWith("/dorel")) return false;
 			if (next.pathname.startsWith("/dashboard/dorel") || next.pathname.startsWith("/agent/")) {
 				const id = next.pathname.split("/").at(-1);
-				const thread = threads.find((item) => item.id === id);
+				const thread = pages.rows.find((item) => item.id === id);
 				if (thread?.scope === "document") openDocument(thread);
-				else choose(thread?.id ?? (id === NEW_CHAT ? NEW_CHAT : LIST));
+				// One the list doesn't have is looked up where it opens; one that is gone shows the list.
+				else choose(!id || id === "dorel" ? LIST : id);
 				return true;
 			}
 			if (next.pathname.startsWith("/dashboard") || next.pathname.startsWith("/builder")) {
@@ -376,7 +378,8 @@ export function AssistantWindow({ user }: WindowProps) {
 		list: wide ? (
 			<div className="p-3">
 				<ConversationList
-					threads={threads}
+					threads={pages.rows}
+					older={pages.older}
 					currentId={current ?? null}
 					earlier={earlier}
 					onEarlierChange={setEarlier}

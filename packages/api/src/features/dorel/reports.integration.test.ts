@@ -396,6 +396,53 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		await runs.cancelRun(userId, id);
 		expect((await waiting()).runs).toEqual([]);
 	});
+	it("keeps a failed build waiting through archiving and reading, and reports its retry in a new conversation", async () => {
+		let fail = true;
+		const registry = {
+			[procedure]: {
+				name: procedure,
+				steps: [
+					{
+						key: "setup",
+						run: async () => {
+							if (fail) throw new StepFailed("PRIVATE");
+							return { output: "ok" };
+						},
+					},
+				],
+			},
+		};
+		const { id } = await runs.startRun(start, registry);
+		await work(registry);
+		const [old] = await list();
+		if (!old) throw new Error("No conversation");
+		const total = async () => (await threads.attention({ userId })).total;
+		const transcript = async () => (await threads.get({ userId, id: old.id })).messages;
+		const before = await transcript();
+		expect(await total()).toBe(1);
+
+		// None of this acts on the run: archive, open by ID, read, and the application's own list of builds.
+		await threads.update({ userId, id: old.id, archived: true });
+		expect(await threads.attention({ userId })).toMatchObject({ total: 1, runs: [{ threadId: null, run: { id } }] });
+		expect(await threads.list({ userId, id: old.id })).toMatchObject([{ id: old.id, archivedAt: expect.any(Date) }]);
+		await threads.update({ userId, id: old.id, read: true, readMessageId: before.at(-1)?.id });
+		expect((await runs.forApplication(userId, applicationId)).map((run) => run.id)).toEqual([id]);
+		await runs.getRun(userId, id);
+		expect(await total()).toBe(1);
+		expect(await list()).toHaveLength(1);
+
+		fail = false;
+		await runs.retryRun(userId, id, registry);
+		expect(await total()).toBe(0);
+		await work(registry);
+		const live = (await list()).filter((thread) => !thread.archivedAt);
+		expect(live).toMatchObject([{ applicationId, run: { id, status: "completed" } }]);
+		expect(live[0]?.id).not.toBe(old.id);
+		expect(JSON.stringify((await threads.get({ userId, id: live[0]?.id ?? "" })).messages)).toContain("is built");
+		// The archived one keeps its transcript, and stays archived.
+		expect(await transcript()).toEqual(before);
+		expect(await threads.list({ userId, id: old.id })).toMatchObject([{ archivedAt: expect.any(Date) }]);
+	});
 	it("reports the full waiting count beyond the first page", async () => {
 		await pool.query(`insert into application(id,user_id,company,role) select 'job'||i,'alice','Company','Role' from generate_series(1,501) i;
  insert into career_run(id,user_id,application_id,procedure,status) select 'run'||i,'alice','job'||i,'resume-package','failed' from generate_series(1,501) i`);

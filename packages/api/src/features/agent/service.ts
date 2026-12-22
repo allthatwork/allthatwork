@@ -35,6 +35,7 @@ import * as schema from "@reactive-resume/db/schema";
 import { env } from "@reactive-resume/env/server";
 import { canApplyTo, withEditedText } from "@reactive-resume/resume/proposals";
 import { aiOperationIds } from "@reactive-resume/schema/ai-usage";
+import { THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 import { buildConversationTitle, generateId } from "@reactive-resume/utils/string";
 import { secondsToMs } from "@reactive-resume/utils/time";
 import { isUniqueViolation } from "../../db-errors";
@@ -73,7 +74,7 @@ import {
 	resolveDocumentEdits,
 	withUsableTailoring,
 } from "./document";
-import { THREAD_LIST_MAX, THREAD_PAGE_DEFAULT } from "./limits";
+import { THREAD_PAGE_DEFAULT } from "./limits";
 import { findOrCreateThread, liveSubject } from "./live";
 import { mergeClientToolResponses } from "./messages-merge";
 import {
@@ -1415,11 +1416,21 @@ export const agentService = {
 	threads: {
 		/** Every conversation, newest first, with its document and outcome, for past conversations. */
 		list: async (
-			input: { userId: string; query?: string | undefined; limit?: number | undefined; offset?: number | undefined },
+			input: {
+				userId: string;
+				id?: string | undefined;
+				query?: string | undefined;
+				limit?: number | undefined;
+				offset?: number | undefined;
+			},
 			headers?: Headers,
 		) => {
 			assertAgentEnvironment();
-			const where = and(visibleThreads(input.userId), input.query ? threadMatches(input.query) : undefined);
+			const where = and(
+				visibleThreads(input.userId),
+				input.id === undefined ? undefined : eq(schema.agentThread.id, input.id),
+				input.query ? threadMatches(input.query) : undefined,
+			);
 			const limit = Math.min(
 				input.limit ?? (input.offset === undefined ? THREAD_LIST_MAX : THREAD_PAGE_DEFAULT),
 				THREAD_LIST_MAX,

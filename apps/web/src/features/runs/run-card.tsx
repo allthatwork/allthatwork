@@ -1,7 +1,7 @@
 import type { Application } from "@/features/applications/types";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
-import { createContext, use, useId, useState } from "react";
+import { createContext, use, useCallback, useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { create } from "zustand";
 import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -50,11 +50,34 @@ function Loading() {
 	);
 }
 
-type ApplicationBuildProps = { application: Pick<Application, "id" | "targetingBuildStatus"> };
+type ApplicationBuildProps = {
+	application: Pick<Application, "id" | "targetingBuildStatus">;
+	/** Given, the section takes focus once its run has loaded, then says so; at once when there is no build. */
+	onShown?: (() => void) | undefined;
+};
 
-export function ApplicationBuild({ application }: ApplicationBuildProps) {
+export function ApplicationBuild({ application, onShown }: ApplicationBuildProps) {
 	const { accountId, generation } = useBuildScope();
 	const latest = useLatestBuild(application.id, application.targetingBuildStatus);
+	const { refetch } = latest;
+	// The overview can be open since before this build: read the newest one again, once, before moving to it.
+	const asked = !!onShown && !!accountId;
+	const [checked, setChecked] = useState(false);
+	useEffect(() => {
+		if (!asked) return;
+		let current = true;
+		void refetch({ cancelRefetch: false }).then(() => current && setChecked(true));
+		return () => {
+			current = false;
+			setChecked(false);
+		};
+	}, [asked, refetch]);
+	const ready = asked && checked && !latest.isFetching;
+	const none = ready && latest.isSuccess && !latest.data;
+	const giveUp = useEffectEvent(() => onShown?.());
+	useEffect(() => {
+		if (none) giveUp();
+	}, [none]);
 	if (!accountId) return null;
 	if (latest.isPending) return <Loading />;
 	if (latest.isError && !latest.data) return <Unavailable retry={() => void latest.refetch()} />;
@@ -64,6 +87,7 @@ export function ApplicationBuild({ application }: ApplicationBuildProps) {
 			key={generation + ":" + latest.data.id}
 			applicationId={application.id}
 			id={latest.data.id}
+			onShown={ready ? onShown : undefined}
 			retryLatest={latest.isError ? () => void latest.refetch() : undefined}
 		/>
 	);
@@ -73,19 +97,34 @@ type SectionProps = {
 	applicationId: string;
 	id: string;
 	retryLatest: (() => void) | undefined;
+	onShown: (() => void) | undefined;
 };
 
-function Section({ applicationId, id, retryLatest }: SectionProps) {
+function Section({ applicationId, id, retryLatest, onShown }: SectionProps) {
 	const { generation } = useBuildScope();
-	const { run, isPending, isError, refetch } = useBuild(id);
+	const { run, isPending, isFetching, isError, refetch } = useBuild(id);
 	const time = useCareerTime();
 	const [slot, setSlot] = useState<HTMLSpanElement | null>(null);
+	const section = useRef<HTMLElement | null>(null);
+	const track = useCallback((element: HTMLElement) => {
+		section.current = element;
+		return register(element);
+	}, []);
+	const ready = !!onShown && !isFetching && run?.applicationId === applicationId;
+	const show = useEffectEvent(() => {
+		section.current?.focus({ preventScroll: true });
+		section.current?.scrollIntoView({ block: "start" });
+		onShown?.();
+	});
+	useEffect(() => {
+		if (ready) show();
+	}, [ready]);
 	if (isPending) return <Loading />;
 	if (!run || run.applicationId !== applicationId) return <Unavailable retry={() => void refetch()} />;
 	return (
 		<section
 			aria-label={t`Build`}
-			ref={register}
+			ref={track}
 			data-build={id}
 			data-application={applicationId}
 			data-generation={generation}

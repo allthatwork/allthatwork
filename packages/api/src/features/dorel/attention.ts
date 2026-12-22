@@ -6,8 +6,8 @@ import {
 	careerRun as run,
 	careerRunStep as step,
 } from "@reactive-resume/db/schema";
-import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
-import { ATTENTION_RUNS_MAX, THREAD_LIST_MAX } from "../agent/limits";
+import { BUILD_MODELS_LIST_MAX, THREAD_LIST_MAX } from "@reactive-resume/schema/career";
+import { ATTENTION_RUNS_MAX } from "../agent/limits";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { failure, membersOf, pauseInfo, stepLabel } from "../runs/display";

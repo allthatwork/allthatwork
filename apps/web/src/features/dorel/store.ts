@@ -1,6 +1,8 @@
+import type { Conversation } from "./conversations";
 import type { QueryClient } from "@tanstack/react-query";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { create } from "zustand/react";
+import { lookupOptions } from "./conversation-pages";
 import { liveConversationOf } from "./conversations";
 import { focusWindow } from "./window-state";
 import { orpc } from "@/libs/orpc/client";
@@ -70,18 +72,27 @@ export function closeDorelPanel(instant = false) {
 export const toggleDorelPanel = (instant = false) =>
 	focusWindow() ? undefined : useDorelPanel.getState().open ? closeDorelPanel(instant) : openDorelPanel(instant);
 
+const openConversation = (id: string) =>
+	useDorelPanel.setState({ open: true, tab: "conversations", conversation: id, instant: false, focus: true });
+
 /**
  * An old link to an application's coach (`?coach=`, and `/agent/<id>` for an application's conversation): the panel
  * on This application. A link naming another of its conversations (an archived one, read-only) opens that one under
- * Conversations, so This application only ever shows the live one; an id that isn't one of its own is ignored.
+ * Conversations, so This application only ever shows the live one; an id that isn't one of its own is ignored. When
+ * the look-up fails, Conversations tries it again and offers Retry.
  */
 export async function openFromCoachLink(queryClient: QueryClient, applicationId: string, coach: true | string) {
 	const threads =
 		coach === true ? [] : await queryClient.fetchQuery(orpc.agent.threads.list.queryOptions()).catch(() => []);
 	// A conversation id counts only when it is one of this application's: another's would show beside the wrong page.
-	const named = threads.find(
-		(thread) => thread.id === coach && thread.scope === "application" && thread.applicationId === applicationId,
-	);
+	const own = (thread: Conversation) =>
+		thread.id === coach && thread.scope === "application" && thread.applicationId === applicationId;
+	let named = threads.find(own);
+	if (!named && coach !== true) {
+		const found = await queryClient.fetchQuery(lookupOptions(coach)).catch(() => null);
+		if (!found) return openConversation(coach);
+		named = found.find(own);
+	}
 	if (!named || named.id === liveConversationOf(threads, applicationId)?.id) return openDorelPanel();
-	useDorelPanel.setState({ open: true, tab: "conversations", conversation: named.id, instant: false, focus: true });
+	openConversation(named.id);
 }

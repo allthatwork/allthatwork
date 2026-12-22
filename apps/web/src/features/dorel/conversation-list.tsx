@@ -1,4 +1,5 @@
 import type { ConversationActions } from "./actions";
+import type { ConversationPages } from "./conversation-pages";
 import type { Conversation } from "./conversations";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import type { ReactElement, ReactNode } from "react";
@@ -38,8 +39,10 @@ import { orpc } from "@/libs/orpc/client";
 const SEARCH_PAUSE = 300;
 
 type ConversationListProps = {
-	/** Every conversation, archived ones included, as `threads.list` returns them. */
+	/** The loaded conversations, archived ones included, as `threads.list` returns them. */
 	threads: readonly Conversation[];
+	/** The way to the ones past them; null when there are no more. */
+	older?: ConversationPages["older"];
 	loading?: boolean;
 	failed?: boolean;
 	/** The conversation shown beside the list (or, on a phone, the one you were last in): its row is marked. */
@@ -63,6 +66,7 @@ type ConversationListProps = {
  */
 export function ConversationList({
 	threads,
+	older,
 	currentId,
 	earlier,
 	onEarlierChange,
@@ -97,6 +101,7 @@ export function ConversationList({
 					: needsYou(thread.run)),
 	);
 	const days = useDayHeadings(shown);
+	const more = searching || (!earlier && filter !== "all") ? null : older;
 	const [renaming, setRenaming] = useState<string | null>(null);
 
 	const empty = (searching ? found.isError : failed) ? (
@@ -175,29 +180,47 @@ export function ConversationList({
 					</h2>
 				</div>
 			)}
-			{shown.length === 0 ? (
-				<p role="status" className="py-4 text-[13px]/[18px] text-ink-3 lg:px-[18px]">
-					{empty}
+			{shown.length === 0
+				? // With more to load, an empty list isn't known to be empty.
+					!more && (
+						<p role="status" className="py-4 text-[13px]/[18px] text-ink-3 lg:px-[18px]">
+							{empty}
+						</p>
+					)
+				: days.map(({ day, label, threads: rows }) => (
+						<section key={day}>
+							<h2 className="pt-4 pb-1 text-[13px]/[18px] font-semibold text-ink-2 lg:px-[18px] lg:pt-3.5">{label}</h2>
+							<List className="lg:px-5">
+								{rows.map((thread) => (
+									<ConversationRow
+										key={thread.id}
+										thread={thread}
+										current={thread.id === currentId}
+										renaming={renaming === thread.id}
+										onRenamingChange={(on) => setRenaming(on ? thread.id : null)}
+										link={rowLink(thread)}
+										actions={actions}
+									/>
+								))}
+							</List>
+						</section>
+					))}
+			{more && (
+				<p className="flex flex-wrap gap-x-2 pt-3 text-[13px]/[18px] text-ink-3 lg:px-[18px]">
+					<button
+						type="button"
+						className="font-medium text-accent-text hover:underline disabled:opacity-50"
+						disabled={more.loading}
+						onClick={more.load}
+					>
+						<Trans>Show older conversations</Trans>
+					</button>
+					{more.failed && (
+						<span role="alert">
+							<Trans>Couldn't load conversations. Try again.</Trans>
+						</span>
+					)}
 				</p>
-			) : (
-				days.map(({ day, label, threads: rows }) => (
-					<section key={day}>
-						<h2 className="pt-4 pb-1 text-[13px]/[18px] font-semibold text-ink-2 lg:px-[18px] lg:pt-3.5">{label}</h2>
-						<List className="lg:px-5">
-							{rows.map((thread) => (
-								<ConversationRow
-									key={thread.id}
-									thread={thread}
-									current={thread.id === currentId}
-									renaming={renaming === thread.id}
-									onRenamingChange={(on) => setRenaming(on ? thread.id : null)}
-									link={rowLink(thread)}
-									actions={actions}
-								/>
-							))}
-						</List>
-					</section>
-				))
 			)}
 			{!earlier && (
 				<div className="mt-3 grid justify-items-start gap-1 border-line pt-3 pb-3 text-[13px]/[18px] text-ink-3 lg:mx-[18px] lg:border-t">

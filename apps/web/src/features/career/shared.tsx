@@ -236,7 +236,7 @@ type QueryUndoOptions<T> = {
 	prepare: () => Promise<PreparedRequest<T>>;
 	hide: () => void;
 } & (
-	| { restore: () => void }
+	| { restore: () => void | Promise<void> }
 	/** Lists with their own retry controls can wait for the next successful server read themselves. */
 	| { awaitRead: () => void; canRetry: () => boolean }
 );
@@ -263,7 +263,7 @@ export function withQueryUndo<T>({
 		if (!retry && "awaitRead" in recovery) recovery.awaitRead();
 		try {
 			await queryClient.invalidateQueries({ queryKey, refetchType: "all" }, { throwOnError: true });
-			if (current() && "restore" in recovery) recovery.restore();
+			if (current() && "restore" in recovery) await recovery.restore();
 		} finally {
 			// A refreshed list can hydrate detail and cancel its read, so settle the canonical target first.
 			if (current()) void invalidateMutationQueries(queryClient, queryKey);

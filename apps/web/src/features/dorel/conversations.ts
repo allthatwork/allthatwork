@@ -1,4 +1,5 @@
 import type { RouterOutput } from "@/libs/orpc/client";
+import { THREAD_LIST_MAX } from "@reactive-resume/schema/career";
 
 export type Conversation = RouterOutput["agent"]["threads"]["list"][number];
 
@@ -10,6 +11,27 @@ type Dated = { id: string; lastMessageAt: Date; archivedAt: Date | null; scope: 
 /** Newest message first; the list's own order, kept when two share a time. */
 export const newestFirst = <T extends Dated>(threads: readonly T[]) =>
 	threads.toSorted((a, b) => b.lastMessageAt.getTime() - a.lastMessageAt.getTime());
+
+/** Two runs of rows as one, without doubles; a row in both is taken from `first`. */
+export function joinPages<T extends { id: string }>(first: readonly T[], next: readonly T[]) {
+	const ids = new Set(first.map((row) => row.id));
+	return [...first, ...next.filter((row) => !ids.has(row.id))];
+}
+
+/**
+ * The rows newer ones pushed off a full first page since it was `before`. A row that left from above the page's last
+ * one was deleted instead.
+ */
+export function pushedOut<T extends Pick<Dated, "id" | "lastMessageAt">>(
+	before: readonly T[],
+	first: readonly T[],
+	max = THREAD_LIST_MAX,
+) {
+	const last = first.at(-1);
+	if (!last || first.length < max) return [];
+	const ids = new Set(first.map((row) => row.id));
+	return before.filter((row) => !ids.has(row.id) && row.lastMessageAt <= last.lastMessageAt);
+}
 
 /** Live conversations are the list; archived ones, and every one from before Dorel, sit behind Earlier conversations. */
 export const isLive = (thread: Pick<Dated, "archivedAt">) => thread.archivedAt === null;
@@ -74,4 +96,20 @@ export function openingConversation(threads: readonly Dated[], lastId: string | 
 	const live = threads.filter((thread) => isLive(thread) && opensHere(thread));
 	if (lastId && live.some((thread) => thread.id === lastId)) return lastId;
 	return newestFirst(live)[0]?.id ?? null;
+}
+
+/**
+ * The page after the loaded rows. It starts at the last of them: when a row went away elsewhere, the page starts with
+ * one the list doesn't have, so it steps back until the two meet and no conversation is skipped.
+ */
+export async function readOlder<Row extends { id: string }>(
+	rows: readonly Row[],
+	size: number,
+	read: (offset: number) => Promise<Row[]>,
+) {
+	const loaded = new Set(rows.map((row) => row.id));
+	for (let offset = Math.max(0, rows.length - 1); ; offset = Math.max(0, offset - size + 1)) {
+		const page = await read(offset);
+		if (offset === 0 || (page[0] && loaded.has(page[0].id))) return page;
+	}
 }

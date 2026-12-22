@@ -36,13 +36,27 @@ const api = vi.hoisted(() => ({
 	threads: [] as Row[],
 	attention: { runs: [] as unknown[], unread: 0, total: 0 },
 	starts: 0,
-	navigations: [] as { to: string; params?: Record<string, string | undefined> }[],
+	navigations: [] as { to: string; params?: Record<string, string | undefined>; search?: Record<string, string> }[],
 	hotkeys: new Map<string, { callback: () => void; enabled: boolean; name: string | undefined }>(),
+	/** The size of the list's first page. */
+	first: 5000,
+	/** What was asked of the server, in order: the first page, or one conversation. */
+	asked: [] as string[],
+	failLookup: false,
 }));
 
 vi.mock("@tanstack/react-router", () => ({
 	Link: ({ children, ...props }: { children?: ReactNode } & Record<string, unknown>) => (
-		<a href="#link" className={props.className as string}>
+		<a
+			href="#link"
+			className={props.className as string}
+			onClick={(event) => {
+				event.preventDefault();
+				(props.onClick as (() => void) | undefined)?.();
+				const { to, params, search } = props as unknown as (typeof api.navigations)[number];
+				api.navigations.push({ to, ...(params ? { params } : {}), ...(search ? { search } : {}) });
+			}}
+		>
 			{children}
 		</a>
 	),
@@ -62,13 +76,24 @@ vi.mock("@reactive-resume/ui/components/kbd", async (original) => ({
 	isApple: () => api.apple,
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: () => {} } }));
+vi.mock("@reactive-resume/schema/career", async (original) => ({
+	...(await original<typeof import("@reactive-resume/schema/career")>()),
+	get THREAD_LIST_MAX() {
+		return api.first;
+	},
+}));
 vi.mock("@/libs/orpc/client", () => {
 	const list = {
 		key: () => ["threads", "list"],
 		queryKey: () => ["threads", "list", ""],
-		queryOptions: (options?: { input?: { query?: string } }) => ({
-			queryKey: ["threads", "list", options?.input?.query ?? ""],
-			queryFn: async () => api.threads.map((row) => ({ ...row })),
+		queryOptions: ({ input: { id, query = "" } = {} }: { input?: { id?: string; query?: string } } = {}) => ({
+			queryKey: id === undefined ? ["threads", "list", query] : ["threads", "list", "id", id],
+			queryFn: async () => {
+				api.asked.push(id ?? "first");
+				if (id !== undefined && api.failLookup) throw new Error("offline");
+				const rows = id === undefined ? api.threads.slice(0, api.first) : api.threads.filter((row) => row.id === id);
+				return rows.map((row) => ({ ...row }));
+			},
 		}),
 	};
 	return {
@@ -276,6 +301,9 @@ beforeEach(() => {
 	api.starts = 0;
 	api.navigations = [];
 	api.hotkeys.clear();
+	api.first = 5000;
+	api.asked = [];
+	api.failLookup = false;
 	localStorage.clear();
 	sessionStorage.clear();
 	useDorelPanel.setState({ open: false, tab: "conversations", conversation: null, selected: null, focus: false });
@@ -702,8 +730,15 @@ it("leaves a listed report unread until opened, then clears its dot and lowers t
 	expect(api.threads.map((t) => t.unread)).toEqual([false, true]);
 });
 
-it("opens a waiting application even if it has no conversation, and counts runs beyond the preview", async () => {
+it.each([
+	["wide", true],
+	["tablet", true],
+	// There the panel is the whole screen, so it makes way for the page.
+	["mobile", false],
+] as const)("opens Build for a waiting run without a conversation and starts none (%s)", async (breakpoint, open) => {
 	setAccountScope("account-1");
+	api.breakpoint = breakpoint;
+	api.threads = [row("old", "Halden", { scope: "application", applicationId: "app-1", archivedAt: new Date() })];
 	api.attention = {
 		unread: 0,
 		total: 4,
@@ -714,9 +749,79 @@ it("opens a waiting application even if it has no conversation, and counts runs 
 	expect(await screen.findByRole("status")).toHaveTextContent(
 		"4 runs are waiting for you: Halden Robotics and 3 more.",
 	);
-	fireEvent.click(screen.getByRole("button", { name: "Halden Robotics" }));
-	await waitFor(() => expect(chat()).toHaveAttribute("data-thread", "conversation-1"));
-	expect(api.starts).toBe(1);
+	fireEvent.click(screen.getByRole("link", { name: "Halden Robotics" }));
+	expect(api.navigations).toEqual([
+		{
+			to: "/dashboard/applications/$applicationId/{-$tab}",
+			params: { applicationId: "app-1", tab: undefined },
+			search: { show: "build" },
+		},
+	]);
+	expect(useDorelPanel.getState().open).toBe(open);
+	expect(api.starts).toBe(0);
+	expect(api.threads.map((thread) => [thread.id, thread.archivedAt !== null])).toEqual([["old", true]]);
+	expect(screen.getByRole("button", { name: "Dorel, 4 need you" })).toBeInTheDocument();
+});
+
+describe("a conversation past the first page", () => {
+	beforeEach(() => {
+		api.first = 1;
+		api.threads = [row("newest", "The newest chat"), row("older", "An older chat")];
+		useDorelPanel.setState({ open: true, tab: "conversations", conversation: "older" });
+	});
+	const list = () => screen.findByRole("navigation", { name: "Conversations" });
+
+	it("opens by its ID, without reading the full list again", async () => {
+		show();
+		expect(await screen.findByRole("heading", { name: "An older chat" })).toBeInTheDocument();
+		expect(chat()).toHaveAttribute("data-thread", "older");
+		expect(api.asked).toEqual(["first", "older"]);
+	});
+
+	it("shows the list when it is gone", async () => {
+		useDorelPanel.setState({ conversation: "deleted-since" });
+		show();
+		expect(await list()).toBeInTheDocument();
+		expect(useDorelPanel.getState().conversation).toBe("list");
+		expect(api.asked).toEqual(["first", "deleted-since"]);
+	});
+
+	it("offers Retry and Back when the lookup fails", async () => {
+		api.failLookup = true;
+		show();
+		const alert = await screen.findByRole("alert");
+		expect(alert).toHaveTextContent("Couldn't load conversations. Try again.");
+		expect(useDorelPanel.getState().conversation).toBe("older");
+		expect(screen.getByRole("button", { name: "Back to Conversations" })).toBeInTheDocument();
+		api.failLookup = false;
+		fireEvent.click(within(alert).getByRole("button", { name: "Retry" }));
+		expect(await screen.findByRole("heading", { name: "An older chat" })).toBeInTheDocument();
+		expect(api.asked).toEqual(["first", "older", "older"]);
+	});
+
+	it("in the separate window opens a resume's with its resume, and shows the list elsewhere", async () => {
+		api.threads.push(Object.assign(row("edits", "Resume edits", { scope: "document" }), { workingResumeId: "resume" }));
+		useDorelPanel.setState({ conversation: "edits" });
+		const openDocument = vi.fn();
+		const frame = { actions: null, choose: () => {}, banner: null, list: null, manual: undefined, openDocument };
+		const inside = (value: typeof frame | null) => (
+			<I18nProvider i18n={i18n}>
+				<QueryClientProvider client={client}>
+					<WindowFrameContext value={value}>
+						<PanelConversations modelSlot={null} />
+					</WindowFrameContext>
+				</QueryClientProvider>
+			</I18nProvider>
+		);
+		const view = render(inside(frame));
+		await waitFor(() => expect(openDocument).toHaveBeenCalledOnce());
+		expect(openDocument.mock.calls[0]?.[0]).toMatchObject({ id: "edits", workingResumeId: "resume" });
+		expect(useDorelPanel.getState().conversation).toBe("edits");
+		view.unmount();
+		render(inside(null));
+		expect(await list()).toBeInTheDocument();
+		expect(openDocument).toHaveBeenCalledOnce();
+	});
 });
 
 it("refreshes a stale panel list before opening a waiting link to a new conversation", async () => {

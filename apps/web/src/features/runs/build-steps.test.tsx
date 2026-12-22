@@ -236,6 +236,52 @@ it.each(["Resume", "Retry"] as const)("shows the panel's own error when %s is ov
 	);
 	expect(document.body).not.toHaveTextContent("private-error");
 });
+it("takes focus on the newest build, with its Retry, when a link asks for it, past a failed first read", async () => {
+	const shown = vi.fn();
+	// A failed read has nothing to show yet; its own Retry goes on to the build.
+	api.list.mockRejectedValueOnce(new Error("offline"));
+	mount(build("failed"), <ApplicationBuild application={{ id: "job", targetingBuildStatus: null }} onShown={shown} />);
+	const again = await button("Try again");
+	expect(shown).not.toHaveBeenCalled();
+	fireEvent.click(again);
+	const region = await screen.findByRole("region", { name: "Build" });
+	await waitFor(() => expect(region).toHaveFocus());
+	expect(region).toHaveAttribute("data-build", "run");
+	expect(within(region).getByRole("button", { name: "Retry" })).toBeVisible();
+	expect(shown).toHaveBeenCalledOnce();
+	expect(api.retry).not.toHaveBeenCalled();
+});
+it("reads the newest build again before moving to it on a page that was already open", async () => {
+	const shown = vi.fn();
+	const application = { id: "job", targetingBuildStatus: null };
+	api.list.mockResolvedValueOnce([]);
+	const view = mount(build("failed"), <ApplicationBuild application={application} />);
+	await waitFor(() => expect(view.container).toBeEmptyDOMElement());
+	// The build ran elsewhere since; this page never heard of it.
+	view.rerender(<ApplicationBuild application={application} onShown={shown} />);
+	expect(await screen.findByRole("region", { name: "Build" })).toHaveFocus();
+	expect(shown).toHaveBeenCalledOnce();
+});
+it("waits for the build's own fresh read before moving to it, though an older copy already shows", async () => {
+	const shown = vi.fn();
+	const view = mount(build("failed"), card);
+	expect(await button("Steps")).toBeVisible();
+	let arrive = (_: Build) => {};
+	api.get.mockReturnValueOnce(new Promise<Build>((resolve) => (arrive = resolve)));
+	view.rerender(
+		<>
+			{card}
+			<ApplicationBuild application={{ id: "job", targetingBuildStatus: null }} onShown={shown} />
+		</>,
+	);
+	const region = await screen.findByRole("region", { name: "Build" });
+	await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+	expect(region).not.toHaveFocus();
+	expect(shown).not.toHaveBeenCalled();
+	act(() => arrive(build("failed")));
+	await waitFor(() => expect(region).toHaveFocus());
+	expect(shown).toHaveBeenCalledOnce();
+});
 it("explains a provider wait, including the reset time, and sends no posting", async () => {
 	const run = build("paused");
 	run.display.pause = { kind: "provider-limit", provider: "Work", until: run.createdAt };

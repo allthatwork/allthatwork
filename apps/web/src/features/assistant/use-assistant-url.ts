@@ -7,6 +7,7 @@ import { useEffect, useRef } from "react";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { openAssistantFrom } from "./open";
 import { assistantTarget, CONVERSATIONS, liveConversationOfDocument, THIS_DOCUMENT } from "./subject";
+import { lookupOptions } from "@/features/dorel/conversation-pages";
 import { useDorelPanel } from "@/features/dorel/store";
 import { useEditorStore } from "@/features/resume/editor/store";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
@@ -94,13 +95,18 @@ export function useAssistantInUrl(
 		const generation = getAccountGeneration();
 		const currentLink = () => active && reading.current === key && generation === getAccountGeneration();
 		const read = () => queryClient.fetchQuery({ ...orpc.agent.threads.list.queryOptions(), staleTime: 0 });
-		// The first request can join a list read begun before Prepare created the review.
+		// The list can miss one that is older than its first page, or that Prepare created after the read began.
+		const lookup = async () =>
+			(await queryClient.fetchQuery(lookupOptions(assistant))).find(({ id }) => id === assistant);
 		void read()
-			.then((list) => (currentLink() && !list.some((thread) => thread.id === assistant) ? read() : list))
+			.then(async (list) => {
+				const listed = list.find((thread) => thread.id === assistant);
+				return { list, named: listed ?? (currentLink() ? await lookup() : undefined) };
+			})
 			.catch(() => null)
-			.then((list) => {
+			.then((result) => {
 				if (!currentLink()) return;
-				if (!list) {
+				if (!result) {
 					// Leave the named address intact so a refresh can retry the same conversation.
 					reading.current = null;
 					const { assistantOpen, assistantTab } = useEditorStore.getState();
@@ -111,7 +117,8 @@ export function useAssistantInUrl(
 					});
 					return;
 				}
-				const target = assistantTarget(assistant, list, document);
+				const { list, named } = result;
+				const target = assistantTarget(assistant, list, document, named);
 				openAssistantOn(target, (threadId) => {
 					// Keep writes paused until this editor unmounts. A list update while the destination
 					// loads would otherwise replace the new address with a relative search update.
