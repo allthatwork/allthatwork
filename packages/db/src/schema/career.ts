@@ -13,6 +13,7 @@ import type {
 	SavedItemData,
 } from "@reactive-resume/schema/career";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
+import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import type { RunPause, RunStatus, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
 import { sql } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
@@ -247,6 +248,10 @@ export const careerRun = pg.pgTable(
 			.uniqueIndex("career_run_one_active_per_procedure")
 			.on(t.applicationId, t.procedure)
 			.where(sql`${t.status} in ('queued', 'running', 'paused')`),
+		pg
+			.uniqueIndex("career_run_one_active_search")
+			.on(t.userId)
+			.where(sql`${t.procedure} = 'role-search' and ${t.status} in ('queued', 'running', 'paused')`),
 		pg.index().on(t.status, t.leaseUntil),
 		// Looked up when the row it points to is deleted.
 		pg.index().on(t.userId),
@@ -383,6 +388,8 @@ export const careerOpportunity = pg.pgTable(
 		closesAt: pg.timestamp("closes_at", { withTimezone: true }),
 		/** Its posting disappeared from the board: out of New roles. Tracked applications aren't touched. */
 		closedAt: pg.timestamp("closed_at", { withTimezone: true }),
+		/** What the last AI search read in the posting; null until one did. */
+		assessment: pg.jsonb("assessment").$type<RoleAssessment>(),
 	},
 	(t) => [
 		pg.uniqueIndex().on(t.userId, t.url),

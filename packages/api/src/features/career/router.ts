@@ -43,6 +43,8 @@ import {
 import { runsDto } from "../../dto/runs";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
 import { startInterviewReview } from "../interview-prep/start";
+import { roleSearchInput } from "../search/roles";
+import { latestRoleSearch, startRoleSearch } from "../search/service";
 import { searchScope } from "../web-access/regions";
 import { answerRouter } from "./answer-router";
 import { generateCareer } from "./generate";
@@ -213,6 +215,33 @@ export const careerRouter = {
 		.input(id)
 		.output(applicationInput)
 		.handler(({ context, input }) => careerService.trackOpportunity(context.user.id, input.id)),
+	startRoleSearch: protectedProcedure
+		.use(aiRequestRateLimit)
+		.route({
+			method: "POST",
+			path: "/career/role-search",
+			tags: ["Career"],
+			operationId: "startRoleSearch",
+			summary: "Start an AI search",
+			description:
+				"Queues a run that takes the roles waiting in New roles, newest first, checks that each is still open and reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model. Only the posting's text is sent, never career facts or preferences. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
+		})
+		.input(roleSearchInput)
+		.output(runsDto.get.output)
+		.handler(({ context, input }) => startRoleSearch(context.user.id, input)),
+	roleSearch: protectedProcedure
+		.route({
+			method: "GET",
+			path: "/career/role-search",
+			tags: ["Career"],
+			operationId: "getRoleSearch",
+			summary: "Get the latest AI search",
+			description:
+				"Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities.",
+		})
+		.input(z.object({}))
+		.output(runsDto.get.output.nullable())
+		.handler(({ context }) => latestRoleSearch(context.user.id)),
 	profile: protectedProcedure
 		.route({
 			method: "GET",

@@ -3831,6 +3831,10 @@ msgstr "Detaljer om AI-anmodning"
 msgid "AI request history unavailable for this result."
 msgstr "Historik for AI-anmodninger er ikke tilgængelig for dette resultat."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI-indstillinger"

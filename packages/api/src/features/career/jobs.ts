@@ -60,6 +60,46 @@ const RUN_STATUSES = ["queued", "running", "completed", "failed", "canceled"] as
 const runStatus = (status: string): (typeof RUN_STATUSES)[number] =>
 	(RUN_STATUSES as readonly string[]).includes(status) ? (status as (typeof RUN_STATUSES)[number]) : "queued";
 
+/**
+ * The found roles New roles shows, last seen first, with the Preferences they passed. Titles with a left-out word are
+ * hidden, and so are board finds that no longer pass the screen after a Preferences change. The AI search picks from
+ * the same roles.
+ */
+export async function shownRoles(userId: string) {
+	const [rows, profile] = await Promise.all([
+		db
+			.select()
+			.from(tables.careerOpportunity)
+			.where(
+				and(
+					eq(tables.careerOpportunity.userId, userId),
+					isNull(tables.careerOpportunity.dismissedAt),
+					isNull(tables.careerOpportunity.closedAt),
+				),
+			)
+			.orderBy(desc(tables.careerOpportunity.lastSeenAt)),
+		careerService.profile(userId),
+	]);
+	const roles = rows.filter(
+		(row) =>
+			!hasExcludedWord(row.role, profile.excludeTitles) &&
+			(row.source !== "board" ||
+				row.trackedApplicationId !== null ||
+				passesScreen(
+					{
+						title: row.role,
+						location: row.location,
+						remote: row.remote,
+						workplace: null,
+						pay: row.pay,
+						description: row.description,
+					},
+					profile,
+				)),
+	);
+	return { roles, profile };
+}
+
 export const careerJobs = {
 	list: async (userId: string) => {
 		const rows = await db
@@ -380,24 +420,12 @@ export const careerJobs = {
 			);
 	},
 	/**
-	 * Each open role with the preferences its posting matches, what it leaves out, and the company's Directory
-	 * contacts; the posting text stays here. Titles with a left-out word are hidden, and so are board finds that no
-	 * longer pass the screen after a Preferences change.
+	 * Each role New roles shows with the preferences its posting matches, what it leaves out, and the company's
+	 * Directory contacts; the posting text stays here.
 	 */
 	opportunities: async (userId: string) => {
-		const [rows, profile, companies, contacts] = await Promise.all([
-			db
-				.select()
-				.from(tables.careerOpportunity)
-				.where(
-					and(
-						eq(tables.careerOpportunity.userId, userId),
-						isNull(tables.careerOpportunity.dismissedAt),
-						isNull(tables.careerOpportunity.closedAt),
-					),
-				)
-				.orderBy(desc(tables.careerOpportunity.lastSeenAt)),
-			careerService.profile(userId),
+		const [{ roles, profile }, companies, contacts] = await Promise.all([
+			shownRoles(userId),
 			db
 				.select({ id: tables.company.id, key: tables.company.normalizedKey })
 				.from(tables.company)
@@ -422,29 +450,11 @@ export const careerJobs = {
 			byCompany.set(companyId, people);
 		}
 		const contactsOf = (companyId: string | null) => (companyId ? (byCompany.get(companyId) ?? []) : []);
-		return rows
-			.filter(
-				(row) =>
-					!hasExcludedWord(row.role, profile.excludeTitles) &&
-					(row.source !== "board" ||
-						row.trackedApplicationId !== null ||
-						passesScreen(
-							{
-								title: row.role,
-								location: row.location,
-								remote: row.remote,
-								workplace: null,
-								pay: row.pay,
-								description: row.description,
-							},
-							profile,
-						)),
-			)
-			.map(({ description, ...row }) => ({
-				...row,
-				...matchPosting({ ...row, description }, profile),
-				contacts: contactsOf(row.companyId ?? companyByKey.get(directoryKey(row.company)) ?? null),
-			}));
+		return roles.map(({ description, ...row }) => ({
+			...row,
+			...matchPosting({ ...row, description }, profile),
+			contacts: contactsOf(row.companyId ?? companyByKey.get(directoryKey(row.company)) ?? null),
+		}));
 	},
 	dismissOpportunity: async (userId: string, id: string) => {
 		await db.transaction(async (tx) => {
@@ -843,7 +853,12 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 						closesAt: values.closesAt,
 						discoverySource: values.discoverySource,
 						lastSeenAt: new Date(),
-						...(posting ? {} : { dismissedAt: new Date() }),
+						// Open again after a search closed it. A board's role is closed and reopened by its board alone.
+						...(posting
+							? {
+									closedAt: sql`case when ${tables.careerOpportunity.source} = 'board' then ${tables.careerOpportunity.closedAt} end`,
+								}
+							: { dismissedAt: new Date() }),
 					},
 					setWhere: sql`${tables.careerOpportunity.dismissedAt} is null and ${tables.careerOpportunity.trackedApplicationId} is null`,
 				})

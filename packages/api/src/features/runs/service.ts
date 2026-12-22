@@ -53,6 +53,8 @@ async function holdingApplication<T>(work: () => Promise<T>) {
 	try {
 		return await work();
 	} catch (error) {
+		if (isUniqueViolation(error, "career_run_one_active_search"))
+			throw new ORPCError("CONFLICT", { message: "An AI search is already running.", data: { reason: "run-active" } });
 		if (isUniqueViolation(error)) throw busy();
 		throw error;
 	}

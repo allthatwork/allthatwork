@@ -6,6 +6,7 @@ import {
 	htmlToText,
 	readJobPosting,
 	readOpenPosting,
+	readPostingPage,
 	searchJobPostings,
 } from "./posting";
 
@@ -137,6 +138,32 @@ describe("readOpenPosting", () => {
 			completeness: "unknown",
 		});
 		expect((await readOpenPosting(url, { connection: null, userId: "user" }))?.company ?? null).toBe(expected);
+	});
+
+	it.each([
+		["a posting past its deadline", [posting({ validThrough: "2020-01-01" })], "Page text", "closed"],
+		["a company page that says so", [], "This job is no longer available.", "closed"],
+		[
+			"a list that mentions a closed role",
+			[posting(), posting({ title: "Engineer" })],
+			"This job is no longer available.",
+			"not-one",
+		],
+		["a careers page or a sign-in page", [], "Sign in to continue", "not-one"],
+	])("tells %s apart, null for its other callers", async (_name, postings, content, expected) => {
+		vi.mocked(readPage).mockResolvedValue({
+			requestedUrl: "https://lumen.example/careers/designer",
+			content,
+			html: postings.map((item) => `<script type="application/ld+json">${JSON.stringify(item)}</script>`).join(""),
+			format: "text",
+			retrievedAt: "2026-09-30T12:00:00.000Z",
+			method: "builtin",
+			truncated: false,
+			completeness: "unknown",
+		});
+		const context = { connection: null, userId: "user" };
+		expect(await readPostingPage("https://lumen.example/careers/designer", context)).toBe(expected);
+		expect(await readOpenPosting("https://lumen.example/careers/designer", context)).toBeNull();
 	});
 
 	it.each([

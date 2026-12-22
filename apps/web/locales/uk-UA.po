@@ -3831,6 +3831,10 @@ msgstr "Деталі запиту до ШІ"
 msgid "AI request history unavailable for this result."
 msgstr "Історія запитів ШІ для цього результату недоступна."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Налаштування ШІ"

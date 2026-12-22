@@ -31,6 +31,7 @@ export const aiActionLabel = (action: AiAction) =>
 		"knowledge-review": t`Knowledge review`,
 		"resume-build": t`Resume builds`,
 		"interview-review": t`Interview reviews`,
+		"role-search": t`AI search`,
 	})[action];
 
 type AiResultUsageProps = { usage: AiUsageSummary | null | undefined };

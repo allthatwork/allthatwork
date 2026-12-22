@@ -3831,6 +3831,10 @@ msgstr "Λεπτομέρειες αιτήματος AI"
 msgid "AI request history unavailable for this result."
 msgstr "Το ιστορικό αιτημάτων AI δεν είναι διαθέσιμο για αυτό το αποτέλεσμα."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Ρυθμίσεις AI"

@@ -32,7 +32,7 @@ const runSchema = z.object({
 	procedure: z
 		.string()
 		.describe(
-			"The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview.",
+			"The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI.",
 		),
 	status: z
 		.enum(RUN_STATUSES)

@@ -3831,6 +3831,10 @@ msgstr "AI অনুরোধের বিবরণ"
 msgid "AI request history unavailable for this result."
 msgstr "এই ফলাফলের জন্য AI অনুরোধের ইতিহাস পাওয়া যাচ্ছে না।"
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI সেটিংস"

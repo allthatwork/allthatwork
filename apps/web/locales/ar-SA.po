@@ -3831,6 +3831,10 @@ msgstr "تفاصيل طلب الذكاء الاصطناعي"
 msgid "AI request history unavailable for this result."
 msgstr "سجل طلبات الذكاء الاصطناعي غير متاح لهذه النتيجة."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "إعدادات الذكاء الاصطناعي"

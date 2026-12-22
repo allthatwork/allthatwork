@@ -19,6 +19,7 @@ import {
 } from "@reactive-resume/schema/career";
 import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 import { accountBackupLimits, accountUploadSkipReasons } from "@reactive-resume/utils/account-zip";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { localeSchema } from "@reactive-resume/utils/locale";
@@ -452,6 +453,7 @@ export const authRouter = {
 						createSelectSchema(schema.careerOpportunity, {
 							pay: z.array(boardPaySchema),
 							discoverySource: discoverySourceSchema.nullable(),
+							assessment: roleAssessmentSchema.nullable(),
 						}),
 					),
 					jobs: z.array(createSelectSchema(schema.careerJob)),

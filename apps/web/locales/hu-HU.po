@@ -3831,6 +3831,10 @@ msgstr "AI-kérés részletei"
 msgid "AI request history unavailable for this result."
 msgstr "Ehhez az eredményhez nem érhető el MI-kéréselőzmény."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI-beállítások"

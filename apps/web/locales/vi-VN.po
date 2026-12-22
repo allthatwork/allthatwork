@@ -3831,6 +3831,10 @@ msgstr "Chi tiết yêu cầu AI"
 msgid "AI request history unavailable for this result."
 msgstr "Không có lịch sử yêu cầu AI cho kết quả này."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Cài đặt AI"

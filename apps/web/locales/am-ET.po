@@ -3831,6 +3831,10 @@ msgstr "የAI ጥያቄ ዝርዝሮች"
 msgid "AI request history unavailable for this result."
 msgstr "ለዚህ ውጤት የAI ጥያቄ ታሪክ አይገኝም።"
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "የAI ቅንብሮች"

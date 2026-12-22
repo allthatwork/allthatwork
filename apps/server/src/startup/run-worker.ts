@@ -1,6 +1,7 @@
 import { runReportWorker } from "@reactive-resume/api/features/dorel/reports";
 import { enableResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
 import { runWorker } from "@reactive-resume/api/features/runs/worker";
+import { enableRoleSearch } from "@reactive-resume/api/features/search/procedure";
 import { env } from "@reactive-resume/env/server";
 
 /**
@@ -10,6 +11,7 @@ import { env } from "@reactive-resume/env/server";
  */
 export function startRunWorker() {
 	enableResumeBuild();
+	enableRoleSearch();
 	const stop = new AbortController();
 	const reports = runReportWorker(stop.signal);
 	const loops = Array.from({ length: env.RUN_WORKERS }, () =>

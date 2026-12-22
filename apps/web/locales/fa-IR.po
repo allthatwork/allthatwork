@@ -3831,6 +3831,10 @@ msgstr "جزئیات درخواست هوش مصنوعی"
 msgid "AI request history unavailable for this result."
 msgstr "تاریخچهٔ درخواست هوش مصنوعی برای این نتیجه در دسترس نیست."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "تنظیمات هوش مصنوعی"

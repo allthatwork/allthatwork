@@ -3831,6 +3831,10 @@ msgstr "AI sorğusunun təfərrüatları"
 msgid "AI request history unavailable for this result."
 msgstr "Bu nəticə üçün süni intellekt sorğu tarixçəsi mövcud deyil."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Süni intellekt parametrləri"

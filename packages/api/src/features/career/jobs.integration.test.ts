@@ -2140,6 +2140,23 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		expect(count).toBeLessThanOrEqual(2);
 	});
 
+	it("shows a closed role again when discovery finds its posting open, unless its board closed it", async () => {
+		await schedule();
+		await run();
+		const o = tables.careerOpportunity;
+		const longAgo = new Date(Date.now() - 8 * 86_400_000);
+		const seenAgain = async (source: "search" | "board") => {
+			await getDb().update(o).set({ source, closedAt: longAgo, updatedAt: longAgo });
+			expect(await jobs.opportunities("alice")).toEqual([]);
+			await schedule();
+			await run();
+			return (await getDb().select().from(o))[0]?.closedAt;
+		};
+		expect(await seenAgain("search")).toBeNull();
+		expect(await jobs.opportunities("alice")).toHaveLength(1);
+		expect(await seenAgain("board")).toEqual(longAgo);
+	});
+
 	it("records check time separately from search sightings, preserves historical unknowns and exports provenance", async () => {
 		const careers = (await import("./service")).careerService;
 		await schedule();

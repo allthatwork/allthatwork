@@ -3831,6 +3831,10 @@ msgstr "AI கோரிக்கை விவரங்கள்"
 msgid "AI request history unavailable for this result."
 msgstr "இந்த முடிவுக்கான AI கோரிக்கை வரலாறு கிடைக்கவில்லை."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI அமைப்புகள்"

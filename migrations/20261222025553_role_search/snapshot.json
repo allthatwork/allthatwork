@@ -1,0 +1,90 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "47765571-2791-4c2b-bf29-5ba436171986",
+  "prevIds": [
+    "37935fd9-b5c9-4090-9066-a914a88d9ed6"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "career_opportunity",
+        "assessment"
+      ],
+      "writes": [
+        "s|col|public.career_opportunity.assessment",
+        "n|col|public.career_opportunity.assessment",
+        "e|col|public.career_opportunity.assessment"
+      ],
+      "reads": [
+        "n|tbl|public.career_opportunity",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "career_run",
+        "career_run_one_active_search"
+      ],
+      "writes": [
+        "s|idx|public.career_run_one_active_search",
+        "n|idx|public.career_run_one_active_search",
+        "e|idx|public.career_run_one_active_search",
+        "n|rel|public.career_run_one_active_search"
+      ],
+      "reads": [
+        "n|tbl|public.career_run",
+        "n|sch|public",
+        "n|col|public.career_run.user_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_opportunity",
+        "name": "assessment",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "career_run",
+        "name": "career_run_one_active_search",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "user_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"procedure\" = 'role-search' and \"status\" in ('queued', 'running', 'paused')",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

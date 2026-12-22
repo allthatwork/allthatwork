@@ -3831,6 +3831,10 @@ msgstr "AI 요청 세부 정보"
 msgid "AI request history unavailable for this result."
 msgstr "이 결과의 AI 요청 기록을 사용할 수 없습니다."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI 설정"

@@ -17,7 +17,7 @@ import {
 	WRITE_IDEMPOTENT,
 	WRITE_NON_IDEMPOTENT,
 } from "./annotations";
-import { fileInputSchema, toWireObjectSchema, wireJsonSchema } from "./contracts";
+import { fileInputSchema, mayBeNoObject, toWireObjectSchema, wireJsonSchema } from "./contracts";
 import { readMcpFile } from "./files";
 import { getClientCall, json, withErrorHandling } from "./results";
 import { PARITY_TOOL_DESCRIPTIONS } from "./tool-meta";
@@ -160,6 +160,8 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"career.saveSchedule": [router.career.saveSchedule, WRITE_DESTRUCTIVE_EXTERNAL],
 	"career.deleteSchedule": [router.career.deleteSchedule, WRITE_DESTRUCTIVE],
 	"career.opportunities": [router.career.opportunities, READ_IDEMPOTENT],
+	"career.startRoleSearch": [router.career.startRoleSearch, WRITE_EXTERNAL],
+	"career.roleSearch": [router.career.roleSearch, READ_IDEMPOTENT],
 	"career.dismissOpportunity": [router.career.dismissOpportunity, WRITE_DESTRUCTIVE],
 	"career.trackOpportunity": [router.career.trackOpportunity, WRITE_IDEMPOTENT],
 	"career.notifications": [router.career.notifications, READ_IDEMPOTENT],
@@ -262,6 +264,8 @@ const accountToolMeta = {
 
 type ParityToolContract = {
 	inputJson: ReturnType<typeof wireJsonSchema>;
+	/** Its structured result goes under `result`, as `outputSchema` says. */
+	underResult: boolean;
 	inputSchema: z.ZodObject;
 	outputSchema: z.ZodObject;
 };
@@ -319,6 +323,8 @@ function parityToolContract(path: string, procedure: AnyProcedure): ParityToolCo
 					offset: z.number().int().nonnegative().default(0),
 				})
 			: inputSchema;
+	const replaced = exportPaths.has(path) || path === "auth.exportData" || streamingPaths.has(path);
+	const underResult = !replaced && mayBeNoObject(requireZod(definition.outputSchema));
 	const outputSchema = exportPaths.has(path)
 		? z.object({ url: z.url(), requiresAuthentication: z.literal(true) })
 		: path === "auth.exportData"
@@ -326,7 +332,7 @@ function parityToolContract(path: string, procedure: AnyProcedure): ParityToolCo
 			: streamingPaths.has(path)
 				? z.object({ events: z.array(z.string()), truncated: z.boolean() })
 				: toWireObjectSchema(requireZod(definition.outputSchema));
-	return { inputJson, inputSchema: boundedInput, outputSchema };
+	return { inputJson, inputSchema: boundedInput, outputSchema, underResult };
 }
 
 const PARITY_CONTRACTS = new Map(
@@ -451,7 +457,7 @@ export function registerParityTools(
 		signal?: AbortSignal;
 	},
 ) {
-	for (const [path, { permission, inputJson }] of PARITY_CONTRACTS) {
+	for (const [path, { permission, inputJson, underResult }] of PARITY_CONTRACTS) {
 		const name = parityToolName(path);
 		const meta = PARITY_TOOL_META[name];
 		if (!meta) throw new Error(`Missing MCP tool contract: ${path}`);
@@ -527,7 +533,7 @@ export function registerParityTools(
 					}
 					result = { events, truncated };
 				}
-				return json(encodeOutput(result));
+				return json(encodeOutput(result), underResult);
 			}),
 		);
 	}

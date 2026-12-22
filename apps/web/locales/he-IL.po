@@ -3831,6 +3831,10 @@ msgstr "פרטי בקשת ה־AI"
 msgid "AI request history unavailable for this result."
 msgstr "היסטוריית בקשות AI אינה זמינה לתוצאה זו."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "הגדרות AI"

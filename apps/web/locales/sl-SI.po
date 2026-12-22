@@ -3831,6 +3831,10 @@ msgstr "Podrobnosti zahteve AI"
 msgid "AI request history unavailable for this result."
 msgstr "Zgodovina zahtev AI za ta rezultat ni na voljo."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Nastavitve AI"

@@ -246,6 +246,10 @@ describe("callModel", () => {
 			expect(reply).toMatchObject({ connection: { id: "w", model: "model-w-fast" }, answeredModel: "model-w-fast" });
 		});
 
+		it("sends no output limit when it is given none, as the AI limits have it by default", async () => {
+			expect((await outputLimit({ action: "role-search", maxOutputTokens: null })).limit).toBeUndefined();
+		});
+
 		it("stops at the time limit it is given, and at the build's when left out", async () => {
 			const timeout = vi.spyOn(AbortSignal, "timeout");
 			behave.set("w", answer("Text."));

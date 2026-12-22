@@ -3831,6 +3831,10 @@ msgstr "Yapay zeka isteği ayrıntıları"
 msgid "AI request history unavailable for this result."
 msgstr "Bu sonuç için yapay zekâ istek geçmişi kullanılamıyor."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "Yapay zeka ayarları"

@@ -1454,7 +1454,8 @@
 															"speech",
 															"knowledge-review",
 															"resume-build",
-															"interview-review"
+															"interview-review",
+															"role-search"
 														],
 														"type": "string"
 													},
@@ -71473,6 +71474,327 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"assessment": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"status": {
+																				"enum": [
+																					"terms",
+																					"failed"
+																				],
+																				"type": "string"
+																			},
+																			"terms": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"pay": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"type": "array",
+																												"items": {
+																													"type": "object",
+																													"properties": {
+																														"min": {
+																															"anyOf": [
+																																{
+																																	"type": "number",
+																																	"minimum": 0
+																																},
+																																{
+																																	"type": "null"
+																																}
+																															]
+																														},
+																														"max": {
+																															"anyOf": [
+																																{
+																																	"type": "number",
+																																	"minimum": 0
+																																},
+																																{
+																																	"type": "null"
+																																}
+																															]
+																														},
+																														"currency": {
+																															"type": "string",
+																															"pattern": "^[A-Z]{3}$"
+																														},
+																														"period": {
+																															"enum": [
+																																"hour",
+																																"month",
+																																"year"
+																															],
+																															"type": "string"
+																														}
+																													},
+																													"required": [
+																														"min",
+																														"max",
+																														"currency",
+																														"period"
+																													]
+																												}
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"employment": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"enum": [
+																													"full-time",
+																													"part-time",
+																													"contract",
+																													"temporary",
+																													"internship"
+																												],
+																												"type": "string"
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"officeDays": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"type": "integer",
+																												"minimum": 0,
+																												"maximum": 5
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"onCall": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"enum": [
+																													"none",
+																													"shared",
+																													"round-the-clock"
+																												],
+																												"type": "string"
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"travelPercent": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"type": "number",
+																												"minimum": 0,
+																												"maximum": 100
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"clearance": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"enum": [
+																													"not-needed",
+																													"preferred",
+																													"required"
+																												],
+																												"type": "string"
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							},
+																							"seniority": {
+																								"anyOf": [
+																									{
+																										"type": "object",
+																										"properties": {
+																											"value": {
+																												"enum": [
+																													"intern",
+																													"junior",
+																													"mid",
+																													"senior",
+																													"staff",
+																													"principal",
+																													"manager",
+																													"executive"
+																												],
+																												"type": "string"
+																											},
+																											"quote": {
+																												"type": "string",
+																												"minLength": 1,
+																												"maxLength": 4000
+																											}
+																										},
+																										"required": [
+																											"value",
+																											"quote"
+																										]
+																									},
+																									{
+																										"type": "null"
+																									}
+																								]
+																							}
+																						},
+																						"required": [
+																							"pay",
+																							"employment",
+																							"officeDays",
+																							"onCall",
+																							"travelPercent",
+																							"clearance",
+																							"seniority"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"openChecked": {
+																				"type": "boolean"
+																			},
+																			"termsModel": {
+																				"anyOf": [
+																					{
+																						"type": "string"
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"runId": {
+																				"type": "string"
+																			},
+																			"textHash": {
+																				"type": "string"
+																			},
+																			"tries": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991
+																			},
+																			"at": {
+																				"type": "string",
+																				"format": "date-time"
+																			}
+																		},
+																		"required": [
+																			"status",
+																			"terms",
+																			"openChecked",
+																			"termsModel",
+																			"textHash",
+																			"tries",
+																			"at"
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
 															}
 														},
 														"required": [
@@ -71498,7 +71820,8 @@
 															"remote",
 															"postedAt",
 															"closesAt",
-															"closedAt"
+															"closedAt",
+															"assessment"
 														]
 													}
 												},
@@ -78524,6 +78847,327 @@
 													}
 												]
 											},
+											"assessment": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"status": {
+																"enum": [
+																	"terms",
+																	"failed"
+																],
+																"type": "string"
+															},
+															"terms": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"pay": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"type": "array",
+																								"items": {
+																									"type": "object",
+																									"properties": {
+																										"min": {
+																											"anyOf": [
+																												{
+																													"type": "number",
+																													"minimum": 0
+																												},
+																												{
+																													"type": "null"
+																												}
+																											]
+																										},
+																										"max": {
+																											"anyOf": [
+																												{
+																													"type": "number",
+																													"minimum": 0
+																												},
+																												{
+																													"type": "null"
+																												}
+																											]
+																										},
+																										"currency": {
+																											"type": "string",
+																											"pattern": "^[A-Z]{3}$"
+																										},
+																										"period": {
+																											"enum": [
+																												"hour",
+																												"month",
+																												"year"
+																											],
+																											"type": "string"
+																										}
+																									},
+																									"required": [
+																										"min",
+																										"max",
+																										"currency",
+																										"period"
+																									]
+																								}
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"employment": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"enum": [
+																									"full-time",
+																									"part-time",
+																									"contract",
+																									"temporary",
+																									"internship"
+																								],
+																								"type": "string"
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"officeDays": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 5
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"onCall": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"enum": [
+																									"none",
+																									"shared",
+																									"round-the-clock"
+																								],
+																								"type": "string"
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"travelPercent": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"type": "number",
+																								"minimum": 0,
+																								"maximum": 100
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"clearance": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"enum": [
+																									"not-needed",
+																									"preferred",
+																									"required"
+																								],
+																								"type": "string"
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"seniority": {
+																				"anyOf": [
+																					{
+																						"type": "object",
+																						"properties": {
+																							"value": {
+																								"enum": [
+																									"intern",
+																									"junior",
+																									"mid",
+																									"senior",
+																									"staff",
+																									"principal",
+																									"manager",
+																									"executive"
+																								],
+																								"type": "string"
+																							},
+																							"quote": {
+																								"type": "string",
+																								"minLength": 1,
+																								"maxLength": 4000
+																							}
+																						},
+																						"required": [
+																							"value",
+																							"quote"
+																						]
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"pay",
+																			"employment",
+																			"officeDays",
+																			"onCall",
+																			"travelPercent",
+																			"clearance",
+																			"seniority"
+																		]
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"openChecked": {
+																"type": "boolean"
+															},
+															"termsModel": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"runId": {
+																"type": "string"
+															},
+															"textHash": {
+																"type": "string"
+															},
+															"tries": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"at": {
+																"type": "string",
+																"format": "date-time"
+															}
+														},
+														"required": [
+															"status",
+															"terms",
+															"openChecked",
+															"termsModel",
+															"textHash",
+															"tries",
+															"at"
+														]
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
 											"contacts": {
 												"type": "array",
 												"items": {
@@ -78592,6 +79236,7 @@
 											"postedAt",
 											"closesAt",
 											"closedAt",
+											"assessment",
 											"contacts",
 											"matches",
 											"unknowns"
@@ -78814,6 +79459,1395 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl --request POST \"https://allthat.work/api/openapi/career/opportunities/<id>/track\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/career/role-search": {
+			"post": {
+				"operationId": "startRoleSearch",
+				"summary": "Start an AI search",
+				"description": "Queues a run that takes the roles waiting in New roles, newest first, checks that each is still open and reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model. Only the posting's text is sent, never career facts or preferences. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
+				"tags": [
+					"Career"
+				],
+				"requestBody": {
+					"required": true,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"providerId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "The AI connection to use, from aiProviders.list."
+									},
+									"recipientVersion": {
+										"type": "string",
+										"pattern": "^[a-f0-9]{64}$",
+										"description": "The connection's configuration as the user approved it, from aiProviders.list."
+									},
+									"postings": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 50,
+										"default": 20,
+										"description": "The most roles to read, newest first."
+									}
+								},
+								"required": [
+									"providerId",
+									"recipientVersion"
+								]
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"applicationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "The job the run works on; null for a run that has none."
+										},
+										"procedure": {
+											"type": "string",
+											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
+										},
+										"status": {
+											"enum": [
+												"queued",
+												"running",
+												"paused",
+												"completed",
+												"failed",
+												"canceled"
+											],
+											"type": "string",
+											"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+										},
+										"pauseReason": {
+											"anyOf": [
+												{
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "needs-input"
+																},
+																"needs": {
+																	"type": "string",
+																	"description": "What the step needs from the user before it can go on."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"needs",
+																"step"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "provider-limit"
+																},
+																"until": {
+																	"type": "string",
+																	"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"until",
+																"step"
+															]
+														}
+													],
+													"description": "Why the run waits, and the step it waits at."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"error": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Why the run failed, from the step it failed at."
+										},
+										"attempts": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "How many times a worker has taken the run."
+										},
+										"createdAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"display": {
+											"type": "object",
+											"properties": {
+												"subject": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"company": {
+																	"type": "string"
+																},
+																"role": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"company",
+																"role"
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"startedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Earliest recorded step start. A retry replaces that step's timestamps."
+												},
+												"finishedAt": {
+													"anyOf": [
+														{
+															"type": "string",
+															"format": "date-time",
+															"x-native-type": "date"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "When the run last entered a terminal state."
+												},
+												"durationMs": {
+													"anyOf": [
+														{
+															"type": "number"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Elapsed wall time since the earliest recorded step start, including waits."
+												},
+												"stoppedAt": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": -9007199254740991,
+															"maximum": 9007199254740991
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Zero-based position of the paused or failed step, when known."
+												},
+												"kept": {
+													"type": "array",
+													"items": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"description": "Zero-based positions of steps with current results."
+												},
+												"failure": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"pause": {
+													"anyOf": [
+														{
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "needs-input"
+																		},
+																		"posting": {
+																			"type": "boolean"
+																		},
+																		"explanation": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"posting",
+																		"explanation"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "provider-limit"
+																		},
+																		"provider": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"until": {
+																			"anyOf": [
+																				{
+																					"type": "string",
+																					"format": "date-time",
+																					"x-native-type": "date"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"provider",
+																		"until"
+																	]
+																}
+															]
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"delivered": {
+													"type": "object",
+													"properties": {
+														"resumeId": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"targetingNote": {
+															"type": "boolean"
+														}
+													},
+													"required": [
+														"resumeId",
+														"targetingNote"
+													],
+													"description": "Still available on this application. The build does not generate form answers."
+												}
+											},
+											"required": [
+												"subject",
+												"startedAt",
+												"finishedAt",
+												"durationMs",
+												"stoppedAt",
+												"kept",
+												"failure",
+												"pause",
+												"delivered"
+											]
+										},
+										"steps": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"display": {
+														"type": "object",
+														"properties": {
+															"label": {
+																"type": "string"
+															},
+															"summary": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"model": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"durationMs": {
+																"anyOf": [
+																	{
+																		"type": "number"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "Time of the recorded attempt, when known."
+															},
+															"members": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"letter": {
+																			"type": "string"
+																		},
+																		"status": {
+																			"enum": [
+																				"ran",
+																				"failed",
+																				"limited"
+																			],
+																			"type": "string"
+																		},
+																		"score": {
+																			"anyOf": [
+																				{
+																					"type": "number"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"verdict": {
+																			"anyOf": [
+																				{
+																					"enum": [
+																						"yes",
+																						"no",
+																						"maybe"
+																					],
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"model": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"note": {
+																			"anyOf": [
+																				{
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"letter",
+																		"status",
+																		"score",
+																		"verdict",
+																		"model",
+																		"note"
+																	]
+																}
+															}
+														},
+														"required": [
+															"label",
+															"summary",
+															"model",
+															"durationMs",
+															"members"
+														]
+													},
+													"key": {
+														"type": "string"
+													},
+													"position": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													"status": {
+														"enum": [
+															"pending",
+															"running",
+															"done",
+															"failed",
+															"stale"
+														],
+														"type": "string"
+													},
+													"attempts": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "Tries of this step since it last finished or was retried."
+													},
+													"pauseReason": {
+														"anyOf": [
+															{
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "needs-input"
+																			},
+																			"needs": {
+																				"type": "string",
+																				"description": "What the step needs from the user before it can go on."
+																			},
+																			"step": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"needs",
+																			"step"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "provider-limit"
+																			},
+																			"until": {
+																				"type": "string",
+																				"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																			},
+																			"step": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"until",
+																			"step"
+																		]
+																	}
+																],
+																"description": "Why the run waits, and the step it waits at."
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"output": {
+														"description": "The step's saved output while the step is done; null otherwise."
+													},
+													"model": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"usage": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"inputTokens": {
+																		"type": "number"
+																	},
+																	"outputTokens": {
+																		"type": "number"
+																	},
+																	"totalTokens": {
+																		"type": "number"
+																	}
+																},
+																"description": "What the step's model calls used."
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"error": {
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"startedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"finishedAt": {
+														"anyOf": [
+															{
+																"type": "string",
+																"format": "date-time",
+																"x-native-type": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"display",
+													"key",
+													"position",
+													"status",
+													"attempts",
+													"pauseReason",
+													"model",
+													"usage",
+													"error",
+													"startedAt",
+													"finishedAt"
+												]
+											},
+											"description": "The run's steps in the procedure's order."
+										}
+									},
+									"required": [
+										"id",
+										"applicationId",
+										"procedure",
+										"status",
+										"pauseReason",
+										"error",
+										"attempts",
+										"createdAt",
+										"updatedAt",
+										"display",
+										"steps"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/career/role-search\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"providerId\": \"<string>\",\n  \"recipientVersion\": \"<string>\"\n}'"
+					}
+				]
+			},
+			"get": {
+				"operationId": "getRoleSearch",
+				"summary": "Get the latest AI search",
+				"description": "Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities.",
+				"tags": [
+					"Career"
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"type": "object",
+											"properties": {
+												"id": {
+													"type": "string"
+												},
+												"applicationId": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "The job the run works on; null for a run that has none."
+												},
+												"procedure": {
+													"type": "string",
+													"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
+												},
+												"status": {
+													"enum": [
+														"queued",
+														"running",
+														"paused",
+														"completed",
+														"failed",
+														"canceled"
+													],
+													"type": "string",
+													"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+												},
+												"pauseReason": {
+													"anyOf": [
+														{
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "needs-input"
+																		},
+																		"needs": {
+																			"type": "string",
+																			"description": "What the step needs from the user before it can go on."
+																		},
+																		"step": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"needs",
+																		"step"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "provider-limit"
+																		},
+																		"until": {
+																			"type": "string",
+																			"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																		},
+																		"step": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"until",
+																		"step"
+																	]
+																}
+															],
+															"description": "Why the run waits, and the step it waits at."
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"error": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													],
+													"description": "Why the run failed, from the step it failed at."
+												},
+												"attempts": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991,
+													"description": "How many times a worker has taken the run."
+												},
+												"createdAt": {
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												"updatedAt": {
+													"type": "string",
+													"format": "date-time",
+													"x-native-type": "date"
+												},
+												"display": {
+													"type": "object",
+													"properties": {
+														"subject": {
+															"anyOf": [
+																{
+																	"type": "object",
+																	"properties": {
+																		"company": {
+																			"type": "string"
+																		},
+																		"role": {
+																			"type": "string"
+																		}
+																	},
+																	"required": [
+																		"company",
+																		"role"
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"startedAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"x-native-type": "date"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Earliest recorded step start. A retry replaces that step's timestamps."
+														},
+														"finishedAt": {
+															"anyOf": [
+																{
+																	"type": "string",
+																	"format": "date-time",
+																	"x-native-type": "date"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "When the run last entered a terminal state."
+														},
+														"durationMs": {
+															"anyOf": [
+																{
+																	"type": "number"
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Elapsed wall time since the earliest recorded step start, including waits."
+														},
+														"stoppedAt": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															],
+															"description": "Zero-based position of the paused or failed step, when known."
+														},
+														"kept": {
+															"type": "array",
+															"items": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"description": "Zero-based positions of steps with current results."
+														},
+														"failure": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"pause": {
+															"anyOf": [
+																{
+																	"anyOf": [
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"const": "needs-input"
+																				},
+																				"posting": {
+																					"type": "boolean"
+																				},
+																				"explanation": {
+																					"type": "string"
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"posting",
+																				"explanation"
+																			]
+																		},
+																		{
+																			"type": "object",
+																			"properties": {
+																				"kind": {
+																					"const": "provider-limit"
+																				},
+																				"provider": {
+																					"anyOf": [
+																						{
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"until": {
+																					"anyOf": [
+																						{
+																							"type": "string",
+																							"format": "date-time",
+																							"x-native-type": "date"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				}
+																			},
+																			"required": [
+																				"kind",
+																				"provider",
+																				"until"
+																			]
+																		}
+																	]
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"delivered": {
+															"type": "object",
+															"properties": {
+																"resumeId": {
+																	"anyOf": [
+																		{
+																			"type": "string"
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																},
+																"targetingNote": {
+																	"type": "boolean"
+																}
+															},
+															"required": [
+																"resumeId",
+																"targetingNote"
+															],
+															"description": "Still available on this application. The build does not generate form answers."
+														}
+													},
+													"required": [
+														"subject",
+														"startedAt",
+														"finishedAt",
+														"durationMs",
+														"stoppedAt",
+														"kept",
+														"failure",
+														"pause",
+														"delivered"
+													]
+												},
+												"steps": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"display": {
+																"type": "object",
+																"properties": {
+																	"label": {
+																		"type": "string"
+																	},
+																	"summary": {
+																		"anyOf": [
+																			{
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"model": {
+																		"anyOf": [
+																			{
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"durationMs": {
+																		"anyOf": [
+																			{
+																				"type": "number"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		],
+																		"description": "Time of the recorded attempt, when known."
+																	},
+																	"members": {
+																		"type": "array",
+																		"items": {
+																			"type": "object",
+																			"properties": {
+																				"letter": {
+																					"type": "string"
+																				},
+																				"status": {
+																					"enum": [
+																						"ran",
+																						"failed",
+																						"limited"
+																					],
+																					"type": "string"
+																				},
+																				"score": {
+																					"anyOf": [
+																						{
+																							"type": "number"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"verdict": {
+																					"anyOf": [
+																						{
+																							"enum": [
+																								"yes",
+																								"no",
+																								"maybe"
+																							],
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"model": {
+																					"anyOf": [
+																						{
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				},
+																				"note": {
+																					"anyOf": [
+																						{
+																							"type": "string"
+																						},
+																						{
+																							"type": "null"
+																						}
+																					]
+																				}
+																			},
+																			"required": [
+																				"letter",
+																				"status",
+																				"score",
+																				"verdict",
+																				"model",
+																				"note"
+																			]
+																		}
+																	}
+																},
+																"required": [
+																	"label",
+																	"summary",
+																	"model",
+																	"durationMs",
+																	"members"
+																]
+															},
+															"key": {
+																"type": "string"
+															},
+															"position": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991
+															},
+															"status": {
+																"enum": [
+																	"pending",
+																	"running",
+																	"done",
+																	"failed",
+																	"stale"
+																],
+																"type": "string"
+															},
+															"attempts": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991,
+																"description": "Tries of this step since it last finished or was retried."
+															},
+															"pauseReason": {
+																"anyOf": [
+																	{
+																		"anyOf": [
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "needs-input"
+																					},
+																					"needs": {
+																						"type": "string",
+																						"description": "What the step needs from the user before it can go on."
+																					},
+																					"step": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"needs",
+																					"step"
+																				]
+																			},
+																			{
+																				"type": "object",
+																				"properties": {
+																					"kind": {
+																						"const": "provider-limit"
+																					},
+																					"until": {
+																						"type": "string",
+																						"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																					},
+																					"step": {
+																						"type": "string"
+																					}
+																				},
+																				"required": [
+																					"kind",
+																					"until",
+																					"step"
+																				]
+																			}
+																		],
+																		"description": "Why the run waits, and the step it waits at."
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"output": {
+																"description": "The step's saved output while the step is done; null otherwise."
+															},
+															"model": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"usage": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"inputTokens": {
+																				"type": "number"
+																			},
+																			"outputTokens": {
+																				"type": "number"
+																			},
+																			"totalTokens": {
+																				"type": "number"
+																			}
+																		},
+																		"description": "What the step's model calls used."
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"error": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"startedAt": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"format": "date-time",
+																		"x-native-type": "date"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
+															"finishedAt": {
+																"anyOf": [
+																	{
+																		"type": "string",
+																		"format": "date-time",
+																		"x-native-type": "date"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															}
+														},
+														"required": [
+															"display",
+															"key",
+															"position",
+															"status",
+															"attempts",
+															"pauseReason",
+															"model",
+															"usage",
+															"error",
+															"startedAt",
+															"finishedAt"
+														]
+													},
+													"description": "The run's steps in the procedure's order."
+												}
+											},
+											"required": [
+												"id",
+												"applicationId",
+												"procedure",
+												"status",
+												"pauseReason",
+												"error",
+												"attempts",
+												"createdAt",
+												"updatedAt",
+												"display",
+												"steps"
+											]
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl \"https://allthat.work/api/openapi/career/role-search\" --header \"x-api-key: <api-key>\""
 					}
 				]
 			}
@@ -87796,7 +89830,7 @@
 										},
 										"procedure": {
 											"type": "string",
-											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
+											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
 										},
 										"status": {
 											"enum": [
@@ -174740,7 +176774,7 @@
 										},
 										"procedure": {
 											"type": "string",
-											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
+											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
 										},
 										"status": {
 											"enum": [
@@ -175429,7 +177463,7 @@
 											},
 											"procedure": {
 												"type": "string",
-												"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
+												"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview, `role-search` checks the new roles with AI."
 											},
 											"status": {
 												"enum": [

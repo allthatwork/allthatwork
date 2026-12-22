@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vite-plus/test";
 import { resumeBuild, markResumeBuild } from "@reactive-resume/api/features/runs/resume-build";
+import { enableRoleSearch, isRoleSearchAvailable } from "@reactive-resume/api/features/search/procedure";
 import { startRunWorker } from "./run-worker";
 
 const runReportWorker = vi.hoisted(() => vi.fn(async (_stop: AbortSignal) => {}));
@@ -11,6 +12,7 @@ vi.mock("@reactive-resume/env/server", () => ({ env }));
 
 afterEach(() => {
 	markResumeBuild(null);
+	enableRoleSearch(false);
 	runWorker.mockReset();
 	runReportWorker.mockClear();
 	vi.restoreAllMocks();
@@ -24,6 +26,7 @@ it.each([1, 3, 20])("starts %i loops and one report loop, and stop waits for eve
 	expect(runWorker).toHaveBeenCalledTimes(count);
 	expect(runReportWorker).toHaveBeenCalledOnce();
 	expect(resumeBuild()?.name).toBe("resume-package");
+	expect(isRoleSearchAvailable()).toBe(true);
 	const signals = new Set([...runWorker.mock.calls, ...runReportWorker.mock.calls].map(([signal]) => signal));
 	expect(signals.size).toBe(1);
 	const [signal] = signals;

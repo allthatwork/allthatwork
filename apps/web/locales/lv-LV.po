@@ -3831,6 +3831,10 @@ msgstr "AI pieprasījuma informācija"
 msgid "AI request history unavailable for this result."
 msgstr "Šī rezultāta MI pieprasījumu vēsture nav pieejama."
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr "AI iestatījumi"

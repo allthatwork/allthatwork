@@ -118,7 +118,7 @@ export function toWireSchema(schema: z.ZodType, io: "input" | "output" = "output
 	return z.fromJSONSchema(wireJsonSchema(schema, io));
 }
 
-export function toWireObjectSchema(schema: z.ZodType): z.ZodObject {
+function wireRoot(schema: z.ZodType): z.ZodType {
 	let wire = toWireSchema(schema);
 	while (
 		wire instanceof z.ZodDefault ||
@@ -127,6 +127,17 @@ export function toWireObjectSchema(schema: z.ZodType): z.ZodObject {
 		wire instanceof z.ZodReadonly
 	)
 		wire = wire.unwrap() as z.ZodType;
+	return wire;
+}
+
+export function toWireObjectSchema(schema: z.ZodType): z.ZodObject {
+	const wire = wireRoot(schema);
 	if (wire instanceof z.ZodObject) return wire;
 	return wire instanceof z.ZodArray ? z.object({ items: wire }) : z.object({ result: wire });
 }
+
+/** True for an output that is an object only some of the time, such as "a review or null": it goes under `result`. */
+export const mayBeNoObject = (schema: z.ZodType) => {
+	const wire = wireRoot(schema);
+	return !(wire instanceof z.ZodObject || wire instanceof z.ZodArray);
+};

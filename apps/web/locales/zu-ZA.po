@@ -3829,6 +3829,10 @@ msgstr ""
 msgid "AI request history unavailable for this result."
 msgstr ""
 
+#: src/features/ai/usage.tsx
+msgid "AI search"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "AI settings"
 msgstr ""

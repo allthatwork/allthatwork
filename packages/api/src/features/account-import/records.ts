@@ -24,6 +24,7 @@ import {
 	savedItemDataSchema,
 } from "@reactive-resume/schema/career";
 import { coverLetterContentSchema } from "@reactive-resume/schema/cover-letter/data";
+import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 import { resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 
 // One record of an "Export everything" archive, read leniently: exports come from older versions and from upstream
@@ -248,6 +249,8 @@ export const opportunityRecord = z.object({
 	lastSeenAt: stamp,
 	dismissedAt: nullableStamp,
 	trackedApplicationId: optionalId,
+	// Without the search run that wrote it, which isn't in the archive.
+	assessment: roleAssessmentSchema.omit({ runId: true }).nullable().catch(null).default(null),
 	createdAt: stamp,
 	updatedAt: stamp,
 });

@@ -1670,6 +1670,36 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect(seen.calls.ask?.at(-1)?.run.input).toBeNull();
 	});
 
+	it("allows one active AI search per account, and leaves every other procedure alone", async () => {
+		const only = [{ key: "only", run: async () => ({ output: 1 }) }];
+		const registry = {
+			"role-search": defineProcedure({ name: "role-search", steps: only }),
+			one: defineProcedure({ name: "one", steps: only }),
+		};
+		const start = (userId = "alice", procedure = "role-search") => service.startRun({ userId, procedure }, registry);
+		const raced = await Promise.allSettled([start(), start()]);
+		expect(raced.map((result) => result.status).sort()).toEqual(["fulfilled", "rejected"]);
+		expect(raced.find((result) => result.status === "rejected")?.reason).toEqual(
+			conflict(/^An AI search is already running\.$/),
+		);
+		await start("bob");
+		await start("alice", "one");
+		await start("alice", "one");
+		const [active] = await getDb()
+			.select({ id: tables.careerRun.id })
+			.from(tables.careerRun)
+			.where(and(eq(tables.careerRun.userId, "alice"), eq(tables.careerRun.procedure, "role-search")));
+		if (!active) throw new Error("No search");
+		const set = (status: "running" | "paused" | "completed") =>
+			getDb().update(tables.careerRun).set({ status }).where(eq(tables.careerRun.id, active.id));
+		for (const status of ["running", "paused"] as const) {
+			await set(status);
+			await expect(start()).rejects.toMatchObject({ code: "CONFLICT" });
+		}
+		await set("completed");
+		await start();
+	});
+
 	it("refuses to retry a failed run while another run holds its application", async () => {
 		const broken = defineProcedure({
 			name: "broken",

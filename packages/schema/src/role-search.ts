@@ -48,3 +48,22 @@ export const roleTermsSchema = z.object({
 	seniority: stated(senioritySchema),
 });
 export type RoleTerms = z.infer<typeof roleTermsSchema>;
+
+/** What the last AI search made of a found role. Saved on `career_opportunity.assessment`; null until one read it. */
+export const roleAssessmentSchema = z.object({
+	/** `terms`: the posting's terms were read. `failed`: the AI gave no usable answer; a later search tries again. */
+	status: z.enum(["terms", "failed"]),
+	terms: roleTermsSchema.nullable(),
+	/** False when the posting's page couldn't be read, so the role may have closed since it was found. */
+	openChecked: z.boolean(),
+	/** The model that read the terms; null when none did. */
+	termsModel: z.string().nullable(),
+	/** The search run that wrote this; left out of an account import, where that run doesn't exist. */
+	runId: z.string().optional(),
+	/** The sha256 of the posting's saved text. A changed text is read again. */
+	textHash: z.string(),
+	/** Searches in a row that failed on this text. */
+	tries: z.number().int().nonnegative(),
+	at: z.iso.datetime(),
+});
+export type RoleAssessment = z.infer<typeof roleAssessmentSchema>;
