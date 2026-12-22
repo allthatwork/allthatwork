@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
 	create: vi.fn(),
 	update: vi.fn(),
 	setDefault: vi.fn(),
+	flags: undefined as { personalAiProviders: boolean } | undefined,
 }));
 
 vi.mock("@/libs/orpc/client", async (importOriginal) => {
@@ -48,7 +49,7 @@ vi.mock("@/libs/orpc/client", async (importOriginal) => {
 vi.mock("@tanstack/react-router", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@tanstack/react-router")>()),
 	useNavigate: () => vi.fn(),
-	useRouteContext: () => ({ session: { user: { timezone: "Europe/Berlin" } } }),
+	useRouteContext: () => ({ session: { user: { timezone: "Europe/Berlin" } }, flags: api.flags }),
 }));
 
 i18n.loadAndActivate({ locale: "en", messages: {} });
@@ -107,6 +108,7 @@ beforeEach(() => {
 		vi.fn(async () => Response.json({})),
 	);
 	localStorage.clear();
+	api.flags = { personalAiProviders: true };
 	setAccountScope("ai-settings-account");
 });
 afterEach(() => {
@@ -187,6 +189,44 @@ it.each([
 	renderSection();
 	expect(await screen.findByText(line)).toBeTruthy();
 	expect(screen.getByText("Managed by your server")).toBeTruthy();
+});
+
+const SERVER = provider("server-ai", "Server AI", { managed: true, model: "gpt-5-mini" });
+const rowTitles = () =>
+	screen.getAllByText(/^(Fictional .*|OpenAI|Add a connection)$/).map((element) => element.textContent);
+
+it("lists the account's own connections, then the server's without a menu, then the row that adds one", async () => {
+	api.list.mockResolvedValue([
+		provider("p1", "Fictional first", { isDefault: true }),
+		provider("p2", "Fictional second"),
+		SERVER,
+	]);
+	renderSection();
+	await screen.findByText("Managed by your server");
+	expect(rowTitles()).toEqual(["Fictional first", "Fictional second", "OpenAI", "Add a connection"]);
+	expect(screen.getAllByText("Default")).toHaveLength(1);
+	expect(screen.getAllByRole("button", { name: /^More for / }).map((menu) => menu.getAttribute("aria-label"))).toEqual([
+		"More for Fictional first",
+		"More for Fictional second",
+	]);
+});
+
+it("offers to add a connection beside the server's alone", async () => {
+	api.list.mockResolvedValue([{ ...SERVER, isDefault: true }]);
+	renderSection();
+	await screen.findByText("Managed by your server");
+	expect(rowTitles()).toEqual(["OpenAI", "Add a connection"]);
+	fireEvent.click(screen.getByRole("button", { name: /^Add a connection/ }));
+	expect(await screen.findByLabelText("API key")).toBeTruthy();
+});
+
+it("shows the server's connection alone when personal ones are turned off", async () => {
+	api.flags = { personalAiProviders: false };
+	api.list.mockResolvedValue([{ ...SERVER, isDefault: true }]);
+	renderSection();
+	await screen.findByText("Managed by your server");
+	expect(rowTitles()).toEqual(["OpenAI"]);
+	expect(screen.queryByRole("button")).toBeNull();
 });
 
 it("requires the Responses gateway URL and clears the key when the destination changes", async () => {

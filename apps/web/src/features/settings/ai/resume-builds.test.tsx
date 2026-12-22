@@ -118,6 +118,21 @@ describe("Dorel picks", () => {
 		expect(section.textContent).toContain("You have six models, so it uses three");
 	});
 
+	it("counts the server's connection as a model, under its provider's name", async () => {
+		const own = provider("own", "Anthropic Claude", "claude-sonnet-4-5", { isDefault: true });
+		server.providers = [own, provider("server-ai", "Server AI", "gpt-5-mini", { managed: true, provider: "openai" })];
+		const section = await group();
+		expect(section.textContent).toContain(
+			"Anthropic Claude writes, because it is your default connection. OpenAI reviews the draft blind.",
+		);
+		expect(within(status()).getByText("Independent review")).toBeVisible();
+		expect(section.textContent).not.toContain("Server AI");
+		fireEvent.click(screen.getByRole("radio", { name: "One model" }));
+		await screen.findByRole("combobox", { name: "Model" });
+		await choose("Model", "OpenAI · gpt-5-mini");
+		expect(saved()).toMatchObject({ mode: "one", one: "server-ai" });
+	});
+
 	it("gives two models one review, and the fallback waits for the writer to review", async () => {
 		server.providers = [ANTHROPIC, OLLAMA];
 		const section = await group();

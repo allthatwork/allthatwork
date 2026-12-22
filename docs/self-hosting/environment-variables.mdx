@@ -222,11 +222,15 @@ For setup instructions and official provider guides, see [Job search and AI](/se
 To let people bring their own keys, set `ENCRYPTION_SECRET`. They can then add providers in
 **Settings → AI**; see [Connecting an AI provider](/guides/using-ai).
 
-Alternatively, configure a shared provider with `AI_PROVIDER`, `AI_MODEL` and `AI_API_KEY` (the key is optional for
-Ollama and OpenAI-compatible servers). Server configuration takes precedence over personal providers for every AI
-feature, including the Assistant. Settings show that AI is enabled globally and hide personal provider controls; the API
-also rejects personal provider changes. Existing personal providers remain stored and become available again if you
-remove the server configuration. Shared credentials stay in the environment and do not require `ENCRYPTION_SECRET`.
+To provide AI for everyone, configure a shared provider with `AI_PROVIDER`, `AI_MODEL` and `AI_API_KEY` (the key is
+optional for Ollama and OpenAI-compatible servers). Shared credentials stay in the environment and do not require
+`ENCRYPTION_SECRET`. With `ENCRYPTION_SECRET` set, people can still add providers of their own. Their default provider
+is used first, then their others, then the shared one. Requests to a personal provider only reach public addresses, unless
+`FLAG_ALLOW_UNSAFE_AI_BASE_URL` is on.
+
+Set `AI_PERSONAL_PROVIDERS=false` to keep everyone on the shared provider. Settings then hide the personal provider
+controls and the API rejects personal provider changes. Saved personal providers remain stored and become available
+again when you turn it back on or remove the shared provider.
 
 | Variable                    | Default          | Description                                                                                                                                                                                                                                                                                                                                                     |
 | --------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -235,6 +239,7 @@ remove the server configuration. Shared credentials stay in the environment and 
 | `AI_MODEL`                  | unset            | Shared model name, such as `gpt-5-mini`. Required with `AI_PROVIDER`.                                                                                                                                                                                                                                                                                           |
 | `AI_API_KEY`                | unset            | Shared provider key. Required with `AI_PROVIDER`, except for Ollama and OpenAI-compatible servers. Never returned to the browser.                                                                                                                                                                                                                               |
 | `AI_BASE_URL`               | provider default | Optional shared provider endpoint; required for `openai-compatible` and `openai-responses-compatible`. Local or private endpoints need `FLAG_ALLOW_UNSAFE_AI_BASE_URL=true`.                                                                                                                                                                                    |
+| `AI_PERSONAL_PROVIDERS`     | `true`           | Whether people can add providers of their own beside the shared one. With `false`, everyone uses only the shared provider. Without `AI_PROVIDER` it has no effect.                                                                                                                                                                                              |
 | `AI_MONTHLY_BUDGET_USD`     | unset            | What each account may spend on the shared provider in a calendar month (UTC), in US dollars. Unset means no limit. Needs `AI_PROVIDER` and both prices below, or the server doesn't start. See [Set a monthly budget](/self-hosting/job-search-and-ai#set-a-monthly-budget-per-account).                                                                        |
 | `AI_INPUT_USD_PER_MILLION`  | unset            | The shared model's price for a million input tokens, in US dollars.                                                                                                                                                                                                                                                                                             |
 | `AI_OUTPUT_USD_PER_MILLION` | unset            | The shared model's price for a million output tokens, in US dollars.                                                                                                                                                                                                                                                                                            |

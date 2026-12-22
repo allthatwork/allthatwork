@@ -140,7 +140,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)("integration creden
 		expect(await web.resolve("alice")).toEqual({ provider: "exa", apiKey: "personal-exa" });
 	});
 
-	it("routes AI through server credentials, keeps thread references valid, and restores personal providers when disabled", async () => {
+	it("routes AI through server credentials without personal connections, keeps thread references valid, and restores them when disabled", async () => {
 		const personal = await ai.create({
 			userId: "alice",
 			label: "Personal",
@@ -154,6 +154,7 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)("integration creden
 			AI_MODEL: "server-model",
 			AI_API_KEY: "server-secret",
 			AI_BASE_URL: "https://ai.example.com/v1",
+			AI_PERSONAL_PROVIDERS: false,
 			ENCRYPTION_SECRET: "",
 		});
 		const global = await ai.getRunnableById({ userId: "alice", id: personal.id });

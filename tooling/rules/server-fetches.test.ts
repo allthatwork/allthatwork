@@ -28,7 +28,7 @@ const allowed: Record<string, Allowance> = {
 	"packages/api/src/features/ai/usage.ts": {
 		uses: 1,
 		reason:
-			"Plain fetch only when aiTransport() returns none: AI_PROVIDER or the unsafe flag, both the operator's choice.",
+			"Plain fetch only when aiTransport() returns none: the server's own connection or the unsafe flag, both the operator's choice.",
 	},
 	"packages/api/src/features/auth/apple-revocation.ts": {
 		uses: 1,

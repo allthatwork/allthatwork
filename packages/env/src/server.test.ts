@@ -15,6 +15,7 @@ beforeEach(() => {
 		"AI_MODEL",
 		"AI_API_KEY",
 		"AI_BASE_URL",
+		"AI_PERSONAL_PROVIDERS",
 		"AI_MONTHLY_BUDGET_USD",
 		"AI_INPUT_USD_PER_MILLION",
 		"AI_OUTPUT_USD_PER_MILLION",
@@ -201,14 +202,14 @@ describe("SearXNG search configuration", () => {
 	});
 });
 
-describe("built-in search setting", () => {
+describe.each(["WEB_SEARCH_BUILTIN", "AI_PERSONAL_PROVIDERS"] as const)("%s", (name) => {
 	it.each([undefined, ""])("is on when unset or blank (%s)", async (value) => {
-		vi.stubEnv("WEB_SEARCH_BUILTIN", value);
-		expect((await import("./server")).env.WEB_SEARCH_BUILTIN).toBe(true);
+		vi.stubEnv(name, value);
+		expect((await import("./server")).env[name]).toBe(true);
 	});
 	it("turns off with false", async () => {
-		vi.stubEnv("WEB_SEARCH_BUILTIN", "false");
-		expect((await import("./server")).env.WEB_SEARCH_BUILTIN).toBe(false);
+		vi.stubEnv(name, "false");
+		expect((await import("./server")).env[name]).toBe(false);
 	});
 });
 

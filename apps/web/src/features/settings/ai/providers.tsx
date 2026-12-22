@@ -7,6 +7,7 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouteContext } from "@tanstack/react-router";
 import { useId, useRef, useState } from "react";
 import {
 	AI_PROVIDER_DEFAULT_BASE_URLS,
@@ -99,6 +100,9 @@ export function ProvidersSection() {
 	};
 	const [editing, setEditing] = useState<SavedProvider | null>(null);
 	const managed = providers?.find((provider) => provider.managed);
+	const personal = providers?.filter((provider) => !provider.managed);
+	// Off, the server refuses personal connections and everyone uses the administrator's.
+	const canAdd = useRouteContext({ strict: false }).flags?.personalAiProviders !== false;
 	// The server lists the default first, so the first usable provider is the one every automatic choice uses.
 	const usable = providers?.filter((provider) => provider.enabled && provider.testStatus === "success") ?? [];
 	const defaultId = providers?.find((provider) => provider.isDefault)?.id;
@@ -121,19 +125,7 @@ export function ProvidersSection() {
 					)
 				}
 				<List>
-					{managed ? (
-						<ListRow
-							leading={<ConnectionTile />}
-							title={providerLabel(managed.provider)}
-							subtitle={<ManagedSubtitle model={managed.model} budget={managed.budget} />}
-							wrap
-							trailing={
-								<Badge variant="outline">
-									<Trans>Managed by your server</Trans>
-								</Badge>
-							}
-						/>
-					) : error ? (
+					{error && !managed ? (
 						<p role="alert" className="rounded-lg bg-warn-soft p-3 text-sm text-warn-text">
 							{isConfigError(error) ? (
 								<Trans>AI connections aren't available on this server until ENCRYPTION_SECRET is set.</Trans>
@@ -148,7 +140,7 @@ export function ProvidersSection() {
 						</p>
 					) : (
 						<>
-							{providers?.map((provider) => (
+							{personal?.map((provider) => (
 								<ProviderRow
 									key={provider.id}
 									provider={provider}
@@ -174,12 +166,27 @@ export function ProvidersSection() {
 									onEdit={() => setEditing(provider)}
 								/>
 							))}
-							<ListRow
-								render={<button type="button" onClick={() => setAdding(true)} />}
-								leading={<ConnectionTile add />}
-								title={<Trans>Add a connection</Trans>}
-								subtitle={<Trans>OpenAI, Anthropic, Gemini, Ollama and more</Trans>}
-							/>
+							{managed && (
+								<ListRow
+									leading={<ConnectionTile />}
+									title={providerLabel(managed.provider)}
+									subtitle={<ManagedSubtitle model={managed.model} budget={managed.budget} />}
+									wrap
+									trailing={
+										<Badge variant="outline">
+											<Trans>Managed by your server</Trans>
+										</Badge>
+									}
+								/>
+							)}
+							{canAdd && (
+								<ListRow
+									render={<button type="button" onClick={() => setAdding(true)} />}
+									leading={<ConnectionTile add />}
+									title={<Trans>Add a connection</Trans>}
+									subtitle={<Trans>OpenAI, Anthropic, Gemini, Ollama and more</Trans>}
+								/>
+							)}
 						</>
 					)}
 				</List>

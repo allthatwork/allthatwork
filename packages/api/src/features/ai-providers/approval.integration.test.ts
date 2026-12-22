@@ -1013,18 +1013,21 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)(
 			},
 		);
 
-		it("scheduled work refuses a different managed recipient instead of silently overriding the selected provider", async () => {
+		it.each([
+			[true, ["Bearer scheduled-a-key"]],
+			[false, []],
+		])("scheduled work never moves to the server's connection (personal ones allowed: %s)", async (allowed, sent) => {
 			const { schedule } = await preparationFixture();
-			await pool.query("UPDATE ai_providers SET is_default=false WHERE user_id='alice'");
 			Object.assign(env, {
 				AI_PROVIDER: "openai-compatible",
 				AI_MODEL: "stub",
 				AI_API_KEY: "managed-replacement",
 				AI_BASE_URL: baseURL,
+				AI_PERSONAL_PROVIDERS: allowed,
 			});
 			await due(schedule.id);
 			await tick();
-			expect(requests).toHaveLength(0);
+			expect(requests.map((request) => request.authorization)).toEqual(sent);
 		});
 		it("scheduled preparation uses A despite default B and uses B only after explicit new schedule approval", async () => {
 			const { a, b, schedule } = await preparationFixture();

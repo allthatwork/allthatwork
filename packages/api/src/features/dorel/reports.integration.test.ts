@@ -86,6 +86,30 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect(row?.lastReadAt).toEqual(new Date("2025-01-01T00:00:00Z"));
 	});
 
+	it("opens its conversation on the account's own connection, not on an older row of the server's", async () => {
+		const row = (id: string, createdAt: Date) => ({
+			id,
+			createdAt,
+			userId,
+			label: id,
+			provider: "openai",
+			model: "made-up",
+			enabled: true,
+			testStatus: "success",
+			encryptedApiKey: "",
+			apiKeySalt: "",
+			apiKeyHash: "",
+			apiKeyPreview: "",
+		});
+		await db.insert(t.aiProvider).values([row(`server-ai:${userId}`, new Date(0)), row("own", new Date())]);
+		const registry = {
+			[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("PRIVATE") }] },
+		};
+		await runs.startRun(start, registry);
+		await work(registry);
+		expect(await list()).toMatchObject([{ aiProviderId: "own" }]);
+	});
+
 	it("reports pause, resume, failure, retry and finish once each, and emails only when needed", async () => {
 		await db
 			.insert(t.careerSchedule)

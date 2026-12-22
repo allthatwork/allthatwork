@@ -2,6 +2,7 @@ import z from "zod";
 import { env } from "@reactive-resume/env/server";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { publicProcedure } from "../../context";
+import { personalProvidersAllowed } from "../ai-providers/identity";
 import { isCareerSchedulingEnabled } from "../career/runner";
 import { isCustomDomainsEnabled } from "../custom-domain/service";
 import { resumeBuild } from "../runs/resume-build";
@@ -13,6 +14,7 @@ export type FeatureFlags = {
 	smtpEnabled: boolean;
 	careerSchedulingEnabled?: boolean;
 	builtInBuilds?: boolean;
+	personalAiProviders?: boolean;
 	appUrl?: string;
 	aliasUrl?: string | undefined;
 	customDomains?: boolean;
@@ -55,6 +57,9 @@ export const flagsRouter = {
 					.describe(
 						"Whether this server has a resume build that queuing a job can start. While false, built-in builds can't be turned on and queued jobs wait for an outside agent.",
 					),
+				personalAiProviders: z
+					.boolean()
+					.describe("Whether accounts can add AI connections of their own, also beside one the server provides."),
 				appUrl: z.string().describe("The app's own address, where sign-in and the editor live."),
 				aliasUrl: z
 					.string()
@@ -76,6 +81,7 @@ export const flagsRouter = {
 			smtpEnabled: isSmtpEnabled(),
 			careerSchedulingEnabled: isCareerSchedulingEnabled(),
 			builtInBuilds: resumeBuild() !== null,
+			personalAiProviders: personalProvidersAllowed(),
 			appUrl: new URL(env.APP_URL).origin,
 			...(env.APP_ALIAS_URL ? { aliasUrl: new URL(env.APP_ALIAS_URL).origin } : {}),
 			customDomains: isCustomDomainsEnabled(),
