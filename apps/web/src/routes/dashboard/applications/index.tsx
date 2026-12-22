@@ -560,6 +560,9 @@ function RouteComponent() {
 	if (handedOff && selectedId) setHandedOff(null);
 	// Dorel's This application follows the application open in the sheet (Split reports its own).
 	const dorelApplication = selectedId ?? handedOff;
+	// Which application the board and the table mark: the one whose details are open, or the one Dorel's panel shows.
+	const dorelTab = useDorelPanel((state) => state.tab);
+	const marked = selectedId ?? (dorelOpen && dorelTab === "application" ? handedOff : null);
 	useEffect(() => {
 		if (split) return;
 		useDorelPanel.setState({ selected: dorelApplication });
@@ -936,7 +939,7 @@ function RouteComponent() {
 									onSortChange={setSort}
 									columns={inView ? resolveColumnsWithWidths(layout, columnIds) : resolveListColumns(layout)}
 									onColumnResize={resizeColumn}
-									selectedId={selectedId ?? returnPlace.landedId}
+									selectedId={marked ?? returnPlace.landedId}
 									defaultCollapsed={returnPlace.collapsed}
 									onOpen={openApplication}
 									onTagSelect={filterByTag}
@@ -947,6 +950,7 @@ function RouteComponent() {
 									applications={visible}
 									stages={filters.stage}
 									stale={stale}
+									selectedId={marked}
 									sort={sort}
 									columnWidth={layout.boardColumnWidth}
 									onColumnWidthChange={(width) => updateLayout({ boardColumnWidth: width })}

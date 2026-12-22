@@ -149,6 +149,7 @@ function mount(
 	listAt?: number,
 	initialAt?: number,
 	unread = true,
+	variant: "page" | "sheet" = "page",
 ) {
 	const cache = new QueryClient();
 	const view = (at?: number) => (
@@ -167,7 +168,7 @@ function mount(
 					empty={() => null}
 					privacy={() => null}
 					placeholder="Ask coach"
-					variant="page"
+					variant={variant}
 					createThread={async () => "thread-1"}
 					onThreadCreated={() => {}}
 					applicationId={applicationId}
@@ -956,4 +957,41 @@ it.each([true, false])("stops refreshing when the resume report is present or un
 		cleanup();
 		vi.useRealTimers();
 	}
+});
+
+it.each([
+	{ variant: "page", applicationId: null },
+	{ variant: "page", applicationId: "job-1" },
+	{ variant: "sheet", applicationId: null },
+	{ variant: "sheet", applicationId: "job-1" },
+] as const)("takes its look from $variant, not from the application ($applicationId)", async (shown) => {
+	mocks.documents = [{ id: "resume-1", type: "resume", name: "Main", isLocked: false, application: null }];
+	const answer = {
+		id: "a-9",
+		role: "assistant",
+		parts: [
+			{ type: "text", text: "Two roles are open.", state: "done" },
+			{
+				type: "tool-list_opportunities",
+				toolCallId: "list",
+				state: "output-available",
+				input: {},
+				output: [{ id: "job-2", company: "Harbor Labs", role: "Engineer" }],
+			},
+		],
+	} as unknown as UIMessage;
+	const asked = {
+		...userMessage("What is open?", "u-9"),
+		metadata: { context: { facts: ["fact-1"], stories: [], preferences: false, offers: [] } },
+	} as UIMessage;
+	mount([asked, answer], shown.applicationId, false, knowledge, undefined, undefined, true, shown.variant);
+
+	const compact = shown.variant === "sheet";
+	expect(screen.getByRole("button", { name: "Copy" }).textContent).toBe(compact ? "" : "Copy");
+	const add = await screen.findByRole("button", { name: "Add to resume" });
+	expect(add.textContent).toBe(compact ? "" : "Add to resume");
+	expect(screen.queryByText("Sent") !== null).toBe(compact);
+	expect(screen.queryByText("Sent with your message") !== null).toBe(!compact);
+	// What a chat lists as used follows the application, in either look.
+	expect(screen.queryByRole("button", { name: "1 application" }) !== null).toBe(shown.applicationId === null);
 });

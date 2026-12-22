@@ -469,7 +469,7 @@ describe("Today's clock times in the account's language (card 182)", () => {
 	};
 
 	it.each([
-		["en-US", "05:30 PM"],
+		["en-US", "5:30 PM"],
 		["de-DE", "17:30"],
 	])("in %s shows the interview at 17:30 as %s in Next up", async (locale, time) => {
 		open(locale);
@@ -490,7 +490,7 @@ describe("Today's clock times in the account's language (card 182)", () => {
 	it("gives an offer due at another time its clock", async () => {
 		open("en-US", "2026-12-14T17:00:00Z");
 		await waitFor(() => expect(within(section(/Coming up/)).getByText(/Parcel/)).toBeTruthy());
-		expect(within(section(/Coming up/)).getByText("Offer deadline · 05:00 PM")).toBeTruthy();
+		expect(within(section(/Coming up/)).getByText("Offer deadline · 5:00 PM")).toBeTruthy();
 	});
 });
 

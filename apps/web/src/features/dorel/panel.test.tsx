@@ -147,11 +147,19 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 		header: (messages: []) => ReactNode;
 		placeholder: string;
 		closed?: ReactNode;
+		chips: ReactNode;
+		variant: "page" | "sheet";
 	}) => {
 		useRead(props.threadId ?? "", props.unread ? "shown" : undefined);
 		return (
-			<div data-testid="chat" data-thread={props.threadId ?? "none"} data-draft={props.draftKey ?? ""}>
+			<div
+				data-testid="chat"
+				data-thread={props.threadId ?? "none"}
+				data-draft={props.draftKey ?? ""}
+				data-look={props.variant}
+			>
 				{props.header([])}
+				{props.chips}
 				{props.closed ?? <textarea aria-label={props.placeholder} />}
 				<button
 					type="button"
@@ -192,6 +200,9 @@ vi.mock("./starters", () => ({ DorelWelcome: () => <p>What should we work on?</p
 const { DorelButton } = await import("./button");
 const { DorelDock, useDorelHost } = await import("./dock");
 const { openDorelPanel, useDorelPanel } = await import("./store");
+const { PanelConversations } = await import("./panel");
+const { WindowFrameContext } = await import("./window-frame");
+const { ApplicationConversation } = await import("./application-conversation");
 
 /** What the dashboard shell does: a page header's button, the host and its ⌘J. */
 function Shell() {
@@ -567,6 +578,88 @@ describe("Conversations", () => {
 		await useDorelPanel.persist.rehydrate();
 		show();
 		expect(await within(await panel()).findByRole("navigation", { name: "Conversations" })).toBeInTheDocument();
+	});
+});
+
+describe("one look", () => {
+	const knowledge = () => within(chat()).getByRole("button", { name: /^Knowledge/ });
+
+	it("uses the compact look and a plain Knowledge chip in both tabs", async () => {
+		api.workspace = { applicationId: "app-1" };
+		api.threads = [row("call", "Should I take the call?")];
+		show();
+		fireEvent.click(button());
+		const region = await panel();
+		await within(region).findByText(/Halden Robotics/);
+		expect(chat()).toHaveAttribute("data-look", "sheet");
+		const chip = knowledge();
+		expect(chip).toHaveAccessibleName("Knowledge");
+
+		fireEvent.click(within(region).getByRole("tab", { name: "Conversations" }));
+		await within(region).findByRole("heading", { name: "Should I take the call?" });
+		expect(chat()).toHaveAttribute("data-look", "sheet");
+		expect(knowledge()).toHaveAccessibleName("Knowledge");
+		expect(knowledge().className).toBe(chip.className);
+		// A career chat keeps its own chips.
+		expect(within(chat()).getByRole("button", { name: "Applications" })).toBeInTheDocument();
+	});
+
+	it.each([
+		["the wide window", <p key="list">The list</p>, "page", "Knowledge · 3 facts"],
+		["the narrow window", null, "sheet", "Knowledge"],
+	])("in %s shows a conversation as Dorel's page or the panel does", async (_name, list, look, label) => {
+		api.threads = [row("call", "Should I take the call?")];
+		useDorelPanel.setState({ conversation: "call" });
+		const frame = {
+			actions: null,
+			choose: () => {},
+			banner: null,
+			list,
+			manual: undefined,
+			openDocument: () => {},
+		};
+		render(
+			<I18nProvider i18n={i18n}>
+				<QueryClientProvider client={client}>
+					<WindowFrameContext value={frame}>
+						<PanelConversations modelSlot={null} />
+					</WindowFrameContext>
+				</QueryClientProvider>
+			</I18nProvider>,
+		);
+		await screen.findByRole("heading", { name: "Should I take the call?" });
+		expect(chat()).toHaveAttribute("data-look", look);
+		expect(knowledge()).toHaveAccessibleName(label);
+	});
+
+	it.each([
+		["the wide window", <p key="list">The list</p>, "page", "Knowledge · 3 facts"],
+		["the narrow window", null, "sheet", "Knowledge"],
+	])("in %s shows This application the same way", async (_name, list, look, label) => {
+		api.threads = [row("build", "Build", { scope: "application", applicationId: "app-1" })];
+		const frame = {
+			actions: null,
+			choose: () => {},
+			banner: null,
+			list,
+			manual: undefined,
+			openDocument: () => {},
+		};
+		render(
+			<I18nProvider i18n={i18n}>
+				<QueryClientProvider client={client}>
+					<WindowFrameContext value={frame}>
+						<ApplicationConversation
+							application={{ id: "app-1", company: "Halden Robotics", role: "Platform Engineer", status: "saved" }}
+							tab={undefined}
+							modelSlot={null}
+						/>
+					</WindowFrameContext>
+				</QueryClientProvider>
+			</I18nProvider>,
+		);
+		expect(await screen.findByTestId("chat")).toHaveAttribute("data-look", look);
+		expect(knowledge()).toHaveAccessibleName(label);
 	});
 });
 

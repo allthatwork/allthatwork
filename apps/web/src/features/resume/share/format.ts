@@ -1,6 +1,7 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import { t } from "@lingui/core/macro";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { clockParts } from "@/libs/clock";
 
 export type VersionSummary = RouterOutput["resume"]["listVersions"][number];
 
@@ -8,7 +9,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** "Today 14:02", "Yesterday 09:15", "Tue 3 Nov", or "Tue 3 Nov 2025" for another year (in en-GB). */
 export function formatVersionTime(date: Date, locale: string, now = new Date()) {
-	const time = date.toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" });
+	const time = date.toLocaleTimeString(locale, clockParts(locale));
 	const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
 
 	if (date.getTime() >= startOfToday) return t`Today ${time}`;

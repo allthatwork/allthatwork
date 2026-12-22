@@ -174,23 +174,21 @@ export function ArchivePage() {
 									interactive
 									selected={selected.has(key)}
 									leading={
-										// The checkbox takes the picture's place on hover and focus, and on every row while selecting.
+										// The checkbox takes the picture's place on hover, focus and an open menu, and on every row while selecting.
 										<span className="relative flex w-8 shrink-0 items-center justify-center pointer-coarse:w-auto pointer-coarse:gap-3.5">
 											<Checkbox
 												disabled={disabled}
 												checked={selected.has(key)}
 												onCheckedChange={(on) => select(item, on)}
 												aria-label={t`Select ${item.name}`}
-												className={cn(
-													"absolute z-10 pointer-coarse:static",
-													!selecting &&
-														"opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 pointer-coarse:opacity-100",
-												)}
+												className={cn("absolute z-10 pointer-coarse:static", !selecting && revealOnRowClassName)}
 											/>
 											<span
 												className={cn(
 													"flex pointer-coarse:visible",
-													selecting ? "invisible" : "group-focus-within/row:invisible group-hover/row:invisible",
+													selecting
+														? "invisible"
+														: "group-focus-within/row:invisible group-hover/row:invisible group-has-data-popup-open/row:invisible",
 												)}
 											>
 												<DocumentThumb kind={item.type} />

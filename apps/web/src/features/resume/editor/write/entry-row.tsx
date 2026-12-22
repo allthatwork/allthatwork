@@ -151,10 +151,10 @@ export function EntryRow({ section, entryId, index, count, locked }: EntryRowPro
 							label={hidden ? t`Show on page: ${name}` : t`Hide from page: ${name}`}
 							aria-pressed={hidden}
 							size="icon-sm"
-							// The eye waits for the pointer or the keyboard; on a hidden entry it is how to bring it back.
+							// The eye waits for the pointer, the keyboard or the entry's open menu; on a hidden entry it is how to bring it back.
 							className={cn(
 								!hidden &&
-									"hidden group-focus-within/row:inline-flex group-hover/row:inline-flex pointer-coarse:inline-flex",
+									"hidden group-focus-within/row:inline-flex group-hover/row:inline-flex group-has-data-popup-open/row:inline-flex pointer-coarse:inline-flex",
 							)}
 							onClick={() => setEntryHidden(section, entryId, !hidden)}
 						/>

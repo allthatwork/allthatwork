@@ -277,7 +277,7 @@ The homepage has separate motion rules below.
 
 Generic primitives live in `packages/ui/src/components`, using Base UI and cmdk for the command palette. Shared Calm layout parts (Page, ListRow, SectionHeading, HeroCard, StageDot, StageStepper, SectionRail, Crumb, FilterBar, DataTable, SelectionBar, SetUpAiLine, DocumentThumb, CategoryStrip) live in `apps/web/src/components/calm`. Feature-specific UI belongs in its owning `apps/web` feature. The development-only `/kit` route lays every one of them out in both themes.
 
-- **Rows:** `ListRow` is the unit of every list: at least 56px, a `line` hairline below, a title, one quiet line, one thing at the end. Row actions that appear on hover also appear on focus and in the row's menu.
+- **Rows:** `ListRow` is the unit of every list: at least 56px, a `line` hairline below, a title, one quiet line, one thing at the end. Row actions that appear on hover also appear on focus and in the row's menu. While its menu is open, a row keeps its actions and the hover ground (a selected row its selected ground).
 - **Section headings:** `SectionHeading` is a 22px serif title with 32px above it and at most one text action.
 - **Hero:** `HeroCard` holds the single most important next step on a page, with the view's one accent button.
 

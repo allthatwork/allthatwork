@@ -133,6 +133,8 @@ type DorelConversationProps = {
 	onCreated: (id: string) => void;
 	/** On a phone: back to the list. */
 	back?: ReactNode;
+	/** `sheet` is the compact look of Dorel's panel and narrow window, the same as This application's. */
+	variant: "page" | "sheet";
 	/** Dorel's panel: Back to the list, at the start of the head. */
 	headStart?: ReactNode;
 	/** Dorel's panel: its head holds the connection menu, so the conversation's head doesn't. */
@@ -175,9 +177,12 @@ function ConversationSession({
 	actions,
 	onCreated,
 	back,
+	variant,
 	headStart,
 	modelSlot,
 }: DorelConversationProps) {
+	const compact = variant === "sheet";
+	const chipTone = compact ? "on" : "ctx";
 	const navigate = useNavigate();
 	const queryClient = useQueryClient();
 	const providers = useHasUsableAiProvider();
@@ -295,6 +300,7 @@ function ConversationSession({
 			{chips.memory && knowledge.isError && <CareerLoadError onRetry={knowledge.retry} />}
 			{!applicationId && (
 				<ContextChip
+					tone={chipTone}
 					icon="briefcase"
 					pressed={chips.application}
 					onPressedChange={(application) => setChips({ ...chips, application })}
@@ -303,10 +309,13 @@ function ConversationSession({
 				/>
 			)}
 			<ContextChip
+				tone={chipTone}
 				icon="books"
 				pressed={chips.memory}
 				onPressedChange={(memory) => setChips({ ...chips, memory })}
-				label={plural(knowledge.kept, { one: "Knowledge · # fact", other: "Knowledge · # facts" })}
+				label={
+					compact ? t`Knowledge` : plural(knowledge.kept, { one: "Knowledge · # fact", other: "Knowledge · # facts" })
+				}
 				tooltip={
 					chips.memory
 						? t`Facts, stories and preferences that are switched on in Knowledge`
@@ -314,6 +323,7 @@ function ConversationSession({
 				}
 			/>
 			<WebResearchChip
+				tone={chipTone}
 				status={web.status}
 				fallbackLabel={web.fallbackLabel}
 				pressed={chips.web}
@@ -321,6 +331,7 @@ function ConversationSession({
 			/>
 			{offerIds.length > 0 && (
 				<ContextChip
+					tone={chipTone}
 					pressed={chips.offers}
 					onPressedChange={(offers) => setChips({ ...chips, offers })}
 					label={plural(offerIds.length, { one: "# saved offer", other: "# saved offers" })}
@@ -356,7 +367,8 @@ function ConversationSession({
 	const head = (messages: readonly UIMessage[]) => (
 		<header
 			className={cn(
-				"-mx-4 flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 pe-2.5 lg:-mx-7",
+				"flex min-h-[52px] shrink-0 items-center gap-1.5 border-b border-line py-1.5 pe-2.5",
+				!compact && "-mx-4 lg:-mx-7",
 				headStart ? "ps-1.5" : "ps-4 lg:ps-7",
 			)}
 		>
@@ -448,10 +460,11 @@ function ConversationSession({
 
 	const notSetUp = threads.error instanceof ORPCError && threads.error.code === "PRECONDITION_FAILED";
 	const noProvider = !providers.isUnavailable && !providers.hasUsableProvider && !threadId;
-	const frame = (children: ReactNode) => (
+	// The sheet look brings its own gutters, as in This application; an error on its own still needs them.
+	const frame = (children: ReactNode, gutters = !compact) => (
 		<div className="flex h-full min-h-0 flex-col">
 			{back}
-			<div className="flex min-h-0 flex-1 flex-col px-4 lg:px-7">{children}</div>
+			<div className={cn("flex min-h-0 flex-1 flex-col", gutters && "px-4 lg:px-7")}>{children}</div>
 		</div>
 	);
 
@@ -480,6 +493,7 @@ function ConversationSession({
 					},
 				}}
 			/>,
+			true,
 		);
 	if ((providers.isLoading && !threadId) || threads.isPending)
 		return frame(
@@ -495,6 +509,7 @@ function ConversationSession({
 					providers.retry();
 				}}
 			/>,
+			true,
 		);
 	if (noProvider)
 		return frame(
@@ -567,7 +582,7 @@ function ConversationSession({
 				privacy={privacy}
 				placeholder={t`Message ${ASSISTANT_NAME}`}
 				disabled={blocked}
-				variant="page"
+				variant={variant}
 				closed={
 					archived && summary ? (
 						<div

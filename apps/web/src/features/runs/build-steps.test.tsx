@@ -42,6 +42,7 @@ vi.mock("@/features/applications/components/detail/assessments", () => ({
 vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
 vi.mock("@/features/career/coach-thread", () => ({
 	CoachThread: ({ threadId }: { threadId: string }) => threadId && <RunCard data={{ runId: "run" }} />,
+	useCoachKnowledge: () => ({ kept: 0 }),
 	useWebSearch: () => ({ canSearch: false }),
 	connectionName: (label: string) => label,
 	WebResearchChip: () => null,

@@ -295,7 +295,7 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 	const { locale, timeZone } = useCareerTime();
 	const { lanes } = useApplicationLanes();
 	const { application } = entry;
-	// The time never breaks inside ("05:30 PM"): a narrow day puts it on a line of its own rather than cutting it.
+	// The time never breaks inside ("5:30 PM"): a narrow day puts it on a line of its own rather than cutting it.
 	const time = stepTime(entry.at, locale, timeZone).replace(/\s/g, "\u00a0");
 	const what =
 		entry.kind === "interview"

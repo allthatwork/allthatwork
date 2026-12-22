@@ -168,7 +168,7 @@ it.each([
 });
 
 it.each([
-	["en-US", "05:30 PM"],
+	["en-US", "5:30 PM"],
 	["de-DE", "17:30"],
 ])(
 	"in %s shows an interview at 17:30 as %s in Next step, Activity and the Calendar grid and agenda",
@@ -194,6 +194,19 @@ it.each([
 		if (locale === "en-US") expect(container.textContent).not.toContain("17:30");
 	},
 );
+
+it.each([
+	["en-US", "9:12 AM"],
+	["de-DE", "09:12"],
+])("in %s the timeline shows an interview at 9:12 in the morning as %s", (locale, time) => {
+	i18n.load(locale, {});
+	i18n.activate(locale);
+	account.timeZone = "UTC";
+	const { container } = show(<Activity application={application("2026-10-30T09:12:00Z")} onOpenInterview={vi.fn()} />);
+	const text = container.querySelector("#application-activity")?.parentElement?.textContent;
+	expect(text).toContain(time);
+	if (locale === "en-US") expect(text).not.toContain("09:12");
+});
 
 it.each(["en-US", "ar-SA", "en-GB"])("says an offer due at 23:59 is due by end of day in the %s Calendar", (locale) => {
 	i18n.load(locale, {});

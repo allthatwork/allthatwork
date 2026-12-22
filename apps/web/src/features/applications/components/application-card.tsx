@@ -19,6 +19,8 @@ type ApplicationCardProps = {
 	withMenu?: boolean;
 	dragging?: boolean;
 	stale?: boolean;
+	/** Marked as the Table marks its row: its details are open, or Dorel's panel is about it. */
+	selected?: boolean;
 };
 
 /**
@@ -32,6 +34,7 @@ export function ApplicationCard({
 	withMenu = false,
 	dragging = false,
 	stale = false,
+	selected = false,
 }: ApplicationCardProps) {
 	const { locale, timeZone } = useCareerTime();
 	const now = useNow();
@@ -59,6 +62,7 @@ export function ApplicationCard({
 			className={cn(
 				"group/row relative flex flex-col gap-1 rounded-lg border border-line bg-raised p-3 shadow-e1 transition-[border-color,scale] duration-quick ease-enter hover:border-line-2 active:not-has-[[data-slot=button]:active]:scale-[0.98]",
 				stale && "border-dashed",
+				selected && "bg-accent-soft/50",
 				// The overlay card lifts as it's picked up and settles flat again while the drop animation flies it home.
 				dragging &&
 					"scale-[1.02] -rotate-2 cursor-grabbing shadow-[var(--shadow-3),0_0_0_2px_var(--accent)] transition-[rotate,scale,box-shadow] duration-quick ease-enter **:cursor-grabbing in-[.is-dropping]:scale-100 in-[.is-dropping]:rotate-0 in-[.is-dropping]:shadow-e1 starting:scale-100 starting:rotate-0 starting:shadow-e1",
@@ -72,6 +76,7 @@ export function ApplicationCard({
 						<button
 							type="button"
 							data-application-open
+							aria-current={selected || undefined}
 							onClick={onClick}
 							className="flex min-w-0 text-start after:absolute after:inset-0 after:rounded-lg"
 						>
@@ -115,7 +120,11 @@ export function ApplicationCard({
 			{withMenu && (
 				<ApplicationActionsMenu
 					application={application}
-					className="absolute end-1.5 bottom-1.5 z-10 rounded-sm bg-raised opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100"
+					className={cn(
+						"absolute end-1.5 bottom-1.5 z-10 rounded-sm bg-raised opacity-0 transition-opacity group-focus-within/row:opacity-100 group-hover/row:opacity-100 has-[[data-popup-open]]:opacity-100 pointer-coarse:opacity-100",
+						// It covers the text under it, so on a marked card it takes that card's color: the tint over the column.
+						selected && "bg-[color-mix(in_srgb,var(--accent-soft)_50%,var(--sunken))]",
+					)}
 				/>
 			)}
 		</div>

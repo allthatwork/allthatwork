@@ -166,6 +166,7 @@ export function DorelPage({ conversationId, offerIds }: DorelPageProps) {
 			offerIds={offerIds}
 			actions={actions}
 			onCreated={onCreated}
+			variant="page"
 			{...(back ? { back } : {})}
 		/>
 	);

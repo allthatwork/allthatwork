@@ -20,6 +20,7 @@ import { isCurrentLaneEvent } from "./lanes";
 import { getClosedReasonLabel } from "./stages";
 import { recordedZone } from "./timeline-date";
 import { formatInZone } from "@/features/career/shared";
+import { clockParts } from "@/libs/clock";
 
 type StageSource = ApplicationStageSource & {
 	laneId?: string | null | undefined;
@@ -94,7 +95,7 @@ const formatWhen = (date: Date, locale: string, timeZone: string, withTime: bool
 		day: "numeric",
 		month: "short",
 		timeZone,
-		...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+		...(withTime ? clockParts(locale) : {}),
 	});
 
 /** How a next step reads in the list, on cards and in the detail sheet. */
@@ -235,9 +236,9 @@ type LineSource = Pick<ApplicationSummary, "status" | "closedReason" | "createdA
 export function stepDate(date: Date | string, locale: string, timeZone: string, weekday?: "short" | "long") {
 	return formatInZone(date, locale, timeZone, { weekday, day: "numeric", month: "short" });
 }
-/** "05:30 PM" or "17:30" in the account's timezone: the account's language decides the clock, as on Today. */
+/** "5:30 PM" or "17:30" in the account's timezone: the account's language decides the clock, as on Today. */
 export function stepTime(date: Date | string, locale: string, timeZone: string) {
-	return formatInZone(date, locale, timeZone, { hour: "2-digit", minute: "2-digit" });
+	return formatInZone(date, locale, timeZone, clockParts(locale));
 }
 
 /**

@@ -48,6 +48,8 @@ type BoardProps = {
 	applications: ApplicationSummary[];
 	stages: readonly ApplicationStatus[];
 	stale?: ReadonlyMap<string, ApplicationStatus>;
+	/** The application whose details are open, or that Dorel's panel is about: its card is marked. */
+	selectedId?: string | null;
 	/** The order of the cards in each column. */
 	sort: ApplicationSort;
 	columnWidth?: number | undefined;
@@ -81,6 +83,7 @@ export function ApplicationBoard({
 	applications,
 	stages: chosen,
 	stale = NO_STALE,
+	selectedId = null,
 	sort,
 	columnWidth,
 	onColumnWidthChange,
@@ -159,6 +162,7 @@ export function ApplicationBoard({
 						stage={stage}
 						applications={byStage.get(stage) ?? []}
 						stale={stale}
+						selectedId={selectedId}
 						width={width}
 						onOpen={onOpen}
 						onTagSelect={onTagSelect}
@@ -226,6 +230,7 @@ type ColumnProps = {
 	stage: ApplicationStatus;
 	applications: ApplicationSummary[];
 	stale: ReadonlyMap<string, ApplicationStatus>;
+	selectedId: string | null;
 	width: number | undefined;
 	/** The resize line in the gap after the column. */
 	handle: ReactNode;
@@ -236,7 +241,17 @@ type ColumnProps = {
 
 const slotClassName = "shrink-0 rounded-lg outline-1 -outline-offset-1 outline-dashed";
 
-function Column({ stage, applications, stale, width, handle, onOpen, onTagSelect, onSaveJob }: ColumnProps) {
+function Column({
+	stage,
+	applications,
+	stale,
+	selectedId,
+	width,
+	handle,
+	onOpen,
+	onTagSelect,
+	onSaveJob,
+}: ColumnProps) {
 	const label = getStageLabel(stage);
 	const { setNodeRef, isOver } = useDroppable({ id: stage, data: { label } satisfies DndLabel });
 	const { active } = useDndContext();
@@ -285,6 +300,7 @@ function Column({ stage, applications, stale, width, handle, onOpen, onTagSelect
 						key={application.id}
 						application={application}
 						stale={stale.has(application.id)}
+						selected={application.id === selectedId}
 						onOpen={onOpen}
 						onTagSelect={onTagSelect}
 					/>
@@ -313,12 +329,13 @@ function Column({ stage, applications, stale, width, handle, onOpen, onTagSelect
 type DraggableCardProps = {
 	application: ApplicationSummary;
 	stale: boolean;
+	selected: boolean;
 	onOpen: (application: ApplicationSummary) => void;
 	onTagSelect?: ((tag: string) => void) | undefined;
 };
 
 // Re-renders with every drag context change; the closure here stays stable, so the card itself doesn't.
-function DraggableCard({ application, stale, onOpen, onTagSelect }: DraggableCardProps) {
+function DraggableCard({ application, stale, selected, onOpen, onTagSelect }: DraggableCardProps) {
 	const { setNodeRef, listeners, isDragging } = useDraggable({
 		id: application.id,
 		data: { label: [application.company, application.role].filter(Boolean).join(", ") } satisfies DndLabel,
@@ -333,6 +350,7 @@ function DraggableCard({ application, stale, onOpen, onTagSelect }: DraggableCar
 				onTagSelect={onTagSelect}
 				withMenu
 				stale={stale}
+				selected={selected}
 			/>
 		</div>
 	);
