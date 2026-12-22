@@ -1152,8 +1152,8 @@ msgstr "{0} பொருந்தும் சோதனைகளில் {1} �
 msgid "{0} of {1} applicable checks passed."
 msgstr "{0} பொருந்தும் சோதனைகளில் {1} தேர்ச்சி பெற்றுள்ளன."
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} characters"
 msgstr "{0} / {1} எழுத்துகள்"
@@ -1207,8 +1207,8 @@ msgstr "{1}-இல் {0} தேவைகளுக்கு ஆதாரம் �
 msgid "{0} of {1} terms found"
 msgstr "{0} சொற்களில் {1} கண்டறியப்பட்டன"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} words"
 msgstr "{0} / {1} சொற்கள்"
@@ -5988,8 +5988,10 @@ msgstr "மற்றொன்றைச் சரிபார்"
 msgid "Check any PDF, no account needed"
 msgstr "எந்த PDF கோப்பையும் சரிபார்க்கலாம், கணக்கு தேவையில்லை"
 
-#. placeholder {0}: proposal.note
+#. placeholder {0}: withoutCheckThat(item.note)
+#. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/prepare-review.tsx
 msgid "Check before accepting: {0}"
 msgstr "ஏற்பதற்கு முன் சரிபார்க்கவும்: {0}"
 
@@ -26810,7 +26812,7 @@ msgstr "உங்கள் விருப்பங்களையும் க�
 msgid "Uses your stories and applications"
 msgstr "உங்கள் கதைகளையும் விண்ணப்பங்களையும் பயன்படுத்தும்"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: factLabels( proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []), ).join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "பயன்படுத்துவது: {0}"

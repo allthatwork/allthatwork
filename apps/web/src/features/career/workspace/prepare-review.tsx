@@ -15,6 +15,7 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { generateId } from "@reactive-resume/utils/string";
 import { useDefaultProvider, useSessionDraft, useWorkspace } from "../hooks";
+import { withoutCheckThat } from "../shared";
 import { ChangeSet } from "@/features/resume/editor/proposals/proposal-list";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
 import { toastError } from "@/libs/error-message";
@@ -448,7 +449,11 @@ function ReviewForm({ application, disabled, onClose }: PrepareReviewProps & { o
 									})
 								}
 							/>
-							{item.note && <p role="note">{item.note}</p>}
+							{item.note && (
+								<p role="note">
+									<Trans>Check before accepting: {withoutCheckThat(item.note)}</Trans>
+								</p>
+							)}
 							<div className="flex items-center gap-3">
 								<Button
 									variant="secondary"

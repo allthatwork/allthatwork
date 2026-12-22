@@ -165,6 +165,16 @@ beforeEach(() => {
 });
 
 describe("answers", () => {
+	it("keeps an answer that fits a limit written with a thousands separator", async () => {
+		const answer = "word ".repeat(280).trim();
+		const output = await run(formOf(essay("Why us? (max 1,500 characters)")), [drafts([{ field: 1, answer }])]);
+		expect(answer).toHaveLength(1399);
+		expect(pairs(output)).toEqual([["Why us? (max 1,500 characters)", answer]]);
+		expect(writer.asked[0]?.message.fields).toEqual([
+			expect.objectContaining({ limit: { kind: "characters", max: 1500 } }),
+		]);
+	});
+
 	it("drafts an essay and a choice, each with its question word for word, its facts and its request", async () => {
 		const output = await run(formOf(field("First Name"), essay(), choice()), [
 			drafts([

@@ -1152,8 +1152,8 @@ msgstr "Tətbiq oluna bilən {0} yoxlamadan {1}-i keçdi"
 msgid "{0} of {1} applicable checks passed."
 msgstr "Tətbiq oluna bilən {0} yoxlamadan {1}-i keçdi."
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} characters"
 msgstr "{1} simvoldan {0}"
@@ -1207,8 +1207,8 @@ msgstr "{1} tələbdən {0} sübutla təsdiqlənir · {checked} tarixində {fact
 msgid "{0} of {1} terms found"
 msgstr "{0} termindən {1}-i tapıldı"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} words"
 msgstr "{1} sözdən {0}"
@@ -5988,8 +5988,10 @@ msgstr "Başqasını yoxla"
 msgid "Check any PDF, no account needed"
 msgstr "Hər hansı PDF yoxlayın, hesaba ehtiyac yoxdur"
 
-#. placeholder {0}: proposal.note
+#. placeholder {0}: withoutCheckThat(item.note)
+#. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/prepare-review.tsx
 msgid "Check before accepting: {0}"
 msgstr "Qəbul etməzdən əvvəl yoxlayın: {0}"
 
@@ -26810,7 +26812,7 @@ msgstr "Tərcihləriniz və tapılan vəzifələrdən istifadə edir"
 msgid "Uses your stories and applications"
 msgstr "Hekayələriniz və müraciətlərinizdən istifadə edir"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: factLabels( proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []), ).join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "İstifadə edir: {0}"

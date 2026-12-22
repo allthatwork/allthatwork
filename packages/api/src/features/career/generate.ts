@@ -4,6 +4,7 @@ import type { GenerateTask, SavedItemData } from "@reactive-resume/schema/career
 import { ORPCError } from "@orpc/client";
 import z from "zod";
 import { writingRulesPrompt } from "@reactive-resume/ai/prompts";
+import { answerFit } from "@reactive-resume/schema/application-answers";
 import {
 	careerWorkspaceSchema,
 	fitRequirementSchema,
@@ -16,7 +17,7 @@ import { isHighSurrogate, largestFitting } from "@reactive-resume/utils/text";
 import { aiProvidersService } from "../ai-providers/service";
 import { generateJson } from "../ai/application-generation";
 import { fixWording } from "../ai/fix-wording";
-import { actionDeadline, modelCallOptions } from "../ai/request-limits";
+import { actionDeadline, isTimeLimit, modelCallOptions } from "../ai/request-limits";
 import { getModel } from "../ai/service";
 import { tolerant } from "../ai/tolerant";
 import { createAiUsage } from "../ai/usage";
@@ -62,6 +63,8 @@ const outputs = {
 		note: z.string().trim().max(600).nullable().default(null),
 	}),
 } satisfies Record<Exclude<GenerateTask["task"], "outreach">, z.ZodType>;
+
+type AnswerText = { text: string; note?: string | null };
 
 export const fitOutput = (rows: number) => {
 	const schema = outputs.fit.extend({ requirements: z.array(fitRequirementSchema).max(rows) });
@@ -122,7 +125,7 @@ const TASKS: Record<GenerateTask["task"], string> = {
 	practice: `Give feedback on the user's practice answer to the question. When input.storyId is present, focus on that selected story and its supporting facts in their Knowledge. title is a one-line verdict; works is what the answer does well, citing their words; strengthen is the single most useful improvement; opening is a stronger first-person opening built only from their facts and answer; note is a 2–3 word result for a list (for example "Contribution unclear"). A typed answer can't show pace or confidence; don't comment on them.`,
 	debrief: `Review what the user said in a real interview. verdicts tag each claim "supported" when their Knowledge backs it, "observation" when it is only something they noticed. nextRound is advice for the next round; priority is one practice priority. remember is one sentence worth remembering for this application only (what the interviewer asked for or cared about), in the first person, or null. plan is a light plan for this week: up to 3 dated practice tasks (day, minutes, task), each saying where it came from. round names the round (for example "Screening"). Practice priorities are not conclusions about why an employer decided anything.`,
 	reply: `Read the employer's message. title says what it is in plain words (for example "They're inviting you to the next round"). asks are what they ask for; unconfirmed are things it doesn't confirm yet. reply is a short suggested reply the user can edit and send themselves. changes propose updates to the application: a stage only when the message clearly moves it; at most one follow-up, whose note is the next step in a few words and whose at is 09:00 on the day a reply is due (ISO date-time with offset, in preferences.timezone) or null when nothing is due; "offer" only when the message contains offer terms, which then go in offer (amounts as numbers in their own currency and pay period, unknown amounts null). Record percentage bonuses in variablePercent and leave variable null; never convert a percentage into an amount. Keep conditions in variableConditions. respondBy is the stated decision deadline, an ISO date-time with offset in preferences.timezone; preserve an explicit date rather than leaving it null, and do not invent one when absent. Put a stated decision deadline in offer.respondBy as well as in the follow-up, and copy a stated bonus amount (never a percentage) into offer.variable and its conditions into offer.variableConditions, a stated equity grant into offer.equity, and a stated start date into offer.startDate. Never copy an unrelated follow-up date into offer.respondBy: only a deadline about the offer itself belongs there. Never propose a new interview from an unconfirmed time. Use [] and null when nothing applies.`,
-	answer: `Write the user's answer to the application form question. When "answer" is empty, draft one; otherwise tighten it. Evidence is the resume, the user's facts and stories, and the user's own draft: all of it may support a claim. When the question states a word or character limit, aim for 80–100% of it and stay within it; without a stated limit, tighten by about a quarter and keep a draft's length. Keep every claim in the current answer, even if it is absent from Knowledge; only cut words, never add metrics, dates, ownership or results. Never remove a fact the user wrote; when a claim has no support, keep it and name it in note for the user to check. Same facts, same voice.`,
+	answer: `Write the user's answer to the application form question. When "answer" is empty, draft one; otherwise tighten it. Evidence is the resume, the user's facts and stories, and the user's own draft: all of it may support a claim. When the question states a word or character limit, aim for 80–100% of it and stay within it; without a stated limit, tighten by about a quarter and keep a draft's length. Keep every claim in the current answer, even if it is absent from Knowledge; only cut words, never add metrics, dates, ownership or results. Never remove a fact the user wrote; when a claim has no support, keep it and name it in note for the user to check. Same facts, same voice. The employer reads text on its own: never mention Knowledge, evidence or facts in it, and never write "shown here" or anything else about where a claim comes from. Never state in text that the user hasn't done something, lacks it or would have to learn it, unless a fact or their own draft says so: say what they do have that comes closest. Put what is missing in note, and say plainly what the user should state themselves. The screen already puts "Check before accepting:" in front of note, so start it with the thing to check, without "Check" or "Check that".`,
 	outreach: `Write a message from the user to input.contact about this job. The user reads it, edits it and sends it themselves. input.intent says what it asks: "referral" asks whether they would refer the user for this role, "team" asks one question about the team or the work, and "reconnect" gets back in touch first and asks for a short chat, not for a favor. Give one specific reason to write to this person, taken from their position, the role or howTheUserKnowsThem. Use at most ${OUTREACH_FACTS} facts from Knowledge, the ones that matter most for this role, and list their ids in factIds; claim nothing about the user that facts, stories or the resume don't state. Make one clear request that is easy to answer or decline. Claim nothing about the friendship, shared history or earlier conversations that input.contact doesn't state: connectedOn is only the day they connected on LinkedIn, lastContactedAt only the day they last wrote or talked, and howTheUserKnowsThem is in the user's own words. When connectedOn is null, linkedin is the note on a LinkedIn invitation to someone the user isn't connected to; otherwise it is a LinkedIn message. When the schema has email, write the same message as an email. Write linkedin and email in the language named by input.messageLocale, whatever the posting or "locale" says. The schema's maxLength counts characters with spaces and replaces the word limits above: stay well under it. Address the person by first name, and use no placeholders in brackets.`,
 };
 
@@ -402,16 +405,36 @@ export async function generateCareer(input: GenerateInput) {
 				throw new ORPCError("BAD_GATEWAY", { message: "The draft came back too long. Try again." });
 		}
 	}
+	const overAnswerLimit = (text: string) => {
+		const fit = task.task === "answer" ? answerFit(task.question, text) : null;
+		return fit?.over ? fit : null;
+	};
+	if (task.task === "answer") {
+		const long = overAnswerLimit((output as AnswerText).text);
+		if (long) {
+			// Asked once. A draft that's still too long is offered with its count, so a failed second request, the time limit
+			// included, leaves the first draft instead of an error. Only the user's own stop is thrown on.
+			const shorter = await ask(
+				`\n\nYour last draft was too long: text has ${long.size} ${long.kind}, and the question's limit is ${long.max}. Write a shorter one, following the same task and schema. Your last draft:\n${JSON.stringify(output)}`,
+			).catch((error: unknown) => {
+				if (generationSignal.aborted && !isTimeLimit(generationSignal)) throw error;
+				return null;
+			});
+			if ((shorter as AnswerText | null)?.text) output = shorter;
+		}
+	}
 
-	generationSignal.throwIfAborted();
+	if (task.task !== "answer" || !isTimeLimit(generationSignal)) generationSignal.throwIfAborted();
 	const known = new Set(promptFacts.map((fact) => fact.id));
 	const stories = new Set(promptStories.map((story) => story.id));
 	const used = ((output as { factIds?: string[] }).factIds ?? []).filter((id) => known.has(id));
 	const fixed = (text: string) =>
 		fixWording({ text, application, model, userId: input.userId, signal: generationSignal });
 	if (task.task === "answer") {
-		const answered = output as { text: string; note?: string | null };
-		const text = await fixed(answered.text);
+		const answered = output as AnswerText;
+		const checked = await fixed(answered.text);
+		// The wording check can make a text longer: the limit wins over the wording.
+		const text = overAnswerLimit(checked) && !overAnswerLimit(answered.text) ? answered.text : checked;
 		await careerService.assertMemoryVersion(input.userId, context.memoryVersion, {
 			applicationId: application?.id ?? null,
 			version: context.knowledgeVersion,

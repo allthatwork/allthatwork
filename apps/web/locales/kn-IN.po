@@ -1152,8 +1152,8 @@ msgstr "{0} ಅನ್ವಯಿಸುವ ಪರಿಶೀಲನೆಗಳಲ್ಲ�
 msgid "{0} of {1} applicable checks passed."
 msgstr "{0} ಅನ್ವಯಿಸುವ ಪರಿಶೀಲನೆಗಳಲ್ಲಿ {1} ಪಾಸ್ ಆಗಿವೆ."
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} characters"
 msgstr "ಅಕ್ಷರಗಳು: {0} / {1}"
@@ -1207,8 +1207,8 @@ msgstr "{1} ರಲ್ಲಿ {0} ಅವಶ್ಯಕತೆಗಳಿಗೆ ಪು�
 msgid "{0} of {1} terms found"
 msgstr "{0} ಪದಗಳಲ್ಲಿ {1} ಕಂಡುಬಂದಿವೆ"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} words"
 msgstr "ಪದಗಳು: {0} / {1}"
@@ -5988,8 +5988,10 @@ msgstr "ಇನ್ನೊಂದನ್ನು ಪರಿಶೀಲಿಸಿ"
 msgid "Check any PDF, no account needed"
 msgstr "ಯಾವುದೇ PDF ಅನ್ನು ಪರಿಶೀಲಿಸಿ, ಯಾವುದೇ ಖಾತೆಯ ಅಗತ್ಯವಿಲ್ಲ"
 
-#. placeholder {0}: proposal.note
+#. placeholder {0}: withoutCheckThat(item.note)
+#. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/prepare-review.tsx
 msgid "Check before accepting: {0}"
 msgstr "ಸ್ವೀಕರಿಸುವ ಮೊದಲು ಪರಿಶೀಲಿಸಿ: {0}"
 
@@ -26810,7 +26812,7 @@ msgstr "ನಿಮ್ಮ ಆದ್ಯತೆಗಳು ಮತ್ತು ಸಿಕ್
 msgid "Uses your stories and applications"
 msgstr "ನಿಮ್ಮ ಕಥೆಗಳು ಮತ್ತು ಅರ್ಜಿಗಳನ್ನು ಬಳಸುತ್ತದೆ"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: factLabels( proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []), ).join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "ಬಳಸುತ್ತದೆ: {0}"

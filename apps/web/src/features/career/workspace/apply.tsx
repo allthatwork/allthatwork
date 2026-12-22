@@ -8,7 +8,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { answerLimit } from "@reactive-resume/schema/application-answers";
+import { answerFit, answerLimit, answerSize } from "@reactive-resume/schema/application-answers";
 import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
 import { nextPreparationStep } from "@reactive-resume/schema/applications/preparation";
 import { applicationReviewChecks } from "@reactive-resume/schema/applications/preparation";
@@ -30,6 +30,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@reactive-resume/ui/com
 import { downloadWithAnchor, generateFilename } from "@reactive-resume/utils/file";
 import { generateId, isolate, rewriteSummary } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
+import { isHighSurrogate } from "@reactive-resume/utils/text";
 import { DraftRecovery } from "../draft-recovery";
 import {
 	answerProposalKey,
@@ -41,7 +42,17 @@ import {
 	useSessionDraft,
 	useWorkspace,
 } from "../hooks";
-import { CollapseRow, Swap, withUndo, GenerateNotice, Working, workingSteps, useCareerTime, useNow } from "../shared";
+import {
+	CollapseRow,
+	Swap,
+	withUndo,
+	GenerateNotice,
+	Working,
+	workingSteps,
+	useCareerTime,
+	useNow,
+	withoutCheckThat,
+} from "../shared";
 import { AnswerLibrary } from "./answer-library";
 import { ApplicationPacketPanel } from "./application-packet";
 import { AiNotice } from "./fit";
@@ -60,12 +71,26 @@ type Answer = CareerWorkspace["answers"][number];
 type AnswerSnapshot = Pick<Answer, "answer" | "factIds" | "aiOperationIds">;
 type CountUnit = "words" | "characters";
 
-const countWords = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const FACT_LABEL_CHARS = 60;
 
-/** A fact's chip label: its first few words. The tooltip has the whole fact. */
-const shortLabel = (text: string) => {
-	const words = text.split(/\s+/).filter(Boolean);
-	return words.length > 4 ? `${words.slice(0, 4).join(" ")}…` : text;
+/** Whole words up to a length, or the text itself when it fits. */
+const cutAtWord = (text: string, max: number) => {
+	if (text.length <= max) return text;
+	const cut = text.slice(0, max + 1);
+	const end = cut.search(/\s\S*$/);
+	if (end > 0) return `${cut.slice(0, end).trimEnd()}…`;
+	return `${text.slice(0, isHighSurrogate(text.charCodeAt(max - 1)) ? max - 1 : max)}…`;
+};
+
+/** A label per different fact: its start, and as much more of it as it takes to read unlike the others. */
+const factLabels = (facts: string[]) => {
+	const texts = [...new Set(facts.map((fact) => fact.trim()))];
+	return texts.map((text) => {
+		let max = FACT_LABEL_CHARS;
+		while (texts.some((other) => other !== text && cutAtWord(other, max) === cutAtWord(text, max)))
+			max += FACT_LABEL_CHARS;
+		return cutAtWord(text, max);
+	});
 };
 
 /** The review checks, by their persisted checklist index. Submitting yourself (3) is moot once a submission is recorded. */
@@ -93,7 +118,7 @@ export function ApplyTab({ application, version, go }: WorkspaceTabProps) {
 	// Removed questions wait out their Undo here; the workspace drops them when the toast closes.
 	const [removed, setRemoved] = useState<string[]>([]);
 	const removing = useRef(new Set<string>());
-	const [unit, setUnit] = useState<CountUnit>("words");
+	const [unit, setUnit] = useState<CountUnit | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [canSubmit, setCanSubmit] = useState(true);
 	const [writtenDrafts, setWrittenDrafts] = useState<ReadonlyMap<string, boolean>>(new Map());
@@ -412,7 +437,7 @@ export function ApplyTab({ application, version, go }: WorkspaceTabProps) {
 											onSave={(patch, accepted) => saveAnswer(answer.id, patch, accepted)}
 											onRemove={() => removeAnswer(answer.id)}
 											unit={unit}
-											onToggleUnit={() => setUnit(unit === "words" ? "characters" : "words")}
+											onUnitChange={setUnit}
 										/>
 									</CollapseRow>
 								))}
@@ -484,8 +509,9 @@ type AnswerCardProps = {
 	registerDraft: (id: string, read: () => Answer) => () => void;
 	onSave: (patch: Partial<Answer>, accepted?: AnswerSnapshot) => Promise<boolean>;
 	onRemove: () => void;
-	unit: CountUnit;
-	onToggleUnit: () => void;
+	/** What the user chose to count, for every question; null until then, when each counts what its limit is in. */
+	unit: CountUnit | null;
+	onUnitChange: (unit: CountUnit) => void;
 };
 
 /**
@@ -502,8 +528,8 @@ function AnswerCard({
 	registerDraft,
 	onSave,
 	onRemove,
-	unit,
-	onToggleUnit,
+	unit: chosenUnit,
+	onUnitChange,
 }: AnswerCardProps) {
 	const textDraft = useSessionDraft(
 		readOnly ? null : `answer:${applicationId}:${answer.id}`,
@@ -576,15 +602,21 @@ function AnswerCard({
 
 	// While a draft waits for Accept, the count is the draft's, so its fit against the form's limit shows first.
 	const counted = proposal?.text ?? text;
-	const words = countWords(counted);
-	const characters = [...counted].length;
-	const was = proposal ? (unit === "words" ? countWords(text) : [...text].length) : null;
+	const words = answerSize(counted, "words");
+	const characters = answerSize(counted, "characters");
+	const limit = answerLimit(question);
+	const unit = chosenUnit ?? limit?.kind ?? "words";
+	const was = proposal ? answerSize(text, unit) : null;
+	const shownLimit = limit && limit.kind === unit ? limit.max : null;
+	const over = shownLimit !== null && (unit === "words" ? words : characters) > shownLimit;
+	const draftFit = proposal && answerFit(question, proposal.text);
 	const backing = answer.factIds.flatMap((id) => facts?.find((fact) => fact.id === id) ?? []);
 	const empty = !text.trim();
 
 	const ask = async () => {
 		// Save the current question even when Draft is clicked before blur.
 		flushQuestion();
+		setEditingQuestion(false);
 		const before = { text, factIds: answer.factIds, aiOperationIds: answer.aiOperationIds ?? [] };
 		const result = await generate.run({ task: "answer", question: question.trim(), answer: text }).catch(() => null);
 		if (!result?.answer) return;
@@ -630,17 +662,14 @@ function AnswerCard({
 				}),
 		);
 	};
-	const limit = answerLimit(question);
-	const measured = (value: string) => (limit?.kind === "characters" ? [...value].length : countWords(value));
-	const shownLimit = limit && limit.kind === unit ? limit.max : null;
-	const over = shownLimit !== null && (unit === "words" ? words : characters) > shownLimit;
 	const stale = proposal !== null && text !== proposal.before.text;
 
 	return (
 		<section className="grid gap-2 border-b border-line pt-3.5 pb-4">
 			<DraftRecovery {...textDraft} />
 			<DraftRecovery {...questionDraft} />
-			<div className="flex items-center gap-2">
+			{/* On a phone the question has its own line, with the count and the menu under it. */}
+			<div className="flex items-center gap-2 max-sm:flex-wrap">
 				{editingQuestion && !readOnly ? (
 					<Textarea
 						// What people paste or write here can be in any language: its own text sets the direction.
@@ -667,11 +696,11 @@ function AnswerCard({
 							flushQuestion();
 							if (question.trim()) setEditingQuestion(false);
 						}}
-						className="field-sizing-content min-h-0 w-full min-w-0 flex-1 resize-none px-2.5 py-1.5 text-[15px] leading-[22px] font-medium"
+						className="field-sizing-content min-h-0 w-full min-w-0 flex-1 resize-none px-2.5 py-1.5 text-[15px] leading-[22px] font-medium max-sm:basis-full"
 					/>
 				) : (
 					// Same box as the field it replaces: swapping must not move Draft out from under the pointer.
-					<h2 className="min-w-0 flex-1 text-[15px] leading-[22px] font-medium">{question}</h2>
+					<h2 className="min-w-0 flex-1 text-[15px] leading-[22px] font-medium max-sm:basis-full">{question}</h2>
 				)}
 				{/* Forms limit words or characters; the count switches between them, for every question at once. */}
 				<Tooltip>
@@ -679,9 +708,9 @@ function AnswerCard({
 						render={
 							<button
 								type="button"
-								onClick={onToggleUnit}
+								onClick={() => onUnitChange(unit === "words" ? "characters" : "words")}
 								className={cn(
-									"touch-target relative shrink-0 rounded-sm font-mono text-xs leading-4 font-medium text-ink-3 transition-colors duration-quick hover:text-ink",
+									"touch-target relative shrink-0 rounded-sm font-mono text-xs leading-4 font-medium text-ink-3 transition-colors duration-quick hover:text-ink max-sm:me-auto",
 									over && "text-warn-text hover:text-warn-text",
 								)}
 							/>
@@ -757,7 +786,7 @@ function AnswerCard({
 				{proposal ? (
 					<div className="grid gap-2.5">
 						<ChangeSummary before={proposal.before.text} after={proposal.text} />
-						<p className="rounded-md border border-line-2 bg-raised px-3.5 py-3 text-sm leading-[22px]">
+						<p className="rounded-md border border-line-2 bg-raised px-3.5 py-3 text-sm leading-[22px] whitespace-pre-line">
 							{diffWords(text, proposal.text).map((part, index) => (
 								<span
 									key={index}
@@ -773,7 +802,7 @@ function AnswerCard({
 						{proposal.note && (
 							<p role="status" className="flex gap-1.5 rounded-md bg-warn-soft px-3 py-2 text-xs text-warn-text">
 								<Icon name="warning-circle" size={16} className="shrink-0" />
-								<Trans>Check before accepting: {proposal.note}</Trans>
+								<Trans>Check before accepting: {withoutCheckThat(proposal.note)}</Trans>
 							</p>
 						)}
 						{stale && (
@@ -790,26 +819,19 @@ function AnswerCard({
 							<Button size="sm" variant="ghost" onClick={() => setProposal(null)}>
 								<Trans>Reject</Trans>
 							</Button>
-							{limit && (
-								<span
-									className={cn(
-										"ms-auto text-xs tabular-nums",
-										measured(proposal.text) > limit.max ? "text-warn-text" : "text-ink-3",
-									)}
-								>
-									{limit.kind === "characters"
-										? t`${i18n.number(measured(proposal.text))} of ${i18n.number(limit.max)} characters`
-										: t`${i18n.number(measured(proposal.text))} of ${i18n.number(limit.max)} words`}
+							{draftFit && (
+								<span className={cn("ms-auto text-xs tabular-nums", draftFit.over ? "text-warn-text" : "text-ink-3")}>
+									{draftFit.kind === "characters"
+										? t`${i18n.number(draftFit.size)} of ${i18n.number(draftFit.max)} characters`
+										: t`${i18n.number(draftFit.size)} of ${i18n.number(draftFit.max)} words`}
 								</span>
 							)}
 						</div>
 						{proposal.factIds.length > 0 && (
 							<p className="text-xs text-ink-3">
-								{t`Uses: ${proposal.factIds
-									.map((id) => facts?.find((fact) => fact.id === id)?.text)
-									.filter(Boolean)
-									.map((value) => shortLabel(value ?? ""))
-									.join(" · ")}`}
+								{t`Uses: ${factLabels(
+									proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []),
+								).join(" · ")}`}
 							</p>
 						)}
 					</div>
@@ -833,51 +855,56 @@ function AnswerCard({
 				)}
 			</Swap>
 
-			<div className="flex items-center gap-3">
-				<Tooltip>
-					<TooltipTrigger
-						render={<span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]/[18px] text-ink-3" />}
-					>
-						{backing.length ? (
-							<>
-								<Icon name="link-simple-horizontal" size={14} />
-								{plural(backing.length, {
-									one: "Backed by # fact in your Knowledge",
-									other: "Backed by # facts in your Knowledge",
-								})}
-							</>
-						) : (
-							<Trans>No facts linked yet</Trans>
+			{/* A draft up for review names its own facts; these are the answer's it would replace. */}
+			{!proposal && (
+				<div className="flex items-center gap-3">
+					<Tooltip>
+						<TooltipTrigger
+							render={<span className="flex min-w-0 flex-1 items-center gap-1.5 text-[13px]/[18px] text-ink-3" />}
+						>
+							{backing.length ? (
+								<>
+									<Icon name="link-simple-horizontal" size={14} />
+									{plural(backing.length, {
+										one: "Backed by # fact in your Knowledge",
+										other: "Backed by # facts in your Knowledge",
+									})}
+								</>
+							) : (
+								<Trans>No facts linked yet</Trans>
+							)}
+						</TooltipTrigger>
+						{backing.length > 0 && (
+							<TooltipContent className="grid max-w-sm gap-1">
+								{backing.map((fact) => (
+									<span key={fact.id}>{fact.text}</span>
+								))}
+							</TooltipContent>
 						)}
-					</TooltipTrigger>
-					{backing.length > 0 && (
-						<TooltipContent className="grid max-w-sm gap-1">
-							{backing.map((fact) => (
-								<span key={fact.id}>{fact.text}</span>
-							))}
-						</TooltipContent>
+					</Tooltip>
+					{!readOnly && provider && (
+						<Button
+							size="sm"
+							variant="ghost"
+							className="ms-auto shrink-0"
+							loading={generate.isRunning("answer")}
+							disabled={disabled || !question.trim()}
+							// Leaving the question's field shrinks it, which moved this out from under the pointer and lost the click.
+							onMouseDown={(event) => event.preventDefault()}
+							onClick={() => void ask()}
+						>
+							{!generate.isRunning("answer") && <Icon name="sparkle" size={16} />}
+							{generate.isRunning("answer") ? (
+								<Working steps={workingSteps(empty ? "answer" : "tighten")} />
+							) : empty ? (
+								<Trans>Draft</Trans>
+							) : (
+								<Trans>Tighten</Trans>
+							)}
+						</Button>
 					)}
-				</Tooltip>
-				{!readOnly && !proposal && provider && (
-					<Button
-						size="sm"
-						variant="ghost"
-						className="ms-auto shrink-0"
-						loading={generate.isRunning("answer")}
-						disabled={disabled || !question.trim()}
-						onClick={() => void ask()}
-					>
-						{!generate.isRunning("answer") && <Icon name="sparkle" size={16} />}
-						{generate.isRunning("answer") ? (
-							<Working steps={workingSteps(empty ? "answer" : "tighten")} />
-						) : empty ? (
-							<Trans>Draft</Trans>
-						) : (
-							<Trans>Tighten</Trans>
-						)}
-					</Button>
-				)}
-			</div>
+				</div>
+			)}
 			{!readOnly && !proposal && <GenerateNotice generate={generate} onRetry={() => void ask()} className="w-fit" />}
 		</section>
 	);
@@ -916,13 +943,20 @@ function ChangeSummary({ before, after }: ChangeSummaryProps) {
 
 type DiffPart = { type: "same" | "removed" | "added"; text: string };
 
+/** The words and the line breaks between them. Blank lines in a row are one paragraph break. */
+const diffTokens = (text: string) =>
+	text
+		.trim()
+		.split(/(\s+)/)
+		.flatMap((token) => (token.trim() ? token : "\n".repeat(Math.min(token.split("\n").length - 1, 2)) || []));
+
 /**
  * Word-level diff by longest common subsequence. ponytail: O(words²) table, fine for form answers (≤ ~1,000 words);
  * swap in a Myers diff if answers grow far past that.
  */
 function diffWords(before: string, after: string): DiffPart[] {
-	const a = before.split(/\s+/).filter(Boolean);
-	const b = after.split(/\s+/).filter(Boolean);
+	const a = diffTokens(before);
+	const b = diffTokens(after);
 	const width = b.length + 1;
 	const table = new Uint16Array((a.length + 1) * width);
 	for (let i = a.length - 1; i >= 0; i--)
@@ -956,7 +990,14 @@ function diffWords(before: string, after: string): DiffPart[] {
 			i++;
 		}
 	}
-	return parts;
+	// Removed words keep their line breaks only at a paragraph edge of the new text. Inside a paragraph they would show a
+	// break the new text doesn't have.
+	return parts.flatMap((part, index) => {
+		if (part.type !== "removed") return part;
+		if (!part.text.trim()) return [];
+		const atEdge = (parts[index - 1]?.text ?? "\n").endsWith("\n") || (parts[index + 1]?.text ?? "\n").startsWith("\n");
+		return atEdge ? part : { ...part, text: part.text.replace(/\s+/g, " ") };
+	});
 }
 
 type ChecklistProps = {

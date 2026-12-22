@@ -1152,8 +1152,8 @@ msgstr "ከ{0} ተፈጻሚ ቼኮች መካከል {1} ተሳክተዋል"
 msgid "{0} of {1} applicable checks passed."
 msgstr "ከ{0} ተፈጻሚ ቼኮች መካከል {1} ተሳክተዋል።"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} characters"
 msgstr "ከ{1} ቁምፊዎች {0}"
@@ -1207,8 +1207,8 @@ msgstr "ከ{1} መስፈርቶች {0} ማስረጃ አላቸው · {checked} ከ
 msgid "{0} of {1} terms found"
 msgstr "ከ{0} ቃላት መካከል {1} ተገኝተዋል"
 
-#. placeholder {0}: i18n.number(measured(proposal.text))
-#. placeholder {1}: i18n.number(limit.max)
+#. placeholder {0}: i18n.number(draftFit.size)
+#. placeholder {1}: i18n.number(draftFit.max)
 #: src/features/career/workspace/apply.tsx
 msgid "{0} of {1} words"
 msgstr "ከ{1} ቃላት {0}"
@@ -5988,8 +5988,10 @@ msgstr "ሌላ ይመርምሩ"
 msgid "Check any PDF, no account needed"
 msgstr "ማንኛውንም PDF ያረጋግጡ፣ ምንም መለያ አያስፈልግም"
 
-#. placeholder {0}: proposal.note
+#. placeholder {0}: withoutCheckThat(item.note)
+#. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/prepare-review.tsx
 msgid "Check before accepting: {0}"
 msgstr "ከመቀበልዎ በፊት ያረጋግጡ፦ {0}"
 
@@ -26810,7 +26812,7 @@ msgstr "ምርጫዎችዎን እና የተገኙትን የሥራ መደቦች �
 msgid "Uses your stories and applications"
 msgstr "ታሪኮችዎን እና ማመልከቻዎችዎን ይጠቀማል"
 
-#. placeholder {0}: proposal.factIds .map((id) => facts?.find((fact) => fact.id === id)?.text) .filter(Boolean) .map((value) => shortLabel(value ?? "")) .join(" · ")
+#. placeholder {0}: factLabels( proposal.factIds.flatMap((id) => facts?.find((fact) => fact.id === id)?.text ?? []), ).join(" · ")
 #: src/features/career/workspace/apply.tsx
 msgid "Uses: {0}"
 msgstr "የሚጠቀመው፦ {0}"
