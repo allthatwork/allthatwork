@@ -180,6 +180,23 @@ describe("buildAnswersSystemPrompt", () => {
 	});
 });
 
+describe("letterDraftSystemPrompt", () => {
+	it("names the marker the server cuts the letter at, and leaves no gap in the prompt", () => {
+		expect(prompts.letterDraftSystemPrompt).toContain(`It starts with ${prompts.letterCheckMarker}, exactly`);
+		expect(prompts.letterDraftSystemPrompt).not.toMatch(/\{\{\w+\}\}/);
+	});
+
+	it("keeps listed skills, the size of a part and the reasons for the job to what is given", () => {
+		for (const rule of [
+			"A skill the resume only lists, with no line that says where it was used, is never told as experience",
+			"Never say how large a part of the candidate's work something was",
+			"Reasons for wanting the job come from what the posting says",
+			"A revision gets its own check line",
+		])
+			expect(prompts.letterDraftSystemPrompt).toContain(rule);
+	});
+});
+
 describe("the writing rules", () => {
 	const { writingRulesPrompt } = prompts;
 	const holders = [

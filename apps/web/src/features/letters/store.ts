@@ -101,6 +101,8 @@ export type LetterDraft =
 			phase: "streaming" | "ready";
 			text: string;
 			aiOperationIds: string[];
+			/** What the model says to check before keeping this draft. */
+			note?: string | undefined;
 			versions: CoverLetterDraftVersion[];
 			stopped?: true;
 	  }
@@ -190,6 +192,7 @@ type StoredDraft = {
 	text: string;
 	versions?: CoverLetterDraftVersion[];
 	aiOperationIds?: string[];
+	note?: string | undefined;
 	variant: "draft" | "shorter" | "personal";
 	revision: number;
 	stopped?: true;
@@ -199,7 +202,11 @@ type StoredDraft = {
 function readStoredDraft(id: string, revision: number): LetterDraft | null {
 	try {
 		const value = JSON.parse(sessionStorage.getItem(draftKey(id)) ?? "null") as
-			| (Omit<StoredDraft, "versions"> & { versions?: unknown[]; versionAiOperationIds?: unknown[] })
+			| (Omit<StoredDraft, "versions"> & {
+					versions?: unknown[];
+					versionAiOperationIds?: unknown[];
+					versionNotes?: unknown[];
+			  })
 			| null;
 		if (!value || typeof value.text !== "string" || !value.text.trim() || value.revision !== revision) return null;
 		const versions = Array.isArray(value.versions)
@@ -207,7 +214,11 @@ function readStoredDraft(id: string, revision: number): LetterDraft | null {
 					.flatMap((version, index) => {
 						const parsed = coverLetterDraftVersionSchema.safeParse(
 							typeof version === "string"
-								? { text: version, aiOperationIds: value.versionAiOperationIds?.[index] }
+								? {
+										text: version,
+										aiOperationIds: value.versionAiOperationIds?.[index],
+										note: value.versionNotes?.[index],
+									}
 								: version,
 						);
 						return parsed.success ? [parsed.data] : [];
@@ -216,9 +227,11 @@ function readStoredDraft(id: string, revision: number): LetterDraft | null {
 			: [];
 		return {
 			phase: "ready",
-			text: value.text,
-			aiOperationIds: coverLetterDraftVersionSchema.parse({ text: value.text, aiOperationIds: value.aiOperationIds })
-				.aiOperationIds,
+			...coverLetterDraftVersionSchema.parse({
+				text: value.text,
+				aiOperationIds: value.aiOperationIds,
+				note: value.note,
+			}),
 			versions,
 			...(value.stopped ? { stopped: true as const } : {}),
 		};
@@ -236,6 +249,7 @@ function writeStoredDraft(id: string, draft: StoredDraft) {
 				...draft,
 				versions: draft.versions?.map((version) => version.text),
 				versionAiOperationIds: draft.versions?.map((version) => version.aiOperationIds),
+				versionNotes: draft.versions?.map((version) => version.note),
 			}),
 		);
 	} catch {
@@ -742,7 +756,7 @@ export async function startLetterDraft(
 	const before = useLetterEditorStore.getState().draft;
 	const versions = (
 		before.phase === "ready"
-			? [...before.versions, { text: before.text, aiOperationIds: before.aiOperationIds }]
+			? [...before.versions, { text: before.text, aiOperationIds: before.aiOperationIds, note: before.note }]
 			: before.phase === "idle"
 				? []
 				: before.versions
@@ -754,6 +768,7 @@ export async function startLetterDraft(
 			writeStoredDraft(letter.id, {
 				text: draft.text,
 				aiOperationIds: draft.aiOperationIds,
+				note: draft.note,
 				versions,
 				variant,
 				revision,
@@ -764,6 +779,7 @@ export async function startLetterDraft(
 	setDraft({ phase: "streaming", text: "", aiOperationIds, versions });
 
 	let text = "";
+	let note: string | undefined;
 	try {
 		// Draft from the same saved links and revision the editor shows.
 		const saved = await useLetterEditorStore.getState().flush();
@@ -773,18 +789,26 @@ export async function startLetterDraft(
 		if (!savedLetter || savedLetter.id !== letter.id) return;
 		revision = savedLetter.revision;
 		const stream = await streamClient.coverLetters.draft(
-			{ id: letter.id, variant, includeProvenance: true, includeRewrite: true, ...(previous ? { previous } : {}) },
+			{
+				id: letter.id,
+				variant,
+				includeProvenance: true,
+				includeRewrite: true,
+				includeNote: true,
+				...(previous ? { previous } : {}),
+			},
 			{ signal: controller.signal },
 		);
 		for await (const chunk of stream) {
 			if (typeof chunk === "string") text += chunk;
-			// The last event: the finished draft with its stock phrases fixed.
+			// After the text: the finished draft with its stock phrases fixed.
 			else if ("rewrite" in chunk) text = chunk.rewrite;
+			else if ("note" in chunk) note = chunk.note;
 			else aiOperationIds = [...new Set([...aiOperationIds, chunk.aiOperationId])];
 			setDraft({ phase: "streaming", text, aiOperationIds, versions });
 		}
 		if (!text.trim()) throw new Error("The draft came back empty.");
-		setDraft({ phase: "ready", text: text.trim(), aiOperationIds, versions });
+		setDraft({ phase: "ready", text: text.trim(), aiOperationIds, note, versions });
 	} catch (error) {
 		if (controller.signal.aborted || !current()) return;
 		// The server didn't refuse, the connection dropped, and the letter may be whole: keep what arrived, as Stop does.
@@ -821,6 +845,7 @@ function settleDraft(
 			writeStoredDraft(letter.id, {
 				text: draft.text,
 				aiOperationIds: draft.aiOperationIds,
+				note: draft.note,
 				versions: draft.versions,
 				variant: "draft",
 				revision: letter.revision,

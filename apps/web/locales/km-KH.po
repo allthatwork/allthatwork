@@ -5988,10 +5988,12 @@ msgstr "ពិនិត្យមួយទៀត"
 msgid "Check any PDF, no account needed"
 msgstr "ពិនិត្យ PDF ណាមួយ មិនចាំបាច់មានគណនីទេ។"
 
+#. placeholder {0}: shown.note
 #. placeholder {0}: withoutCheckThat(item.note)
 #. placeholder {0}: withoutCheckThat(proposal.note)
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/prepare-review.tsx
+#: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Check before accepting: {0}"
 msgstr "ពិនិត្យមុនពេលទទួលយក៖ {0}"
 
@@ -24336,8 +24338,8 @@ msgid "The draft failed the claim check."
 msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
-msgid "The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text you typed."
-msgstr "សេចក្ដីព្រាងនៅលើទំព័រជាមួយផ្ទៃពណ៌បៃតងស្រាល។ គ្មានអ្វីត្រូវបានរក្សាទុកទេ រហូតដល់អ្នកទទួលយក ហើយវាមិនដែលជំនួសអត្ថបទដែលអ្នកបានវាយទេ។"
+msgid "The draft is highlighted on the page. Nothing is kept until you accept, and it never replaces text you typed."
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "The draft states something your facts don't support. Retry writes a new draft. After changing facts, choose Start over."

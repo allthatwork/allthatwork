@@ -69,8 +69,12 @@ export const coverLetterSchema = coverLetterContentSchema.extend({
 
 /** Older saved drafts contain only text; their request history stays unknown. */
 export const coverLetterDraftVersionSchema = z.union([
-	z.string().transform((text) => ({ text, aiOperationIds: [] as string[] })),
-	z.object({ text: z.string(), aiOperationIds: aiOperationIdsSchema.catch([]) }),
+	z.string().transform((text) => ({ text, aiOperationIds: [] as string[], note: undefined })),
+	z.object({
+		text: z.string(),
+		aiOperationIds: aiOperationIdsSchema.catch([]),
+		note: z.string().optional().catch(undefined).describe("What to check before keeping this version."),
+	}),
 ]);
 export type CoverLetterDraftVersion = z.infer<typeof coverLetterDraftVersionSchema>;
 

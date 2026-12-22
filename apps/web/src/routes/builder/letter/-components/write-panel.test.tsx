@@ -34,6 +34,7 @@ vi.mock("@/features/letters/store", () => ({
 		getState: () => state,
 	}),
 	discardLetterDraft: vi.fn(),
+	stopLetterDraft: vi.fn(),
 	startLetterDraft: state.start,
 }));
 vi.mock("@/features/applications/queries", () => ({
@@ -196,6 +197,34 @@ it("accepts or revises the displayed earlier draft with its own request sources"
 	expect(state.start).toHaveBeenCalledWith("shorter", "Earlier draft", ["original-operation"]);
 	fireEvent.click(screen.getByText("Accept", { selector: "button" }));
 	expect(state.edit).toHaveBeenCalledWith({ content: "<p>Earlier draft</p>", aiOperationIds: ["original-operation"] });
+});
+
+it("shows each draft version's own note above Accept, and keeps only the text", () => {
+	const newest = { text: "Newest", aiOperationIds: [], note: "Check Kafka." };
+	state.draft = {
+		...newest,
+		phase: "ready",
+		versions: [
+			{ text: "First", aiOperationIds: [], note: "Check the team size." },
+			{ text: "Second", aiOperationIds: [] },
+		],
+	};
+	renderPanel();
+	const note = screen.getByText("Check before accepting: Check Kafka.");
+	const accept = screen.getByText("Accept", { selector: "button" });
+	expect(note.compareDocumentPosition(accept) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	fireEvent.click(screen.getByLabelText("Previous version"));
+	expect(screen.queryByText(/Check before accepting/)).toBeNull();
+	fireEvent.click(screen.getByLabelText("Previous version"));
+	expect(screen.getByText("Check before accepting: Check the team size.")).toBeTruthy();
+	fireEvent.click(screen.getByText("Accept", { selector: "button" }));
+	expect(state.edit).toHaveBeenCalledWith({ content: "<p>First</p>", aiOperationIds: [] });
+
+	cleanup();
+	state.draft = { ...newest, phase: "streaming", versions: [] };
+	renderPanel();
+	expect(screen.queryByText(/Check before accepting/)).toBeNull();
+	expect(screen.getByText(/^The draft is highlighted on the page\./)).toBeTruthy();
 });
 
 it("accepted Improve contributes sources without dropping the letter draft's original sources", () => {

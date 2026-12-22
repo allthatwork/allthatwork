@@ -29,8 +29,14 @@ type DraftLetterInput = (
 			previous?: undefined;
 			includeProvenance?: boolean;
 			includeRewrite?: boolean;
+			includeNote?: boolean;
 	  }
-) & { userId: string; signal?: AbortSignal | undefined };
+) & {
+	userId: string;
+	/** The user's own language, which the note is in. */
+	noteLocale?: string;
+	signal?: AbortSignal | undefined;
+};
 
 const REQUESTS: Record<Variant, string> = {
 	draft: "Write the body of the letter.",
@@ -41,6 +47,7 @@ const REQUESTS: Record<Variant, string> = {
 type PromptInput = {
 	variant: Variant;
 	locale: string;
+	noteLocale?: string | undefined;
 	job?: string | undefined;
 	posting?: string | undefined;
 	resume?: string | undefined;
@@ -53,6 +60,7 @@ function buildLetterDraftPrompt(input: PromptInput): string {
 	return [
 		previous ? REQUESTS[input.variant] : REQUESTS.draft,
 		`## The letter's language\n\nWrite in ${input.locale}. The greeting, sign-off and date on the page are written in it too.`,
+		input.noteLocale && `## The check line's language\n\nWrite the check line, if any, in ${input.noteLocale}.`,
 		input.job && `## The job\n\n${input.job}`,
 		input.posting && `## The posting\n\n${dataBlock("POSTING", input.posting)}`,
 		input.resume && `## The resume\n\n${dataBlock("RESUME", input.resume)}`,
@@ -62,10 +70,31 @@ function buildLetterDraftPrompt(input: PromptInput): string {
 		.join("\n\n");
 }
 
+/** How `letterCheckMarker` begins. No letter holds it, so a marker the model misspells after it still ends the letter. */
+const NOTE_START = "<<<";
+
+/**
+ * The letter's body in a reply that may still be arriving: nothing from the marker on, nor the reply's end while that
+ * can still lead to one: its first characters, the space before it, or a last line of only Markdown marks. A longer
+ * reply only ever adds to it.
+ */
+function bodyOf(reply: string): string {
+	const start = reply.indexOf(NOTE_START);
+	return (start < 0 ? reply.replace(/<+$/, "") : reply.slice(0, start)).replace(/(?:^|\n)[\s*_`-]*$/, "").trimEnd();
+}
+
+/** What follows the marker, without it or the marks around it. */
+const noteOf = (reply: string) =>
+	reply
+		.slice(reply.indexOf(NOTE_START))
+		.replace(/<<<\s*\w*\s*>*/g, "")
+		.replace(/^[\s*_`:-]+|[\s*_`-]+$/g, "");
+
 /**
  * Streams a draft of the letter's body from its resume and its application's posting. Nothing is saved: the client
  * shows the draft until it's kept or discarded, so a failure leaves the letter as it was. With `includeRewrite`, the
- * finished draft is checked for stock phrases, and when that changed it the last event holds the whole new body. It all
+ * finished draft is checked for stock phrases, and when that changed it the last event holds the whole new body. With
+ * `includeNote`, what the model says to check comes after that, as the last event; it never goes out as text. It all
  * runs within "Time limit for other AI requests".
  */
 export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGenerator<CoverLetterDraftChunk>> {
@@ -117,6 +146,7 @@ export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGen
 			letter?.style.metadata.page.locale ??
 			initialCoverLetterLocale(application?.postingSource?.language, resume?.data.metadata.page.locale),
 		job: application ? `${application.role} at ${application.company}` : undefined,
+		noteLocale: input.includeNote ? input.noteLocale : undefined,
 		posting,
 		resume: resume ? buildMarkdown(resume.data) : undefined,
 		previous: input.previous,
@@ -153,21 +183,35 @@ export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGen
 
 	// Resolve and authorize inside the request scope; oRPC iterates the result after that scope has ended.
 	return (async function* () {
+		let reply = "";
 		let text = "";
+		let finished = false;
 		try {
 			if (input.includeProvenance) yield { aiOperationId: usage.operationId };
-			for await (const part of result.stream) {
-				if (part.type === "text-delta") {
-					text += part.text;
-					yield part.text;
-				} else if (part.type === "error")
-					throw timedOut() ? requestTimeoutError(limits.requestTimeoutSeconds) : unreachable(part.error);
+			try {
+				for await (const part of result.stream) {
+					if (part.type === "text-delta") {
+						reply += part.text;
+						const added = bodyOf(reply).slice(text.length);
+						text += added;
+						if (added) yield added;
+					} else if (part.type === "finish") finished = part.finishReason === "stop";
+					else if (part.type === "error")
+						throw timedOut() ? requestTimeoutError(limits.requestTimeoutSeconds) : unreachable(part.error);
+				}
+				// A stream cut by a time limit can end without an error part.
+				throwIfCut();
+			} catch (error) {
+				// From the marker on the letter is whole: a failure there costs only its note.
+				if (!reply.includes(NOTE_START)) throw error;
 			}
-			// A stream cut by a time limit can end without an error part.
-			throwIfCut();
-			if (!input.includeRewrite || input.signal?.aborted) return;
-			const rewrite = await fixWording({ text, application, model, userId, signal });
-			if (rewrite !== text) yield { rewrite };
+			if (input.signal?.aborted) return;
+			const note = finished && reply.includes(NOTE_START) ? noteOf(reply) : "";
+			if (input.includeRewrite) {
+				const rewrite = await fixWording({ text, application, model, userId, signal });
+				if (rewrite !== text) yield { rewrite };
+			}
+			if (input.includeNote && note) yield { note };
 		} catch (error) {
 			throwIfCut();
 			if (input.signal?.aborted) return;
@@ -176,14 +220,16 @@ export async function draftLetterBody(input: DraftLetterInput): Promise<AsyncGen
 	})();
 }
 
-/** A letter's draft read to its end: its text, or the rewrite that replaced it, and the operations that wrote it. */
+/** A letter's draft read to its end: its text, or the rewrite that replaced it, its note and the operations that wrote it. */
 export async function collectLetterDraft(draft: AsyncIterable<CoverLetterDraftChunk>) {
 	let text = "";
+	let note: string | null = null;
 	const aiOperationIds: string[] = [];
 	for await (const part of draft) {
 		if (typeof part === "string") text += part;
 		else if ("rewrite" in part) text = part.rewrite;
+		else if ("note" in part) note = part.note;
 		else aiOperationIds.push(part.aiOperationId);
 	}
-	return { text: text.trim(), aiOperationIds };
+	return { text: text.trim(), note, aiOperationIds };
 }

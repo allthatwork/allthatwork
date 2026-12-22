@@ -759,7 +759,7 @@ function SenderPhoto({ picture, disabled }: SenderPhotoProps) {
 
 /**
  * The body, edited here while the page updates. Empty, it offers a draft from the posting and the resume. A draft
- * shows on a green wash until it's kept: it never replaces typed text by itself.
+ * shows highlighted on the page until it's kept: it never replaces typed text by itself.
  */
 function BodySection({ letter, application, disabled, lengthOf }: LetterSectionProps & { lengthOf: string }) {
 	const account = getAccountGeneration();
@@ -1052,7 +1052,7 @@ type DraftBoxProps = {
 	onKeep: (text: string, aiOperationIds: string[]) => void;
 };
 
-/** The draft on its green wash, then the dark chip: Keep, Shorter, More personal, Discard. */
+/** The draft highlighted on the page, what to check in it, then the dark chip: Keep, Shorter, More personal, Discard. */
 function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 	const reducedMotion = useReducedMotion();
 	const { usableProviders } = useHasUsableAiProvider();
@@ -1135,7 +1135,7 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 					</span>
 				)}
 			</SectionHeading>
-			{/* The draft itself is on the page, washed green; screen readers hear it here as it grows. */}
+			{/* The draft itself is on the page, highlighted; screen readers hear it here as it grows. */}
 			<p aria-live="polite" aria-busy={streaming} className="sr-only">
 				{text}
 			</p>
@@ -1147,6 +1147,12 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 				<Button size="sm" variant="secondary" className="mt-3 w-fit" onClick={stopLetterDraft}>
 					<Trans>Stop</Trans>
 				</Button>
+			)}
+			{draft.phase === "ready" && shown.note && (
+				<p role="status" className="mt-3.5 flex gap-1.5 rounded-md bg-warn-soft px-3 py-2 text-xs text-warn-text">
+					<Icon name="warning-circle" size={16} className="shrink-0" />
+					<Trans>Check before accepting: {shown.note}</Trans>
+				</p>
 			)}
 			{draft.phase === "ready" && (
 				<div className={cn(ENTER_CLASS, "mt-3.5 flex flex-wrap items-center gap-1")}>
@@ -1180,8 +1186,8 @@ function DraftBox({ draft, letter, application, onKeep }: DraftBoxProps) {
 					<Trans>Stopped before the end. Accept it and finish it yourself, or reject it.</Trans>
 				) : (
 					<Trans>
-						The draft sits on the page with a green wash. Nothing is kept until you accept, and it never replaces text
-						you typed.
+						The draft is highlighted on the page. Nothing is kept until you accept, and it never replaces text you
+						typed.
 					</Trans>
 				)}
 			</p>
