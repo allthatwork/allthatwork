@@ -33,7 +33,7 @@ import { isLive } from "../documents/live";
 import { isRetriedCreate, lockUser, recordCreateRequest } from "../documents/ownership";
 import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
-import { cancelBuildsOf, settleBuildStatus } from "../runs/card-builds";
+import { cancelRunsOf, settleBuildStatus } from "../runs/card-builds";
 import { getStorageService, uploadFile } from "../storage/service";
 import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
@@ -562,8 +562,8 @@ async function trashApplications(userId: string, ids: string[]) {
 			userId,
 			rows.map((row) => row.id),
 		);
-		// A job being built here stops building and comes back from Trash not queued.
-		await cancelBuildsOf(
+		// A job being built or reviewed here stops, and comes back from Trash not queued.
+		await cancelRunsOf(
 			tx,
 			userId,
 			rows.map((row) => row.id),

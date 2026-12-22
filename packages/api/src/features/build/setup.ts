@@ -103,7 +103,7 @@ async function readPosting(
 }
 
 /** The connections that write and review, frozen for the run. */
-async function readLineup(userId: string, choice: Parameters<typeof buildLineup>[0]["choice"]) {
+export async function readLineup(userId: string, choice: Parameters<typeof buildLineup>[0]["choice"]) {
 	const providers = await aiProvidersService.list({ userId });
 	const lineup = buildLineup({
 		connections: providers

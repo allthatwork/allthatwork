@@ -161,13 +161,23 @@ export async function latestBuild(tx: DbOrTx, userId: string, applicationId: str
 	return latest;
 }
 
+/** A run of a job in Trash sends nothing more: retrying one that failed before waits until the job is restored. */
+async function assertNotInTrash(tx: DbOrTx, { userId, applicationId }: typeof tables.careerRun.$inferSelect) {
+	if (!applicationId) return;
+	const [job] = await tx
+		.select({ id: tables.application.id })
+		.from(tables.application)
+		.where(and(eq(tables.application.id, applicationId), activeApplications(userId)));
+	if (!job) throw new ORPCError("CONFLICT", { message: "This job is in Trash. Restore it, then retry." });
+}
+
 /**
  * A job's build run can be retried on its own only while it is the job's newest build run and the job still shows that
  * it failed: an older run would build beside the newer one, and once the job was cleared, queued again, claimed by an
  * outside agent or put in Trash, a retry would build it beside whoever has it now.
  */
 async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$inferSelect) {
-	if (!isCardBuild(run)) return;
+	if (!isCardBuild(run)) return assertNotInTrash(tx, run);
 	const newest = await latestBuild(tx, run.userId, run.applicationId, run.procedure);
 	if (newest?.id !== run.id)
 		throw new ORPCError("CONFLICT", {

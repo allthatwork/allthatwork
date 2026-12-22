@@ -29,7 +29,11 @@ const runUsageSchema = z
 const runSchema = z.object({
 	id: z.string(),
 	applicationId: z.string().nullable().describe("The job the run works on; null for a run that has none."),
-	procedure: z.string().describe("The procedure the run follows, by name."),
+	procedure: z
+		.string()
+		.describe(
+			"The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview.",
+		),
 	status: z
 		.enum(RUN_STATUSES)
 		.describe(
@@ -105,7 +109,7 @@ export const runsDto = {
 	},
 	forApplication: {
 		input: z.object({ applicationId: z.string().min(1).describe("The job's application ID.") }),
-		output: z.array(runSchema).describe("The job's runs, newest first, without their steps."),
+		output: z.array(runSchema).describe("The job's runs of every procedure, newest first, without their steps."),
 	},
 	resume: {
 		input: z.object({

@@ -22,6 +22,7 @@ import { hasExcludedWord, passesScreen } from "../boards/screen";
 import { checkBoards, saveFoundRoles } from "../boards/service";
 import { lockUser } from "../documents/ownership";
 import { documentsService } from "../documents/service";
+import { startScheduledReview } from "../interview-prep/start";
 import { webAccessService } from "../web-access/credentials";
 import { searchScope } from "../web-access/regions";
 import { generateCareer } from "./generate";
@@ -904,6 +905,14 @@ async function execute(job: typeof tables.careerJob.$inferSelect) {
 							: workspaceUrl(schedule.applicationId, schedule.kind === "prepare" ? "prepare" : undefined),
 				})
 				.onConflictDoNothing();
+		// The review of the sent resume runs beside the plan, and takes its own time.
+		if (schedule.kind === "prepare" && schedule.applicationId)
+			await startScheduledReview(tx, {
+				userId: job.userId,
+				applicationId: schedule.applicationId,
+				interviewId: schedule.interviewId,
+				locale: schedule.locale,
+			});
 		await tx
 			.update(tables.careerJob)
 			.set({ status: "completed", lease: null, leaseUntil: null, error: null })

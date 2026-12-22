@@ -30,7 +30,8 @@ export const runsRouter = {
 			tags: ["Runs"],
 			operationId: "listApplicationRuns",
 			summary: "List a job's runs",
-			description: "Returns the runs of one of your jobs, newest first, without their steps. Read one with getRun.",
+			description:
+				"Returns the runs of one of your jobs, newest first, without their steps: resume builds and interview reviews, told apart by `procedure`. Read one with getRun.",
 		})
 		.input(runsDto.forApplication.input)
 		.output(runsDto.forApplication.output)

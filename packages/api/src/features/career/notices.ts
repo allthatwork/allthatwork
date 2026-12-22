@@ -33,6 +33,8 @@ export function noticeText(notice: CareerNotice): { title: string; body: string 
 			};
 		case "briefing":
 			return { title: `Your ${notice.company} briefing is ready`, body: `${notice.company} · ${notice.role}` };
+		case "interview-review":
+			return { title: `Your ${notice.company} resume review is ready`, body: `${notice.company} · ${notice.role}` };
 		case "followup":
 			return {
 				title: `Follow up with ${notice.company}`,

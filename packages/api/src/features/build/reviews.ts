@@ -1,11 +1,12 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { FitOutput } from "./fit";
-import type { WrittenBy } from "./model";
+import type { ModelCall, WrittenBy } from "./model";
 import type { ReviewVerdict } from "./scores";
 import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { TriageEdit } from "@reactive-resume/schema/build";
+import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import type { RunUsage } from "@reactive-resume/schema/runs";
 import type { PgInsertValue } from "drizzle-orm/pg-core";
 import { ORPCError } from "@orpc/client";
@@ -24,7 +25,14 @@ import { buildError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { addUsage, callModel, ProviderLimited } from "./model";
 import { reviewModels, type ReviewIdentity } from "./review-models";
-import { PDF_CHANGED, readLinkedCopy, renderCopy, verifyReviewedCopy } from "./reviewed-copy";
+import {
+	type CopySetup,
+	PDF_CHANGED,
+	readLinkedCopy,
+	type RenderSetup,
+	renderCopy,
+	verifyReviewedCopy,
+} from "./reviewed-copy";
 import { readReviewScore } from "./scores";
 import { checkReviewedBullets, reviewedBulletIds } from "./visible-bullets";
 
@@ -86,7 +94,7 @@ function sameModels(
 
 /** Blind reviews read only the PDF, whether the source is linked or staged. */
 async function readCopy(input: ReviewRoundInput) {
-	const data = input.fit.candidate ?? (await readLinkedCopy(input, input.setup)).data;
+	const data = hasCandidate(input) ? input.fit.candidate : (await readLinkedCopy(input, input.setup)).data;
 	const rendered = await renderCopy(input, input.setup, data);
 	const file = new File([rendered.pdf as Uint8Array<ArrayBuffer>], "resume.pdf", { type: "application/pdf" });
 	// No operator pass: the reviewers read the text, not the drawing.
@@ -118,15 +126,32 @@ export type ReviewRoundInput = {
 	lockRun: StepContext["lockRun"];
 	signal: AbortSignal;
 	round: number;
-	/** A round with no triage after it. */
-	reviewOnly: boolean;
-	setup: SetupOutput;
 	/** Who wrote the draft: the reviewers follow from it (#187's run reviewers). */
 	writtenBy: WrittenBy;
-	/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
-	fit: FitOutput;
-	staged?: { first: FitOutput; firstIds: readonly string[] | undefined; edits: readonly TriageEdit[] };
-};
+	/** What the reviewers' calls are for, when it isn't a resume build. */
+	kind?: ModelCall["kind"];
+} & (
+	| {
+			/** A round with no triage after it. */
+			reviewOnly: boolean;
+			setup: ReviewSetup & CopySetup & Pick<SetupOutput, "base">;
+			/** The last fit step's output: the PDF every reviewer must read is the one it measured. */
+			fit: FitOutput;
+			staged?: { first: FitOutput; firstIds: readonly string[] | undefined; edits: readonly TriageEdit[] };
+	  }
+	| {
+			/** One round on the data given, outside a build: no copy is read or written. */
+			reviewOnly: true;
+			setup: ReviewSetup;
+			fit: Pick<FitOutput, "sha256" | "contributors"> & { candidate: ResumeData };
+			staged?: undefined;
+	  }
+);
+
+type ReviewSetup = Pick<SetupOutput, "lineup"> & RenderSetup & { posting: Pick<SetupOutput["posting"], "text"> };
+
+const hasCandidate = (input: ReviewRoundInput): input is ReviewRoundInput & { fit: { candidate: ResumeData } } =>
+	input.fit.candidate !== undefined;
 
 /**
  * One blind review round. Each reviewer gets only the reviewer prompt (the posting and the rendered resume's text),
@@ -264,6 +289,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 					content: [{ type: "text", text: prompt }],
 					signal,
 					connectionId: reviewer.connection.id,
+					kind: input.kind,
 				});
 				own = addUsage(own, reply.usage);
 				usage = addUsage(usage, reply.usage);
@@ -426,7 +452,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		reviewers,
 	};
 	if (visibleBulletIds) output.visibleBulletIds = visibleBulletIds;
-	if (!input.fit.candidate) output.copyRevision = await verifyReviewedCopy(input, setup, data, sha256);
+	if (!hasCandidate(input)) output.copyRevision = await verifyReviewedCopy(input, input.setup, data, sha256);
 	return { output, usage };
 }
 

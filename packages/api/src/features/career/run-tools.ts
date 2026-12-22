@@ -8,6 +8,7 @@ import { application, careerRun as run, careerRunStep as step } from "@reactive-
 import { activeApplications } from "../applications/access";
 import { isPostingLink } from "../applications/posting";
 import { postingReply } from "../build/posting-reply";
+import { RESUME_PACKAGE } from "../build/procedure";
 import { buildReportId } from "../dorel/report-id";
 import {
 	CHAT_POSTING_MIN_CHARS,
@@ -20,7 +21,8 @@ import {
 export type LatestBuild = Awaited<ReturnType<typeof latestBuild>>;
 export type UsedRun = { id: string; applicationId: string | null; company: string | null };
 
-function recentRuns(userId: string) {
+/** The chat reads runs as builds and labels them so: a run of another procedure isn't listed or read here. */
+function recentBuilds(userId: string) {
 	return db
 		.select({
 			id: run.id,
@@ -39,7 +41,7 @@ function recentRuns(userId: string) {
 		})
 		.from(run)
 		.leftJoin(application, and(eq(application.id, run.applicationId), activeApplications(userId)))
-		.where(eq(run.userId, userId))
+		.where(and(eq(run.userId, userId), eq(run.procedure, RESUME_PACKAGE)))
 		.orderBy(desc(run.createdAt), desc(run.id))
 		.limit(RUN_HISTORY_MAX);
 }
@@ -81,11 +83,12 @@ export function canResume({
 export function runTools(input: RunContext & { userId: string; applicationId: string | null }) {
 	const { userId, applicationId, threadId, latestBuild: latest } = input;
 	const read_runs = tool({
-		description: "List recent runs newest first, or give a runId for the steps and reviewer details shown on that run.",
+		description:
+			"List recent resume builds newest first, or give a runId for the steps and reviewer details shown on that build.",
 		inputSchema: z.strictObject({ runId: z.string().min(1).optional() }),
 		execute: async ({ runId }) => {
 			if (!runId) {
-				const runs = await recentRuns(userId);
+				const runs = await recentBuilds(userId);
 				return {
 					runs: runs.map(({ applicationId, ...summary }) => {
 						input.recordRun?.({ id: summary.id, applicationId, company: summary.company });
@@ -95,6 +98,7 @@ export function runTools(input: RunContext & { userId: string; applicationId: st
 			}
 			const { runsService } = await import("../runs/service");
 			const { id, procedure, status, display, steps, applicationId } = await runsService.getRun(userId, runId);
+			if (procedure !== RESUME_PACKAGE) throw new ORPCError("NOT_FOUND");
 			const { subject, startedAt, finishedAt, durationMs, stoppedAt, pause, failure } = display;
 			input.recordRun?.({ id, applicationId, company: subject?.company ?? null });
 			return {

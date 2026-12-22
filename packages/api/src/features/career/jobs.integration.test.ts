@@ -6,7 +6,8 @@ import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
-import { careerScheduleInputSchema } from "@reactive-resume/schema/career";
+import { careerProfileDataSchema, careerScheduleInputSchema } from "@reactive-resume/schema/career";
+import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { truncateCascade } from "../../test-database";
 
 const fixture = vi.hoisted(() => ({
@@ -1672,6 +1673,88 @@ AND NOT EXISTS(SELECT 1 FROM career_schedule s WHERE s.user_id=a.user_id AND s.a
 		await run();
 		expect(await jobs.opportunities("alice")).toEqual([]);
 		expect(await jobs.notifications("alice")).toHaveLength(1);
+	});
+
+	describe("the review a scheduled Prepare starts", () => {
+		/** Runs a due Prepare for a job that was sent, with a posting and a usable connection; `off` takes one away. */
+		async function prepare(off: { builds?: true; sent?: true; posting?: true; connection?: true; review?: true } = {}) {
+			await interviewApplication(new Date(Date.now() + 48 * 3_600_000));
+			await getDb()
+				.update(tables.aiProvider)
+				.set({ enabled: true, testStatus: off.connection ? "failure" : "success" });
+			await getDb()
+				.insert(tables.careerProfile)
+				.values({ userId: "alice", data: careerProfileDataSchema.parse({ builtInBuilds: !off.builds }) });
+			await getDb()
+				.insert(tables.resume)
+				.values({ id: "resume", userId: "alice", name: "Sent", slug: "sent-resume", data: defaultResumeData });
+			await getDb()
+				.insert(tables.resumeVersion)
+				.values({ id: "sent", resumeId: "resume", userId: "alice", kind: "sent", data: defaultResumeData });
+			await getDb()
+				.update(tables.application)
+				.set({
+					sentResumeVersionId: off.sent ? null : "sent",
+					jobDescription: off.posting ? null : "A made-up posting.",
+				});
+			if (off.review)
+				await getDb().insert(tables.careerRun).values({
+					id: "already",
+					userId: "alice",
+					applicationId: "alice-app",
+					procedure: "interview-prep",
+				});
+			const saved = await jobs.save(
+				"alice",
+				careerScheduleInputSchema.parse({
+					applicationId: "alice-app",
+					interviewId: "interview-round",
+					kind: "prepare",
+					lead: "24h",
+					aiProviderId: "preparation-provider",
+					timezone: "Europe/Berlin",
+					locale: "de-DE",
+					nextRunAt: new Date("2031-01-01T00:00:00Z"),
+				}),
+			);
+			await getDb()
+				.update(tables.careerSchedule)
+				.set({ nextRunAt: expired() })
+				.where(eq(tables.careerSchedule.id, saved.id));
+			await run();
+			// The plan is made either way: one briefing, its one notice, and a job that completed with no error.
+			expect(fixture.generate).toHaveBeenCalledOnce();
+			expect(await jobs.notifications("alice")).toMatchObject([{ notice: { type: "briefing" } }]);
+			expect(await getDb().select().from(tables.careerJob)).toMatchObject([{ status: "completed", error: null }]);
+			return getDb().select().from(tables.careerRun);
+		}
+
+		it("is for its interview, in its language, once", async () => {
+			expect(await prepare()).toMatchObject([
+				{
+					userId: "alice",
+					applicationId: "alice-app",
+					procedure: "interview-prep",
+					status: "queued",
+					input: { interviewId: "interview-round", resumeId: null, locale: "de-DE" },
+				},
+			]);
+			await run();
+			expect(await getDb().select().from(tables.careerRun)).toHaveLength(1);
+		});
+
+		it.each([
+			["built-in builds are off", { builds: true }],
+			["no sent resume is saved", { sent: true }],
+			["the job has no posting", { posting: true }],
+			["no connection is usable", { connection: true }],
+		] as const)("isn't started when %s, and the plan is made as before", async (_name, off) => {
+			expect(await prepare(off)).toEqual([]);
+		});
+
+		it("isn't started beside one that is active", async () => {
+			expect(await prepare({ review: true })).toMatchObject([{ id: "already" }]);
+		});
 	});
 
 	it.each(["pause", "delete schedule", "delete application"] as const)(

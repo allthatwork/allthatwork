@@ -11,6 +11,7 @@ const aiFolders = [
 	"packages/api/src/features/boards",
 	"packages/api/src/features/runs",
 	"packages/api/src/features/build",
+	"packages/api/src/features/interview-prep",
 ];
 const aiFiles = [
 	"packages/api/src/features/applications/ai.ts",

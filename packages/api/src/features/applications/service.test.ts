@@ -34,6 +34,7 @@ vi.mock("@reactive-resume/db/schema", () => ({
 		postingFileUrl: "posting_file_url",
 	},
 	careerJob: { userId: "job_user_id", scheduleId: "schedule_id", status: "job_status" },
+	careerRun: { id: "run_id", userId: "run_user_id", applicationId: "run_application_id", status: "run_status" },
 	agentThread: {
 		id: "thread_id",
 		userId: "user_id",

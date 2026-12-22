@@ -27,6 +27,7 @@ const calls = {
 		dismissOpportunity: vi.fn(),
 		resumeRules: vi.fn(),
 		saveResumeRules: vi.fn(),
+		startInterviewReview: vi.fn(),
 	},
 	directory: { companies: vi.fn() },
 	runs: { get: vi.fn(), forApplication: vi.fn(), resume: vi.fn(), retry: vi.fn(), cancel: vi.fn() },
@@ -184,6 +185,28 @@ it("exposes the account's resume rules: reading is read-only, saving replaces th
 	const result = await client.callTool({ name: "api_career_save_resume_rules", arguments: rules });
 	expect(result.isError).not.toBe(true);
 	expect(calls.career.saveResumeRules).toHaveBeenCalledWith(expect.objectContaining({ lastPageFill: 0.9 }));
+});
+
+it("starts a review of the sent resume, as a write that reaches the user's AI connections", async () => {
+	const tool = (await client.listTools()).tools.find(({ name }) => name === "api_career_start_interview_review");
+	expect(tool?.annotations).toMatchObject({ readOnlyHint: false, destructiveHint: false, openWorldHint: true });
+	const run = {
+		id: "run-1",
+		applicationId: "app-1",
+		procedure: "interview-prep",
+		status: "queued",
+		pauseReason: null,
+		error: null,
+		attempts: 0,
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	};
+	calls.career.startInterviewReview.mockResolvedValueOnce(run);
+	const args = { applicationId: "app-1", interviewId: "interview-1" };
+	const result = await client.callTool({ name: "api_career_start_interview_review", arguments: args });
+	expect(result.isError).not.toBe(true);
+	expect(result.structuredContent).toMatchObject({ id: "run-1", status: "queued" });
+	expect(calls.career.startInterviewReview).toHaveBeenCalledWith(expect.objectContaining(args));
 });
 
 it("exposes the runs an outside agent needs: read a run, resume, retry and cancel", async () => {

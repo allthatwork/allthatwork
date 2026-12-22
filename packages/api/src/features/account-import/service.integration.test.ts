@@ -148,6 +148,28 @@ const archive = {
 		evidence: { factIds: ["old-fact-shared"], storyIds: ["old-story"] },
 		inputVersion: "v1",
 	},
+	review: {
+		id: "old-review",
+		applicationId: "old-application",
+		interviewId: null,
+		title: "Strong on delivery",
+		data: {
+			kind: "interview-review",
+			headline: "Strong on delivery",
+			resume: { source: "sent", name: "Resume", date: "2026-02-01T00:00:00.000Z" },
+			reviewers: [{ model: "Reviewer", fit: 72, verdict: "maybe", independent: true }],
+			doubts: ["Scale is unclear."],
+			changes: [{ factId: "old-fact-shared", change: "added", reason: "They are moving a warehouse.", quote: null }],
+			changesNotShown: 0,
+			storyIds: ["old-story"],
+			gaps: [{ text: "On-call", status: "narrower", answer: "Say what you ran.", factIds: ["old-fact-shared"] }],
+			talkingPoints: [{ text: "The migration.", factIds: ["old-fact-shared"] }],
+			missingFacts: [],
+			emptyFields: ["salary"],
+		},
+		evidence: { factIds: ["old-fact-shared"], storyIds: ["old-story"] },
+		inputVersion: "v1",
+	},
 	opportunity: {
 		url: "https://jobs.example.test/1",
 		role: "SRE",
@@ -291,13 +313,13 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			groups: [archive.group],
 			overrides: [archive.override],
 			stories: [archive.story],
-			artifacts: [archive.artifact],
+			artifacts: [archive.artifact, archive.review],
 		});
 		const sharedFact = knowledge.ids.fact?.["old-fact-shared"];
 		const scopedFact = knowledge.ids.fact?.["old-fact-scoped"];
 		const artifactId = knowledge.ids.artifact?.["old-artifact"];
 		const storyId = knowledge.ids.story?.["old-story"];
-		expect(knowledge.added).toMatchObject({ facts: 2, groups: 1, overrides: 1, stories: 1, artifacts: 1 });
+		expect(knowledge.added).toMatchObject({ facts: 2, groups: 1, overrides: 1, stories: 1, artifacts: 2 });
 		expect(knowledge.skipped).toContainEqual({ kind: "facts", reason: "unreadable", count: 1 });
 
 		const facts = await getDb().select().from(tables.careerFact).where(eq(tables.careerFact.userId, userId));
@@ -317,6 +339,17 @@ describe.skipIf(!databaseUrl)("account import", () => {
 			.from(tables.careerArtifact)
 			.where(eq(tables.careerArtifact.id, artifactId ?? ""));
 		expect(artifact?.evidence).toEqual({ factIds: [sharedFact], storyIds: [storyId] });
+		const [review] = await getDb()
+			.select()
+			.from(tables.careerArtifact)
+			.where(eq(tables.careerArtifact.id, knowledge.ids.artifact?.["old-review"] ?? ""));
+		expect(review?.data).toEqual({
+			...archive.review.data,
+			changes: [{ ...archive.review.data.changes[0], factId: sharedFact }],
+			storyIds: [storyId],
+			gaps: [{ ...archive.review.data.gaps[0], factIds: [sharedFact] }],
+			talkingPoints: [{ ...archive.review.data.talkingPoints[0], factIds: [sharedFact] }],
+		});
 		const [override] = await getDb()
 			.select()
 			.from(tables.careerFactOverride)

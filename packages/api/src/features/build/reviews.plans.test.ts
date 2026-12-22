@@ -182,10 +182,10 @@ function init(spec: string): ReviewRoundInput {
 			pageTarget: 1,
 			posting: { text: "A made-up posting." },
 			resumeRules: { lastPageFill: 0.5 },
-		} as unknown as ReviewRoundInput["setup"],
+		},
 		writtenBy: { connection: connection("W"), model: "W", fellBackFrom: [] },
-		fit: { sha256: "fit-pdf" } as ReviewRoundInput["fit"],
-	};
+		fit: { sha256: "fit-pdf" },
+	} as unknown as ReviewRoundInput;
 }
 afterEach(() => vi.useRealTimers());
 

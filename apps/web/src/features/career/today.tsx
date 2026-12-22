@@ -785,6 +785,8 @@ const resultKind = (notice: Notification["notice"]): { icon: IconName; source: s
 	if (kind === "followup") return { icon: "envelope-simple", source: t`Follow-up reminder`, action: t`Review draft` };
 	if (kind === "briefing")
 		return { icon: "clipboard-text", source: t`Interview preparation`, action: t`Open briefing` };
+	if (kind === "interview-review")
+		return { icon: "list-magnifying-glass", source: t`Interview preparation`, action: t`Open review` };
 	return { icon: "warning-circle", source: t`Schedules`, action: t`Open` };
 };
 
@@ -843,6 +845,7 @@ function ScheduleResults({
 		if (notice.type === "opportunities")
 			return plural(notice.count, { one: "# new role found", other: "# new roles found" });
 		if (notice.type === "briefing") return t`Briefing ready for ${isolate(notice.company)}`;
+		if (notice.type === "interview-review") return t`Resume review ready for ${isolate(notice.company)}`;
 		if (notice.type === "followup") return t`Time to follow up with ${isolate(notice.company)}`;
 		return row.title;
 	};
@@ -850,7 +853,7 @@ function ScheduleResults({
 		const notice = row.notice;
 		if (notice.type === "opportunities") return notice.source === "boards" ? null : t`for “${notice.query}”`;
 		if (notice.type === "followup") return notice.note ? `“${notice.note}”` : null;
-		if (notice.type === "briefing") return notice.role;
+		if (notice.type === "briefing" || notice.type === "interview-review") return notice.role;
 		return row.body || null;
 	};
 	const open = (row: Notification) => {

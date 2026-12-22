@@ -69325,6 +69325,244 @@
 																		"type": "object",
 																		"properties": {
 																			"kind": {
+																				"const": "interview-review"
+																			},
+																			"headline": {
+																				"type": "string",
+																				"maxLength": 200
+																			},
+																			"resume": {
+																				"type": "object",
+																				"properties": {
+																					"source": {
+																						"enum": [
+																							"sent",
+																							"picked"
+																						],
+																						"type": "string"
+																					},
+																					"name": {
+																						"type": "string"
+																					},
+																					"date": {
+																						"type": "string",
+																						"format": "date-time"
+																					}
+																				},
+																				"required": [
+																					"source",
+																					"name",
+																					"date"
+																				]
+																			},
+																			"reviewers": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"model": {
+																							"type": "string"
+																						},
+																						"fit": {
+																							"anyOf": [
+																								{
+																									"type": "integer",
+																									"minimum": 0,
+																									"maximum": 100
+																								},
+																								{
+																									"type": "null"
+																								}
+																							]
+																						},
+																						"verdict": {
+																							"anyOf": [
+																								{
+																									"enum": [
+																										"yes",
+																										"no",
+																										"maybe"
+																									],
+																									"type": "string"
+																								},
+																								{
+																									"type": "null"
+																								}
+																							]
+																						},
+																						"independent": {
+																							"type": "boolean"
+																						}
+																					},
+																					"required": [
+																						"model",
+																						"fit",
+																						"verdict",
+																						"independent"
+																					]
+																				}
+																			},
+																			"doubts": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "string",
+																					"maxLength": 300
+																				}
+																			},
+																			"changes": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"factId": {
+																							"type": "string",
+																							"minLength": 1
+																						},
+																						"change": {
+																							"enum": [
+																								"added",
+																								"changed"
+																							],
+																							"type": "string"
+																						},
+																						"reason": {
+																							"type": "string",
+																							"maxLength": 300
+																						},
+																						"quote": {
+																							"anyOf": [
+																								{
+																									"type": "string",
+																									"maxLength": 500
+																								},
+																								{
+																									"type": "null"
+																								}
+																							]
+																						}
+																					},
+																					"required": [
+																						"factId",
+																						"change",
+																						"reason",
+																						"quote"
+																					]
+																				}
+																			},
+																			"changesNotShown": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 9007199254740991
+																			},
+																			"storyIds": {
+																				"type": "array",
+																				"items": {
+																					"type": "string"
+																				}
+																			},
+																			"gaps": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"text": {
+																							"type": "string",
+																							"maxLength": 300
+																						},
+																						"status": {
+																							"enum": [
+																								"closed",
+																								"narrower",
+																								"open"
+																							],
+																							"type": "string"
+																						},
+																						"answer": {
+																							"type": "string",
+																							"maxLength": 500
+																						},
+																						"factIds": {
+																							"type": "array",
+																							"items": {
+																								"type": "string"
+																							}
+																						}
+																					},
+																					"required": [
+																						"text",
+																						"status",
+																						"answer",
+																						"factIds"
+																					]
+																				}
+																			},
+																			"talkingPoints": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"text": {
+																							"type": "string",
+																							"maxLength": 400
+																						},
+																						"factIds": {
+																							"type": "array",
+																							"items": {
+																								"type": "string"
+																							}
+																						}
+																					},
+																					"required": [
+																						"text",
+																						"factIds"
+																					]
+																				}
+																			},
+																			"missingFacts": {
+																				"type": "array",
+																				"maxItems": 100,
+																				"items": {
+																					"type": "string",
+																					"maxLength": 300
+																				}
+																			},
+																			"emptyFields": {
+																				"type": "array",
+																				"items": {
+																					"enum": [
+																						"posting-link",
+																						"location",
+																						"salary",
+																						"interviewers"
+																					],
+																					"type": "string"
+																				}
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"headline",
+																			"resume",
+																			"reviewers",
+																			"doubts",
+																			"changes",
+																			"changesNotShown",
+																			"storyIds",
+																			"gaps",
+																			"talkingPoints",
+																			"missingFacts",
+																			"emptyFields"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
 																				"const": "practice"
 																			},
 																			"question": {
@@ -70535,6 +70773,25 @@
 																		"properties": {
 																			"type": {
 																				"const": "briefing"
+																			},
+																			"company": {
+																				"type": "string"
+																			},
+																			"role": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"type",
+																			"company",
+																			"role"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"type": {
+																				"const": "interview-review"
 																			},
 																			"company": {
 																				"type": "string"
@@ -77755,6 +78012,25 @@
 														"properties": {
 															"type": {
 																"const": "briefing"
+															},
+															"company": {
+																"type": "string"
+															},
+															"role": {
+																"type": "string"
+															}
+														},
+														"required": [
+															"type",
+															"company",
+															"role"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"type": {
+																"const": "interview-review"
 															},
 															"company": {
 																"type": "string"
@@ -85755,6 +86031,7 @@
 							"enum": [
 								"fit",
 								"briefing",
+								"interview-review",
 								"practice",
 								"debrief",
 								"answers",
@@ -86096,6 +86373,244 @@
 															"opening",
 															"stories",
 															"honesty"
+														]
+													},
+													{
+														"type": "object",
+														"properties": {
+															"kind": {
+																"const": "interview-review"
+															},
+															"headline": {
+																"type": "string",
+																"maxLength": 200
+															},
+															"resume": {
+																"type": "object",
+																"properties": {
+																	"source": {
+																		"enum": [
+																			"sent",
+																			"picked"
+																		],
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"date": {
+																		"type": "string",
+																		"format": "date-time"
+																	}
+																},
+																"required": [
+																	"source",
+																	"name",
+																	"date"
+																]
+															},
+															"reviewers": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"model": {
+																			"type": "string"
+																		},
+																		"fit": {
+																			"anyOf": [
+																				{
+																					"type": "integer",
+																					"minimum": 0,
+																					"maximum": 100
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"verdict": {
+																			"anyOf": [
+																				{
+																					"enum": [
+																						"yes",
+																						"no",
+																						"maybe"
+																					],
+																					"type": "string"
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		},
+																		"independent": {
+																			"type": "boolean"
+																		}
+																	},
+																	"required": [
+																		"model",
+																		"fit",
+																		"verdict",
+																		"independent"
+																	]
+																}
+															},
+															"doubts": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "string",
+																	"maxLength": 300
+																}
+															},
+															"changes": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"factId": {
+																			"type": "string",
+																			"minLength": 1
+																		},
+																		"change": {
+																			"enum": [
+																				"added",
+																				"changed"
+																			],
+																			"type": "string"
+																		},
+																		"reason": {
+																			"type": "string",
+																			"maxLength": 300
+																		},
+																		"quote": {
+																			"anyOf": [
+																				{
+																					"type": "string",
+																					"maxLength": 500
+																				},
+																				{
+																					"type": "null"
+																				}
+																			]
+																		}
+																	},
+																	"required": [
+																		"factId",
+																		"change",
+																		"reason",
+																		"quote"
+																	]
+																}
+															},
+															"changesNotShown": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 9007199254740991
+															},
+															"storyIds": {
+																"type": "array",
+																"items": {
+																	"type": "string"
+																}
+															},
+															"gaps": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"maxLength": 300
+																		},
+																		"status": {
+																			"enum": [
+																				"closed",
+																				"narrower",
+																				"open"
+																			],
+																			"type": "string"
+																		},
+																		"answer": {
+																			"type": "string",
+																			"maxLength": 500
+																		},
+																		"factIds": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			}
+																		}
+																	},
+																	"required": [
+																		"text",
+																		"status",
+																		"answer",
+																		"factIds"
+																	]
+																}
+															},
+															"talkingPoints": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string",
+																			"maxLength": 400
+																		},
+																		"factIds": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			}
+																		}
+																	},
+																	"required": [
+																		"text",
+																		"factIds"
+																	]
+																}
+															},
+															"missingFacts": {
+																"type": "array",
+																"maxItems": 100,
+																"items": {
+																	"type": "string",
+																	"maxLength": 300
+																}
+															},
+															"emptyFields": {
+																"type": "array",
+																"items": {
+																	"enum": [
+																		"posting-link",
+																		"location",
+																		"salary",
+																		"interviewers"
+																	],
+																	"type": "string"
+																}
+															}
+														},
+														"required": [
+															"kind",
+															"headline",
+															"resume",
+															"reviewers",
+															"doubts",
+															"changes",
+															"changesNotShown",
+															"storyIds",
+															"gaps",
+															"talkingPoints",
+															"missingFacts",
+															"emptyFields"
 														]
 													},
 													{
@@ -87153,6 +87668,295 @@
 				]
 			}
 		},
+		"/applications/{applicationId}/interview-review": {
+			"post": {
+				"operationId": "startInterviewReview",
+				"summary": "Review the sent resume before an interview",
+				"description": "Starts a run that reviews the resume saved when this application was sent, or the one in `resumeId`. Sends the resume and the posting to every AI connection that reviews your builds, then sends Knowledge, the targeting notes and the reviews to the writer, and saves what changed since the resume was sent, the gaps and the talking points. It can wait hours on a provider limit. Returns the run: follow it with getRun, then read the result with listCareerSavedItems and kind=interview-review. Refused while a review of this application is active.",
+				"tags": [
+					"Career"
+				],
+				"parameters": [
+					{
+						"name": "applicationId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"interviewId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "The interview to prepare for; the next upcoming one by default."
+									},
+									"resumeId": {
+										"type": "string",
+										"minLength": 1,
+										"description": "One of your resumes to review instead of the one saved when the application was sent."
+									},
+									"locale": {
+										"enum": [
+											"af-ZA",
+											"am-ET",
+											"ar-SA",
+											"az-AZ",
+											"bg-BG",
+											"bn-BD",
+											"ca-ES",
+											"cs-CZ",
+											"da-DK",
+											"de-DE",
+											"el-GR",
+											"en-US",
+											"en-GB",
+											"es-ES",
+											"fa-IR",
+											"fi-FI",
+											"fr-FR",
+											"he-IL",
+											"hi-IN",
+											"hu-HU",
+											"hy-AM",
+											"id-ID",
+											"it-IT",
+											"ja-JP",
+											"km-KH",
+											"kn-IN",
+											"ko-KR",
+											"lt-LT",
+											"lv-LV",
+											"ml-IN",
+											"mr-IN",
+											"ms-MY",
+											"ne-NP",
+											"nl-NL",
+											"no-NO",
+											"or-IN",
+											"pl-PL",
+											"pt-BR",
+											"pt-PT",
+											"ro-RO",
+											"ru-RU",
+											"sk-SK",
+											"sl-SI",
+											"sq-AL",
+											"sr-SP",
+											"sv-SE",
+											"ta-IN",
+											"te-IN",
+											"th-TH",
+											"tr-TR",
+											"uk-UA",
+											"uz-UZ",
+											"vi-VN",
+											"zh-CN",
+											"zh-TW",
+											"zu-ZA"
+										],
+										"type": "string",
+										"default": "en-US",
+										"description": "The language to write the review in."
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"applicationId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "The job the run works on; null for a run that has none."
+										},
+										"procedure": {
+											"type": "string",
+											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
+										},
+										"status": {
+											"enum": [
+												"queued",
+												"running",
+												"paused",
+												"completed",
+												"failed",
+												"canceled"
+											],
+											"type": "string",
+											"description": "`queued`, `running` and `paused` are active; `completed`, `failed` and `canceled` are finished. A job's build run sets the job's build status to match: building while active, built, failed, or not queued when canceled."
+										},
+										"pauseReason": {
+											"anyOf": [
+												{
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "needs-input"
+																},
+																"needs": {
+																	"type": "string",
+																	"description": "What the step needs from the user before it can go on."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"needs",
+																"step"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "provider-limit"
+																},
+																"until": {
+																	"type": "string",
+																	"description": "When the AI provider's limit ends; the run goes on by itself after it."
+																},
+																"step": {
+																	"type": "string"
+																}
+															},
+															"required": [
+																"kind",
+																"until",
+																"step"
+															]
+														}
+													],
+													"description": "Why the run waits, and the step it waits at."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"error": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Why the run failed, from the step it failed at."
+										},
+										"attempts": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "How many times a worker has taken the run."
+										},
+										"createdAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										},
+										"updatedAt": {
+											"type": "string",
+											"format": "date-time",
+											"x-native-type": "date"
+										}
+									},
+									"required": [
+										"id",
+										"applicationId",
+										"procedure",
+										"status",
+										"pauseReason",
+										"error",
+										"attempts",
+										"createdAt",
+										"updatedAt"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/applications/<applicationId>/interview-review\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			}
+		},
 		"/career/offers": {
 			"post": {
 				"operationId": "createCareerOffer",
@@ -87640,6 +88444,244 @@
 																"opening",
 																"stories",
 																"honesty"
+															]
+														},
+														{
+															"type": "object",
+															"properties": {
+																"kind": {
+																	"const": "interview-review"
+																},
+																"headline": {
+																	"type": "string",
+																	"maxLength": 200
+																},
+																"resume": {
+																	"type": "object",
+																	"properties": {
+																		"source": {
+																			"enum": [
+																				"sent",
+																				"picked"
+																			],
+																			"type": "string"
+																		},
+																		"name": {
+																			"type": "string"
+																		},
+																		"date": {
+																			"type": "string",
+																			"format": "date-time"
+																		}
+																	},
+																	"required": [
+																		"source",
+																		"name",
+																		"date"
+																	]
+																},
+																"reviewers": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"model": {
+																				"type": "string"
+																			},
+																			"fit": {
+																				"anyOf": [
+																					{
+																						"type": "integer",
+																						"minimum": 0,
+																						"maximum": 100
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"verdict": {
+																				"anyOf": [
+																					{
+																						"enum": [
+																							"yes",
+																							"no",
+																							"maybe"
+																						],
+																						"type": "string"
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			},
+																			"independent": {
+																				"type": "boolean"
+																			}
+																		},
+																		"required": [
+																			"model",
+																			"fit",
+																			"verdict",
+																			"independent"
+																		]
+																	}
+																},
+																"doubts": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "string",
+																		"maxLength": 300
+																	}
+																},
+																"changes": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"factId": {
+																				"type": "string",
+																				"minLength": 1
+																			},
+																			"change": {
+																				"enum": [
+																					"added",
+																					"changed"
+																				],
+																				"type": "string"
+																			},
+																			"reason": {
+																				"type": "string",
+																				"maxLength": 300
+																			},
+																			"quote": {
+																				"anyOf": [
+																					{
+																						"type": "string",
+																						"maxLength": 500
+																					},
+																					{
+																						"type": "null"
+																					}
+																				]
+																			}
+																		},
+																		"required": [
+																			"factId",
+																			"change",
+																			"reason",
+																			"quote"
+																		]
+																	}
+																},
+																"changesNotShown": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 9007199254740991
+																},
+																"storyIds": {
+																	"type": "array",
+																	"items": {
+																		"type": "string"
+																	}
+																},
+																"gaps": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"text": {
+																				"type": "string",
+																				"maxLength": 300
+																			},
+																			"status": {
+																				"enum": [
+																					"closed",
+																					"narrower",
+																					"open"
+																				],
+																				"type": "string"
+																			},
+																			"answer": {
+																				"type": "string",
+																				"maxLength": 500
+																			},
+																			"factIds": {
+																				"type": "array",
+																				"items": {
+																					"type": "string"
+																				}
+																			}
+																		},
+																		"required": [
+																			"text",
+																			"status",
+																			"answer",
+																			"factIds"
+																		]
+																	}
+																},
+																"talkingPoints": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "object",
+																		"properties": {
+																			"text": {
+																				"type": "string",
+																				"maxLength": 400
+																			},
+																			"factIds": {
+																				"type": "array",
+																				"items": {
+																					"type": "string"
+																				}
+																			}
+																		},
+																		"required": [
+																			"text",
+																			"factIds"
+																		]
+																	}
+																},
+																"missingFacts": {
+																	"type": "array",
+																	"maxItems": 100,
+																	"items": {
+																		"type": "string",
+																		"maxLength": 300
+																	}
+																},
+																"emptyFields": {
+																	"type": "array",
+																	"items": {
+																		"enum": [
+																			"posting-link",
+																			"location",
+																			"salary",
+																			"interviewers"
+																		],
+																		"type": "string"
+																	}
+																}
+															},
+															"required": [
+																"kind",
+																"headline",
+																"resume",
+																"reviewers",
+																"doubts",
+																"changes",
+																"changesNotShown",
+																"storyIds",
+																"gaps",
+																"talkingPoints",
+																"missingFacts",
+																"emptyFields"
 															]
 														},
 														{
@@ -89303,6 +90345,244 @@
 													"type": "object",
 													"properties": {
 														"kind": {
+															"const": "interview-review"
+														},
+														"headline": {
+															"type": "string",
+															"maxLength": 200
+														},
+														"resume": {
+															"type": "object",
+															"properties": {
+																"source": {
+																	"enum": [
+																		"sent",
+																		"picked"
+																	],
+																	"type": "string"
+																},
+																"name": {
+																	"type": "string"
+																},
+																"date": {
+																	"type": "string",
+																	"format": "date-time"
+																}
+															},
+															"required": [
+																"source",
+																"name",
+																"date"
+															]
+														},
+														"reviewers": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "object",
+																"properties": {
+																	"model": {
+																		"type": "string"
+																	},
+																	"fit": {
+																		"anyOf": [
+																			{
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 100
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"verdict": {
+																		"anyOf": [
+																			{
+																				"enum": [
+																					"yes",
+																					"no",
+																					"maybe"
+																				],
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	},
+																	"independent": {
+																		"type": "boolean"
+																	}
+																},
+																"required": [
+																	"model",
+																	"fit",
+																	"verdict",
+																	"independent"
+																]
+															}
+														},
+														"doubts": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "string",
+																"maxLength": 300
+															}
+														},
+														"changes": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "object",
+																"properties": {
+																	"factId": {
+																		"type": "string",
+																		"minLength": 1
+																	},
+																	"change": {
+																		"enum": [
+																			"added",
+																			"changed"
+																		],
+																		"type": "string"
+																	},
+																	"reason": {
+																		"type": "string",
+																		"maxLength": 300
+																	},
+																	"quote": {
+																		"anyOf": [
+																			{
+																				"type": "string",
+																				"maxLength": 500
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"factId",
+																	"change",
+																	"reason",
+																	"quote"
+																]
+															}
+														},
+														"changesNotShown": {
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 9007199254740991
+														},
+														"storyIds": {
+															"type": "array",
+															"items": {
+																"type": "string"
+															}
+														},
+														"gaps": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "object",
+																"properties": {
+																	"text": {
+																		"type": "string",
+																		"maxLength": 300
+																	},
+																	"status": {
+																		"enum": [
+																			"closed",
+																			"narrower",
+																			"open"
+																		],
+																		"type": "string"
+																	},
+																	"answer": {
+																		"type": "string",
+																		"maxLength": 500
+																	},
+																	"factIds": {
+																		"type": "array",
+																		"items": {
+																			"type": "string"
+																		}
+																	}
+																},
+																"required": [
+																	"text",
+																	"status",
+																	"answer",
+																	"factIds"
+																]
+															}
+														},
+														"talkingPoints": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "object",
+																"properties": {
+																	"text": {
+																		"type": "string",
+																		"maxLength": 400
+																	},
+																	"factIds": {
+																		"type": "array",
+																		"items": {
+																			"type": "string"
+																		}
+																	}
+																},
+																"required": [
+																	"text",
+																	"factIds"
+																]
+															}
+														},
+														"missingFacts": {
+															"type": "array",
+															"maxItems": 100,
+															"items": {
+																"type": "string",
+																"maxLength": 300
+															}
+														},
+														"emptyFields": {
+															"type": "array",
+															"items": {
+																"enum": [
+																	"posting-link",
+																	"location",
+																	"salary",
+																	"interviewers"
+																],
+																"type": "string"
+															}
+														}
+													},
+													"required": [
+														"kind",
+														"headline",
+														"resume",
+														"reviewers",
+														"doubts",
+														"changes",
+														"changesNotShown",
+														"storyIds",
+														"gaps",
+														"talkingPoints",
+														"missingFacts",
+														"emptyFields"
+													]
+												},
+												{
+													"type": "object",
+													"properties": {
+														"kind": {
 															"const": "practice"
 														},
 														"question": {
@@ -90922,6 +92202,244 @@
 																		"opening",
 																		"stories",
 																		"honesty"
+																	]
+																},
+																{
+																	"type": "object",
+																	"properties": {
+																		"kind": {
+																			"const": "interview-review"
+																		},
+																		"headline": {
+																			"type": "string",
+																			"maxLength": 200
+																		},
+																		"resume": {
+																			"type": "object",
+																			"properties": {
+																				"source": {
+																					"enum": [
+																						"sent",
+																						"picked"
+																					],
+																					"type": "string"
+																				},
+																				"name": {
+																					"type": "string"
+																				},
+																				"date": {
+																					"type": "string",
+																					"format": "date-time"
+																				}
+																			},
+																			"required": [
+																				"source",
+																				"name",
+																				"date"
+																			]
+																		},
+																		"reviewers": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"model": {
+																						"type": "string"
+																					},
+																					"fit": {
+																						"anyOf": [
+																							{
+																								"type": "integer",
+																								"minimum": 0,
+																								"maximum": 100
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					},
+																					"verdict": {
+																						"anyOf": [
+																							{
+																								"enum": [
+																									"yes",
+																									"no",
+																									"maybe"
+																								],
+																								"type": "string"
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					},
+																					"independent": {
+																						"type": "boolean"
+																					}
+																				},
+																				"required": [
+																					"model",
+																					"fit",
+																					"verdict",
+																					"independent"
+																				]
+																			}
+																		},
+																		"doubts": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "string",
+																				"maxLength": 300
+																			}
+																		},
+																		"changes": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"factId": {
+																						"type": "string",
+																						"minLength": 1
+																					},
+																					"change": {
+																						"enum": [
+																							"added",
+																							"changed"
+																						],
+																						"type": "string"
+																					},
+																					"reason": {
+																						"type": "string",
+																						"maxLength": 300
+																					},
+																					"quote": {
+																						"anyOf": [
+																							{
+																								"type": "string",
+																								"maxLength": 500
+																							},
+																							{
+																								"type": "null"
+																							}
+																						]
+																					}
+																				},
+																				"required": [
+																					"factId",
+																					"change",
+																					"reason",
+																					"quote"
+																				]
+																			}
+																		},
+																		"changesNotShown": {
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 9007199254740991
+																		},
+																		"storyIds": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			}
+																		},
+																		"gaps": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"text": {
+																						"type": "string",
+																						"maxLength": 300
+																					},
+																					"status": {
+																						"enum": [
+																							"closed",
+																							"narrower",
+																							"open"
+																						],
+																						"type": "string"
+																					},
+																					"answer": {
+																						"type": "string",
+																						"maxLength": 500
+																					},
+																					"factIds": {
+																						"type": "array",
+																						"items": {
+																							"type": "string"
+																						}
+																					}
+																				},
+																				"required": [
+																					"text",
+																					"status",
+																					"answer",
+																					"factIds"
+																				]
+																			}
+																		},
+																		"talkingPoints": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "object",
+																				"properties": {
+																					"text": {
+																						"type": "string",
+																						"maxLength": 400
+																					},
+																					"factIds": {
+																						"type": "array",
+																						"items": {
+																							"type": "string"
+																						}
+																					}
+																				},
+																				"required": [
+																					"text",
+																					"factIds"
+																				]
+																			}
+																		},
+																		"missingFacts": {
+																			"type": "array",
+																			"maxItems": 100,
+																			"items": {
+																				"type": "string",
+																				"maxLength": 300
+																			}
+																		},
+																		"emptyFields": {
+																			"type": "array",
+																			"items": {
+																				"enum": [
+																					"posting-link",
+																					"location",
+																					"salary",
+																					"interviewers"
+																				],
+																				"type": "string"
+																			}
+																		}
+																	},
+																	"required": [
+																		"kind",
+																		"headline",
+																		"resume",
+																		"reviewers",
+																		"doubts",
+																		"changes",
+																		"changesNotShown",
+																		"storyIds",
+																		"gaps",
+																		"talkingPoints",
+																		"missingFacts",
+																		"emptyFields"
 																	]
 																},
 																{
@@ -173222,7 +174740,7 @@
 										},
 										"procedure": {
 											"type": "string",
-											"description": "The procedure the run follows, by name."
+											"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
 										},
 										"status": {
 											"enum": [
@@ -173869,7 +175387,7 @@
 			"get": {
 				"operationId": "listApplicationRuns",
 				"summary": "List a job's runs",
-				"description": "Returns the runs of one of your jobs, newest first, without their steps. Read one with getRun.",
+				"description": "Returns the runs of one of your jobs, newest first, without their steps: resume builds and interview reviews, told apart by `procedure`. Read one with getRun.",
 				"tags": [
 					"Runs"
 				],
@@ -173911,7 +175429,7 @@
 											},
 											"procedure": {
 												"type": "string",
-												"description": "The procedure the run follows, by name."
+												"description": "The procedure the run follows: `resume-package` builds a resume for the job, `interview-prep` reviews the sent resume before an interview."
 											},
 											"status": {
 												"enum": [
@@ -174017,7 +175535,7 @@
 											"updatedAt"
 										]
 									},
-									"description": "The job's runs, newest first, without their steps."
+									"description": "The job's runs of every procedure, newest first, without their steps."
 								}
 							}
 						}

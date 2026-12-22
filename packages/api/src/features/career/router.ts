@@ -27,6 +27,7 @@ import {
 	offerTermsSchema,
 } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { localeSchema } from "@reactive-resume/utils/locale";
 import { protectedProcedure } from "../../context";
 import { savedStagesSchema } from "../../dto/application";
 import {
@@ -39,7 +40,9 @@ import {
 	careerStorySchema,
 	savedItemSchema,
 } from "../../dto/career";
+import { runsDto } from "../../dto/runs";
 import { aiRequestRateLimit } from "../../middleware/rate-limit";
+import { startInterviewReview } from "../interview-prep/start";
 import { searchScope } from "../web-access/regions";
 import { answerRouter } from "./answer-router";
 import { generateCareer } from "./generate";
@@ -708,7 +711,9 @@ export const careerRouter = {
 				.object({
 					applicationId: z.string().min(1).optional(),
 					scope: z.enum(["all", "shared"]).optional(),
-					kind: z.enum(["fit", "briefing", "practice", "debrief", "answers", "reply", "offer"]).optional(),
+					kind: z
+						.enum(["fit", "briefing", "interview-review", "practice", "debrief", "answers", "reply", "offer"])
+						.optional(),
 				})
 				.refine((input) => input.scope !== "shared" || !input.applicationId, {
 					message: "Shared work has no application.",
@@ -723,6 +728,34 @@ export const careerRouter = {
 				...(input.scope === "shared" ? { applicationId: null } : {}),
 			}),
 		),
+	startInterviewReview: protectedProcedure
+		.use(aiRequestRateLimit)
+		.route({
+			method: "POST",
+			path: "/applications/{applicationId}/interview-review",
+			tags: ["Career"],
+			operationId: "startInterviewReview",
+			summary: "Review the sent resume before an interview",
+			description:
+				"Starts a run that reviews the resume saved when this application was sent, or the one in `resumeId`. Sends the resume and the posting to every AI connection that reviews your builds, then sends Knowledge, the targeting notes and the reviews to the writer, and saves what changed since the resume was sent, the gaps and the talking points. It can wait hours on a provider limit. Returns the run: follow it with getRun, then read the result with listCareerSavedItems and kind=interview-review. Refused while a review of this application is active.",
+		})
+		.input(
+			applicationInput.extend({
+				interviewId: z
+					.string()
+					.min(1)
+					.optional()
+					.describe("The interview to prepare for; the next upcoming one by default."),
+				resumeId: z
+					.string()
+					.min(1)
+					.optional()
+					.describe("One of your resumes to review instead of the one saved when the application was sent."),
+				locale: localeSchema.default("en-US").describe("The language to write the review in."),
+			}),
+		)
+		.output(runsDto.forApplication.output.element)
+		.handler(({ context, input }) => startInterviewReview({ userId: context.user.id, ...input })),
 	createOffer: protectedProcedure
 		.route({
 			method: "POST",

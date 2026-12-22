@@ -57,7 +57,7 @@ export async function hasUsableConnection(tx: DbOrTx, userId: string) {
 }
 
 /** Whether the account has built-in builds switched on, read in the caller's transaction. */
-async function builtInBuildsOn(tx: DbOrTx, userId: string) {
+export async function builtInBuildsOn(tx: DbOrTx, userId: string) {
 	const [row] = await tx
 		.select({ data: tables.careerProfile.data })
 		.from(tables.careerProfile)
@@ -164,19 +164,18 @@ export async function settleBuildStatus(
 }
 
 /**
- * Cancels the build runs of jobs going to Trash and clears their build status, so a restored job comes back not
- * queued and nothing starts. Jobs an outside agent builds keep their status.
+ * Cancels the runs of jobs going to Trash, so nothing more of them is sent to a provider, and clears the build status of
+ * those built here, so a restored job comes back not queued and nothing starts. Jobs an outside agent builds keep their
+ * status.
  */
-export async function cancelBuildsOf(tx: DbOrTx, userId: string, applicationIds: readonly string[]) {
-	const procedure = resumeBuild();
-	if (!procedure || !applicationIds.length) return;
+export async function cancelRunsOf(tx: DbOrTx, userId: string, applicationIds: readonly string[]) {
+	if (!applicationIds.length) return;
 	const active = await tx
 		.select({ id: tables.careerRun.id })
 		.from(tables.careerRun)
 		.where(
 			and(
 				eq(tables.careerRun.userId, userId),
-				eq(tables.careerRun.procedure, procedure.name),
 				inArray(tables.careerRun.applicationId, [...applicationIds]),
 				inArray(tables.careerRun.status, [...ACTIVE_RUN_STATUSES]),
 			),
