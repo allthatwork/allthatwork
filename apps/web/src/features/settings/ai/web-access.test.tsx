@@ -289,6 +289,10 @@ it("starts Change from the saved address, and asks for the token again at a new 
 	expect(url.value).toBe("https://search.example.com/searxng");
 	const token = screen.getByLabelText<HTMLInputElement>("Access token (optional)");
 	expect(token.placeholder).toBe("Leave empty to keep a saved token");
+	// The same address in another spelling keeps the token on the server, so the form says so.
+	fireEvent.change(url, { target: { value: "https://Search.example.com/searxng/search/" } });
+	expect(token.placeholder).toBe("Leave empty to keep a saved token");
+	expect(screen.queryByText(/A saved token isn't sent to a new base URL/)).toBeNull();
 	fireEvent.change(token, { target: { value: "typed" } });
 	fireEvent.change(url, { target: { value: "https://other.example.com" } });
 	expect(token.value).toBe("");

@@ -36,6 +36,16 @@ function personalConnection(saved: typeof webAccessCredential.$inferSelect): Web
 	return { provider: saved.provider, apiKey: decryptCredential(saved.encryptedApiKey), ...(apiUrl ? { apiUrl } : {}) };
 }
 
+/** The saved token as it is stored, or undefined when it can't be read any more, so saving again repairs it. */
+function readableToken(saved: typeof webAccessCredential.$inferSelect) {
+	try {
+		decryptCredential(saved.encryptedApiKey);
+		return saved.encryptedApiKey;
+	} catch {
+		return undefined;
+	}
+}
+
 const SEARXNG_ADDRESS_REFUSED =
 	"Enter a public https address. A SearXNG on your own network can only be set by the server administrator.";
 
@@ -101,6 +111,8 @@ export const webAccessService = {
 		const { global, saved, revision } = await credentialState(userId);
 		const provider = global?.provider ?? saved?.provider ?? null;
 		const builtInSearch = builtInSearchFor(provider !== null);
+		// While the server's own SearXNG answers, an old result of the account's says nothing about its searches.
+		const tested = saved?.provider === "searxng" && env.WEB_SEARCH_SEARXNG_URL ? undefined : saved;
 		return {
 			revision,
 			builtInReader: true as const,
@@ -112,8 +124,8 @@ export const webAccessService = {
 			canSave: !global && !!env.ENCRYPTION_SECRET,
 			search: hasSearchService(provider !== null && saved?.testResult?.search.success !== false) || builtInSearch,
 			builtInSearch,
-			testResult: saved?.testResult ?? null,
-			lastTestedAt: saved?.lastTestedAt ?? null,
+			testResult: tested?.testResult ?? null,
+			lastTestedAt: tested?.lastTestedAt ?? null,
 			// Searches go to the operator's SearXNG, whatever the connection.
 			searxng: !!env.WEB_SEARCH_SEARXNG_URL,
 			read: true as const,
@@ -162,9 +174,7 @@ export const webAccessService = {
 		const apiUrl = provider === "searxng" ? searxngAddress(address ?? "") : null;
 		const saved = apiUrl && apiKey === undefined ? await savedCredential(userId) : undefined;
 		const encryptedApiKey =
-			saved && saved.apiUrl === apiUrl
-				? saved.encryptedApiKey
-				: encryptCredential(apiKey?.trim() ?? "").encryptedApiKey;
+			(saved?.apiUrl === apiUrl && readableToken(saved)) || encryptCredential(apiKey?.trim() ?? "").encryptedApiKey;
 		await db
 			.insert(webAccessCredential)
 			.values({ userId, provider, encryptedApiKey, apiUrl })

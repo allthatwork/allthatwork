@@ -181196,28 +181196,50 @@
 					"content": {
 						"application/json": {
 							"schema": {
-								"type": "object",
-								"properties": {
-									"provider": {
-										"enum": [
-											"firecrawl",
-											"tavily",
-											"exa",
-											"searxng"
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"provider": {
+												"enum": [
+													"firecrawl",
+													"tavily",
+													"exa"
+												],
+												"type": "string"
+											},
+											"apiKey": {
+												"type": "string",
+												"minLength": 1,
+												"maxLength": 2000
+											}
+										},
+										"required": [
+											"provider",
+											"apiKey"
 										],
-										"type": "string"
+										"additionalProperties": false
 									},
-									"apiKey": {
-										"type": "string",
-										"maxLength": 2000
-									},
-									"apiUrl": {
-										"type": "string",
-										"maxLength": 2000
+									{
+										"type": "object",
+										"properties": {
+											"provider": {
+												"const": "searxng"
+											},
+											"apiKey": {
+												"type": "string",
+												"maxLength": 2000
+											},
+											"apiUrl": {
+												"type": "string",
+												"maxLength": 2000
+											}
+										},
+										"required": [
+											"provider",
+											"apiUrl"
+										]
 									}
-								},
-								"required": [
-									"provider"
 								]
 							}
 						}
@@ -181454,7 +181476,7 @@
 					{
 						"lang": "bash",
 						"label": "cURL",
-						"source": "curl --request PUT \"https://allthat.work/api/openapi/integrations/web-access\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"provider\": \"firecrawl\"\n}'"
+						"source": "curl --request PUT \"https://allthat.work/api/openapi/integrations/web-access\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{\n  \"provider\": \"firecrawl\",\n  \"apiKey\": \"<string>\"\n}'"
 					}
 				]
 			},

@@ -26,9 +26,11 @@ import { Label } from "@reactive-resume/ui/components/label";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+import { searxngBaseUrl } from "@reactive-resume/utils/link";
 import { cn } from "@reactive-resume/utils/style";
 import { SettingsSection, TextAction } from "../section";
 import { AiLimitsForm } from "./ai-limits";
+import { secretInputProps } from "./provider-fields";
 import { IconTile, List, ListRow } from "@/components/calm/list-row";
 import { useConfirm } from "@/hooks/use-confirm";
 import { getOrpcErrorMessage } from "@/libs/error-message";
@@ -429,14 +431,6 @@ function ConnectSearchDialog({ open, onOpenChange, ...form }: ConnectSearchDialo
 	);
 }
 
-const secretInputProps = {
-	autoComplete: "off",
-	autoCapitalize: "off",
-	autoCorrect: "off",
-	spellCheck: false,
-	maxLength: 2_000,
-} as const;
-
 function ConnectSearchForm({ saved, onCancel, onSaved }: ConnectSearchFormProps) {
 	const id = useId();
 	const [provider, setProvider] = useState(saved.provider);
@@ -446,6 +440,9 @@ function ConnectSearchForm({ saved, onCancel, onSaved }: ConnectSearchFormProps)
 	const save = useMutation(orpc.webAccess.save.mutationOptions({ onSuccess: onSaved }));
 	const address = apiUrl.trim();
 	const token = apiKey.trim();
+	// Compared as the server saves it, since that decides whether the saved token still goes with it.
+	const sameAddress = URL.canParse(address) && searxngBaseUrl(new URL(address)) === saved.apiUrl;
+	const newAddress = saved.apiUrl !== "" && !sameAddress;
 	const ready = provider === "searxng" ? address : token;
 	// The server decides whether the address is public; only the scheme is clear before saving.
 	const refused = save.error instanceof ORPCError && save.error.code === "BAD_REQUEST";
@@ -515,6 +512,7 @@ function ConnectSearchForm({ saved, onCancel, onSaved }: ConnectSearchFormProps)
 							</span>
 							<Input
 								{...secretInputProps}
+								maxLength={2_000}
 								id={`${id}-url`}
 								type="url"
 								value={apiUrl}
@@ -546,17 +544,16 @@ function ConnectSearchForm({ saved, onCancel, onSaved }: ConnectSearchFormProps)
 							</Label>
 							<Input
 								{...secretInputProps}
+								maxLength={2_000}
 								id={`${id}-key`}
 								type="password"
 								value={apiKey}
-								placeholder={
-									saved.apiUrl && address === saved.apiUrl ? t`Leave empty to keep a saved token` : undefined
-								}
+								placeholder={sameAddress ? t`Leave empty to keep a saved token` : undefined}
 								disabled={save.isPending}
-								aria-describedby={saved.apiUrl && address !== saved.apiUrl ? `${id}-key-hint` : undefined}
+								aria-describedby={newAddress ? `${id}-key-hint` : undefined}
 								onChange={(event) => setApiKey(event.target.value)}
 							/>
-							{saved.apiUrl && address !== saved.apiUrl && (
+							{newAddress && (
 								<p id={`${id}-key-hint`} className="text-xs leading-5 text-ink-3">
 									<Trans>A saved token isn't sent to a new base URL. Enter it again if this server needs one.</Trans>
 								</p>
@@ -575,6 +572,7 @@ function ConnectSearchForm({ saved, onCancel, onSaved }: ConnectSearchFormProps)
 						</span>
 						<Input
 							{...secretInputProps}
+							maxLength={2_000}
 							id={`${id}-key`}
 							type="password"
 							value={apiKey}

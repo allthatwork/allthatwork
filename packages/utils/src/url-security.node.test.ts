@@ -80,6 +80,8 @@ describe("isPrivateOrLoopbackHost", () => {
 			expect(isPrivateOrLoopbackHost("localhost")).toBe(true);
 			expect(isPrivateOrLoopbackHost("LOCALHOST")).toBe(true);
 			expect(isPrivateOrLoopbackHost("api.localhost")).toBe(true);
+			expect(isPrivateOrLoopbackHost("localhost.")).toBe(true);
+			expect(isPrivateOrLoopbackHost("api.localhost.")).toBe(true);
 		});
 
 		it("matches bracketed IPv6 loopback [::1]", () => {
@@ -117,6 +119,7 @@ describe("isPrivateOrLoopbackHost", () => {
 	describe("non-IP, non-loopback hostnames", () => {
 		it("returns false for public domain", () => {
 			expect(isPrivateOrLoopbackHost("example.com")).toBe(false);
+			expect(isPrivateOrLoopbackHost("example.com.")).toBe(false);
 		});
 	});
 });

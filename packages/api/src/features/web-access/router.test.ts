@@ -47,9 +47,9 @@ describe("saving a web connection", () => {
 		{ provider: "firecrawl", apiKey: "key", apiUrl: "https://firecrawl.example.com" },
 		{ provider: "searxng" },
 		{ provider: "searxng", apiKey: "token" },
-	] as const)("refuses %j", async (input) => {
+	])("refuses %j", async (input) => {
 		vi.mocked(webAccessService.save).mockClear();
-		await expect(client.save(input)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		await expect(client.save(input as never)).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect(webAccessService.save).not.toHaveBeenCalled();
 	});
 });

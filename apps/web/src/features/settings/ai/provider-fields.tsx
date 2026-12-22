@@ -52,7 +52,8 @@ type ProviderFieldsProps = {
 const foldClassName =
 	"group flex h-8 w-full items-center gap-2 rounded-md text-sm/5 [&>span:last-child]:text-[13px]/[18px]";
 
-const secretInputProps = {
+/** For a key and its address: nothing for the browser or a password manager to fill in or correct. */
+export const secretInputProps = {
 	autoComplete: "off",
 	autoCorrect: "off",
 	autoCapitalize: "off",

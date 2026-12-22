@@ -17,3 +17,8 @@ export function toSafeLink(value: string): string | null {
 		return null;
 	}
 }
+
+/** A SearXNG's address as it is saved: without a query, a hash or the search page's own path. */
+export function searxngBaseUrl({ origin, pathname }: URL) {
+	return origin + pathname.replace(/\/+$/, "").replace(/\/search$/, "");
+}

@@ -260,6 +260,7 @@ describe("personalSearxngUrl", () => {
 		"https://user@example.com",
 		"https://:pass@example.com",
 		"https://localhost",
+		"https://localhost.",
 		"https://127.1",
 		"https://0x7f000001",
 		"https://192.168.1.10",

@@ -43,7 +43,12 @@ export const webAccessRouter = {
 		.errors({ ...errors, BAD_REQUEST: { message: "That web connection isn't valid.", status: httpStatus.badRequest } })
 		.output(webAccessDto.save.output)
 		.handler(({ context, input }) =>
-			webAccessService.save(context.user.id, input.provider, input.apiKey, input.apiUrl),
+			webAccessService.save(
+				context.user.id,
+				input.provider,
+				input.apiKey,
+				"apiUrl" in input ? input.apiUrl : undefined,
+			),
 		),
 	delete: protectedProcedure
 		.route({

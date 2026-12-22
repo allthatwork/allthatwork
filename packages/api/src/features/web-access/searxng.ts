@@ -1,4 +1,5 @@
 import z from "zod";
+import { searxngBaseUrl } from "@reactive-resume/utils/link";
 import { assertPublicPageUrl } from "./builtin";
 import { WebAccessError } from "./contracts";
 import { getJson, normalizeSearch, parseResponse } from "./transport";
@@ -16,13 +17,9 @@ export type SearxngSearchOptions = {
 	maxResults: number;
 };
 
-/**
- * An address a user entered, as it is saved: public HTTPS, without a query, a hash or the search page's own path.
- * Throws `unsafe-url` for anything else.
- */
+/** An address a user entered, as it is saved. Throws `unsafe-url` unless it is public HTTPS. */
 export function personalSearxngUrl(input: string) {
-	const { origin, pathname } = assertPublicPageUrl(input);
-	return origin + pathname.replace(/\/+$/, "").replace(/\/search$/, "");
+	return searxngBaseUrl(assertPublicPageUrl(input));
 }
 
 const searchSchema = z.object({

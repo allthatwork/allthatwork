@@ -305,8 +305,8 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)("integration creden
 		// The server's own SearXNG answers instead, so its result isn't this address's.
 		env.WEB_SEARCH_SEARXNG_URL = "http://searxng:8080";
 		await web.recordTest("alice", current, refused);
-		expect(await web.status("alice")).toMatchObject({ testResult: works });
 		env.WEB_SEARCH_SEARXNG_URL = "";
+		expect(await web.status("alice")).toMatchObject({ testResult: works });
 
 		env.WEB_SEARCH_BUILTIN = true;
 		await web.recordTest("alice", current, refused);
@@ -314,6 +314,18 @@ describe.skipIf(!process.env.INTEGRATIONS_TEST_DATABASE_URL)("integration creden
 		expect(await web.resolve("alice")).toBeNull();
 		expect(await web.canSearch("alice", false)).toBe(false);
 		expect(await web.resolve("alice", true)).toEqual(current);
+
+		// An old failure isn't shown while the server's SearXNG does the searching.
+		env.WEB_SEARCH_SEARXNG_URL = "http://searxng:8080";
+		expect(await web.status("alice")).toMatchObject({ search: true, testResult: null, lastTestedAt: null });
+	});
+
+	it("repairs a SearXNG whose token can't be read any more when the same address is saved again", async () => {
+		await web.save("alice", "searxng", undefined, "https://search.example.com");
+		env.ENCRYPTION_SECRET = "another-integration-test-secret-32-chars";
+		await expect(web.resolve("alice")).rejects.toMatchObject({ code: "AI_CREDENTIAL_DECRYPTION_FAILED" });
+		await web.save("alice", "searxng", undefined, "https://search.example.com");
+		expect(await web.resolve("alice")).toMatchObject({ apiKey: "", apiUrl: "https://search.example.com" });
 	});
 
 	it("asks for consent again after the SearXNG address changes", async () => {
