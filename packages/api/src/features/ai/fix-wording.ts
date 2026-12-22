@@ -10,7 +10,7 @@ import { isTimeLimit } from "./request-limits";
 const BLANK_LINES = /((?:\r?\n[^\S\r\n]*){2,})/;
 
 /** What differs from the resume lines the pass's own prompt is written for. */
-const DRAFT_RULES = `## These texts
+export const DRAFT_RULES = `## These texts
 
 They are the paragraphs of a letter, an answer or a message, not resume text. These win over the rules above:
 
@@ -28,7 +28,7 @@ const markup = (text: string) => (text.match(MARKUP) ?? []).map((mark) => mark.t
  * Whether a fix kept what the build's own checks don't look at, since resume lines have none of it: the lines, the
  * formatting and every sentence. A form's limit can be in words, so it has no more of them, and not many fewer.
  */
-function keepsShape(text: string, fix: string) {
+export function keepsShape(text: string, fix: string) {
 	const words = { text: count(text, /\s+/u), fix: count(fix, /\s+/u) };
 	return (
 		count(fix, /\n/) === count(text, /\n/) &&

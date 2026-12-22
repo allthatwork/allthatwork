@@ -1,4 +1,4 @@
-import type { WrittenBy } from "./model";
+import type { ModelCall, WrittenBy } from "./model";
 import type { WritingLabel } from "@reactive-resume/ai/writing-check";
 import type { Refusal } from "@reactive-resume/resume/claim-gate";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
@@ -181,6 +181,8 @@ export async function writingPass({
 	posting,
 	rules,
 	writtenBy,
+	kind,
+	addedRules,
 	write,
 	userId,
 	signal,
@@ -192,9 +194,12 @@ export async function writingPass({
 		| {
 				/** The connection that wrote the texts and the model it answered as. */
 				writtenBy: Pick<WrittenBy, "connection" | "model">;
+				kind?: ModelCall["kind"];
+				/** Rules for texts that aren't resume lines, after the pass's own. */
+				addedRules?: string;
 				write?: undefined;
 		  }
-		| { write: WriteFix; writtenBy?: undefined }
+		| { write: WriteFix; writtenBy?: undefined; kind?: undefined; addedRules?: undefined }
 	)): Promise<WritingPass> {
 	const pass: WritingPass = { texts: [], error: null, operationIds: [], usage: {} };
 	// What the pass was doing, so a failure says what broke and never repeats a provider's own words.
@@ -221,9 +226,10 @@ export async function writingPass({
 		} else {
 			const reply = await callWriter({
 				userId,
-				system: buildWritingSystemPrompt,
+				system: [buildWritingSystemPrompt, addedRules].filter(Boolean).join("\n\n"),
 				content: [{ type: "text", text: prompt }],
 				signal,
+				kind,
 				lineup: { writer: writtenBy.connection, fallbacks: [] },
 			});
 			signal.throwIfAborted();

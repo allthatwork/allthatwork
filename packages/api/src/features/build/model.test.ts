@@ -235,6 +235,8 @@ describe("callModel", () => {
 			const named = await outputLimit({ action: "interview-review" });
 			expect(named).toMatchObject({ limit: 9_000, reply: { connection: { model: "model-w" } } });
 			expect(usages.at(-1)).toMatchObject({ action: "interview-review" });
+			await outputLimit({ action: "answer" });
+			expect(usages.at(-1)).toMatchObject({ action: "answer" });
 		});
 
 		it("uses the task's model and the output limit it is given", async () => {

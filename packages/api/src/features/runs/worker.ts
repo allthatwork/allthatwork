@@ -22,6 +22,7 @@ import {
 	currentOutputs,
 	inputsFrom,
 	isPause,
+	missingSteps,
 	nextWork,
 	runPauseOf,
 	StepFailed,
@@ -278,10 +279,14 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	const claimedAt = performance.now();
 	const procedure = registry[run.procedure];
 	if (!procedure) return release(run, { status: "failed", error: "This run's procedure no longer exists." });
-	const steps = await stepsOf(db, run.id);
-	const keys = steps.map((step) => step.key).join("\n");
-	if (keys !== procedure.steps.map((step) => step.key).join("\n"))
-		return release(run, { status: "failed", error: "The procedure changed since this run started." });
+	let steps = await stepsOf(db, run.id);
+	const missing = missingSteps(procedure, steps);
+	if (!missing) return release(run, { status: "failed", error: "The procedure changed since this run started." });
+	if (missing.length) {
+		const added = await whileHeld(run, (tx) => addSteps(tx, run, procedure));
+		if (!added) return null;
+		steps = added.value;
+	}
 
 	// Steps still paused wait; if nothing else is left to work, the run is paused again without running anything.
 	const next = nextWork(procedure, steps, waitingKeys(steps));
@@ -334,6 +339,16 @@ export async function workRun(run: Run, registry: ProcedureRegistry = procedures
 	const outcomes = settled.map((result) => (result as PromiseFulfilledResult<Outcome>).value);
 	if (outcomes.includes("lost")) return null;
 	return settle(run, procedure, outcomes);
+}
+
+/** Adds the steps the run lacks, pending, and numbers them all in the procedure's order. */
+async function addSteps(tx: DbOrTx, run: Run, procedure: Procedure) {
+	const step = tables.careerRunStep;
+	await tx
+		.insert(step)
+		.values(procedure.steps.map(({ key }, position) => ({ runId: run.id, key, position })))
+		.onConflictDoUpdate({ target: [step.runId, step.key], set: { position: sql`excluded.position` } });
+	return stepsOf(tx, run.id);
 }
 
 type Signals = { signal: AbortSignal; lost: AbortSignal; stop: AbortSignal | undefined };

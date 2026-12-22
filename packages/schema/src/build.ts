@@ -288,3 +288,16 @@ export const buildSupportFixReplySchema = z.object({
 	// No maximum on the text: the build cuts an over-long field to fit, and a text cut short must be refused instead.
 	sentences: z.array(z.object({ id: z.string().trim(), text: z.string().trim(), factIds })),
 });
+
+/** The writer's answers to an application form: each by its field's number, and the fields it leaves to the user. */
+export const buildAnswersReplySchema = z.object({
+	answers: z.array(
+		z.object({
+			field: z.number().int(),
+			// No maximum: an answer the build cut to fit could still pass its checks, so an over-long one is refused instead.
+			answer: z.union([z.string().trim(), z.array(z.string().trim())]),
+			factIds,
+		}),
+	),
+	left: z.array(z.object({ field: z.number().int(), why: text(300) })).default([]),
+});

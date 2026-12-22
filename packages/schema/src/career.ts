@@ -607,6 +607,9 @@ export const submissionReviewSchema = z.object({
 	stageEntryId: z.string().nullable().optional(),
 });
 
+/** What an application's form answers hold at most. */
+export const WORKSPACE_ANSWERS = { max: 30, questionChars: 2000, answerChars: 6000, facts: 10 } as const;
+
 /**
  * Live, user-owned state of one application's workspace. Each widget owns one key and saves the whole value, so
  * the fields have no defaults: a partial save must not reset the keys it leaves out. Start from `EMPTY_WORKSPACE`.
@@ -616,13 +619,13 @@ export const careerWorkspaceSchema = z.object({
 		.array(
 			z.object({
 				id: z.string().min(1).max(64),
-				question: text(),
-				answer: text(6000),
-				factIds: z.array(z.string()).max(10),
+				question: text(WORKSPACE_ANSWERS.questionChars),
+				answer: text(WORKSPACE_ANSWERS.answerChars),
+				factIds: z.array(z.string()).max(WORKSPACE_ANSWERS.facts),
 				aiOperationIds: aiOperationIdsSchema.optional(),
 			}),
 		)
-		.max(30),
+		.max(WORKSPACE_ANSWERS.max),
 	/** Indexes of the ticked "Before you submit" items. */
 	checklist: z.array(z.number().int().min(0).max(10)).max(10),
 	/** Server-owned first-submission review; null means historical checks were not recorded. */

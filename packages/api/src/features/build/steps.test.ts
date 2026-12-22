@@ -116,7 +116,7 @@ beforeEach(() => {
 });
 
 describe("the steps after the draft", () => {
-	it("are the fits, the checks, the editor, round 1, triage and round 2, each reading what it uses", () => {
+	it("are the fits, the checks, the editor, round 1, triage, round 2 and the form's answers, each reading what it uses", () => {
 		expect(resumePackage.steps.map((step) => [step.key, step.reads ?? []])).toEqual([
 			["setup", []],
 			["draft", ["setup"]],
@@ -130,6 +130,7 @@ describe("the steps after the draft", () => {
 			["fit_triage", ["setup", "draft", "fit_editor", "triage_1"]],
 			["mechanical_triage", ["setup", "mechanical_editor", "triage_1", "fit_triage"]],
 			["review_2", ["setup", "draft", "fit_editor", "review_1", "triage_1", "fit_triage"]],
+			["answers", ["setup", "draft", "fit_editor", "triage_1", "fit_triage"]],
 			["finish", resumePackage.steps.slice(0, -1).map((step) => step.key)],
 		]);
 	});

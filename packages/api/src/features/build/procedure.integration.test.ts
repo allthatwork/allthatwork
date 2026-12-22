@@ -61,6 +61,12 @@ vi.mock("../applications/posting", async (original) => ({
 	...(await original<typeof import("../applications/posting")>()),
 	fetchJobPosting: page.read,
 }));
+// Nor a job board: a link's application form is whatever the test says, and unreadable otherwise.
+const form = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock("../boards/forms", async (original) => ({
+	...(await original<typeof import("../boards/forms")>()),
+	readApplicationForm: form.read,
+}));
 vi.mock("../web-access/credentials", async (original) => {
 	const actual = await original<typeof import("../web-access/credentials")>();
 	return { webAccessService: { ...actual.webAccessService, resolve: async () => null } };
@@ -124,6 +130,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 	let seq = 0;
 	beforeEach(async () => {
 		page.read.mockReset();
+		form.read.mockReset();
+		form.read.mockResolvedValue(null);
 		await truncateCascade(pool, ["user"]);
 		const suffix = randomUUID().slice(0, 8);
 		await getDb()
@@ -1295,8 +1303,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		 * A stand-in OpenAI-compatible provider on this machine, answering by the step's prompt: no test calls a real
 		 * model. `asks` counts the requests of each step.
 		 */
-		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown }) {
-			const asks = { draft: 0, fit: 0, editor: 0, review: 0, triage: 0 };
+		async function standIn(answers: { draft: unknown; fit: () => unknown; editor: unknown; answers?: unknown }) {
+			const asks = { draft: 0, fit: 0, editor: 0, review: 0, triage: 0, answers: 0 };
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
@@ -1310,7 +1318,9 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 								? "review"
 								: body.includes("You triage the reviews")
 									? "triage"
-									: "draft";
+									: body.includes("You draft the answers to a job's application form")
+										? "answers"
+										: "draft";
 					if (check === null) asks[step]++;
 					const content =
 						check ??
@@ -1391,7 +1401,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1, triage: 1 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1, triage: 1, answers: 0 });
 
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
 				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
@@ -1443,7 +1453,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const run = await drive(id, procedures);
 				expect(run.status).toBe("failed");
 				expect(run.error).toMatch(/^The layout still fails after three fixes: length \(3 pages for a target of 2;/);
-				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 3, editor: 0, review: 0, triage: 0, answers: 0 });
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step.status]));
 				expect(steps.get("fit_draft")).toBe("failed");
 				expect(steps.get("editor")).toBe("pending");
@@ -1451,6 +1461,225 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				stand.close();
 			}
 		}, 120_000);
+
+		describe("the application form's answers", () => {
+			const LINK = "https://job-boards.greenhouse.io/harborlabs/jobs/4001001";
+			const ESSAY = "Tell us about a pipeline you rebuilt.";
+			const CHOICE = "Which engine do you use?";
+			const options = ["Unity", "Unreal Engine", "Another one"];
+			const FORM = {
+				ats: "greenhouse",
+				fields: [
+					{ label: "Resume/CV", type: "file", required: true, options: [], section: "application" },
+					{ label: ESSAY, type: "long", required: true, options: [], section: "application" },
+					{ label: CHOICE, type: "one", required: true, options, section: "application" },
+					{ label: "Gender", type: "one", required: false, options: ["Woman", "Man"], section: "eeo" },
+				],
+			};
+			const REPLY = {
+				answers: [
+					{ field: 2, answer: "I rebuilt the made-up asset pipeline so it streams its work.", factIds: [] },
+					{ field: 3, answer: "Unreal Engine", factIds: [] },
+					{ field: 4, answer: "Woman", factIds: [] },
+				],
+				left: [],
+			};
+			const drafted = [
+				{ question: ESSAY, answer: "I rebuilt the made-up asset pipeline so it streams its work." },
+				{ question: CHOICE, answer: "Unreal Engine" },
+			];
+			beforeEach(async () => {
+				const { enableResumeBuild, markResumeBuild } = await import("../runs/resume-build");
+				enableResumeBuild();
+				form.read.mockResolvedValue(FORM);
+				await getDb().update(tables.application).set({ sourceUrl: LINK }).where(eq(tables.application.id, "app"));
+				return () => markResumeBuild(null);
+			});
+			type Answers = (typeof EMPTY_WORKSPACE)["answers"];
+			const save = (answers: Answers) =>
+				getDb()
+					.insert(tables.careerWorkspace)
+					.values({ applicationId: "app", userId: "alice", data: { ...EMPTY_WORKSPACE, checklist: [2], answers } });
+			const workspace = async () =>
+				(await getDb().select().from(tables.careerWorkspace).where(eq(tables.careerWorkspace.applicationId, "app")))[0]
+					?.data;
+			const row = (id: string, question: string, answer = `My own answer ${id}.`) => ({
+				id,
+				question,
+				answer,
+				factIds: [],
+			});
+			/** Builds the job with stand-in models from start to end. */
+			async function whole(editor: unknown = {}, work = async () => (await start("app", (await registries()).now)).id) {
+				const made = await seed(3);
+				const stand = await standIn({
+					draft: draftReply(made),
+					fit: () => ({ moves: [] }),
+					editor: {
+						visual: "pass",
+						seen: "text",
+						findings: [],
+						rewrites: [],
+						swap: null,
+						changed: false,
+						...(editor as object),
+					},
+					answers: REPLY,
+				});
+				try {
+					const id = await work();
+					return { id, run: await drive(id, (await registries()).now), stand };
+				} finally {
+					stand.close();
+				}
+			}
+			/** The server's procedures, and the build as it was before it had the step. */
+			async function registries() {
+				const { procedures } = await import("../runs/procedures");
+				const steps = build.resumePackage.steps
+					.filter((step) => step.key !== "answers")
+					.map((step) => ({ ...step, reads: (step.reads ?? []).filter((key) => key !== "answers") }));
+				const before = defineProcedure({ ...build.resumePackage, steps });
+				return { now: procedures, before: { [build.RESUME_PACKAGE]: before } as ProcedureRegistry };
+			}
+
+			it("are in the Apply tab once the package is delivered, the choice as one of the options", async () => {
+				const { id, run, stand } = await whole();
+				expect(run).toMatchObject({ status: "completed", error: null });
+				expect(stand.asks.answers).toBe(1);
+				const saved = await workspace();
+				expect(saved?.answers).toEqual(
+					drafted.map((entry) => ({
+						...entry,
+						id: expect.any(String),
+						factIds: [],
+						aiOperationIds: [expect.any(String)],
+					})),
+				);
+				// The screen reads them as it reads its own: the request behind them is one it may show.
+				const { answers: _answers, ...rest } = saved ?? EMPTY_WORKSPACE;
+				const { answers: _none, ...empty } = EMPTY_WORKSPACE;
+				expect(rest).toEqual(empty);
+				const { targetingNotes } = await card();
+				expect(targetingNotes).toContain("- **Form:** 4 fields, 2 answers drafted for the Apply tab. Left for you: 2.");
+				expect(targetingNotes).toContain('- "Gender": voluntary self-identification.');
+				const detail = await runs.getRun("alice", id);
+				expect(detail.steps.at(-2)?.display).toMatchObject({
+					label: "Application answers",
+					summary: "2 answers drafted.",
+				});
+			}, 120_000);
+
+			it("never touch an answer the user has, written before the build or while it ran", async () => {
+				const before = [
+					{ ...row("mine", `  ${ESSAY.toUpperCase()} `), answer: "  My own words.  " },
+					row("other", "Why us?"),
+				];
+				await save(before);
+				const during = row("typed", CHOICE, "Something I typed meanwhile");
+				form.read.mockImplementation(async () => {
+					await getDb()
+						.update(tables.careerWorkspace)
+						.set({ data: { ...EMPTY_WORKSPACE, checklist: [2], answers: [...before, during] } });
+					return FORM;
+				});
+				expect((await whole()).run).toMatchObject({ status: "completed" });
+				expect(await workspace()).toEqual({ ...EMPTY_WORKSPACE, checklist: [2], answers: [...before, during] });
+				expect((await card()).targetingNotes).toContain("An answer you already had for the same question was kept.");
+			}, 120_000);
+
+			it.each([
+				["one place left", 29, 1],
+				["no place left", 30, 0],
+			])(
+				"stop at what the workspace holds, with %s",
+				async (_name, count, added) => {
+					const mine = Array.from({ length: count }, (_, n) => row(`mine-${n}`, `My question ${n}`));
+					await save(mine);
+					expect((await whole()).run).toMatchObject({ status: "completed" });
+					const saved = (await workspace())?.answers ?? [];
+					expect(saved.slice(0, count)).toEqual(mine);
+					expect(saved.slice(count)).toEqual(drafted.slice(0, added).map((entry) => expect.objectContaining(entry)));
+				},
+				120_000,
+			);
+
+			it("aren't saved when the application was submitted during the build, which is still delivered", async () => {
+				await save([row("mine", "Why us?")]);
+				form.read.mockImplementation(async () => {
+					await getDb().update(tables.application).set({ submittedAt: new Date() });
+					return FORM;
+				});
+				expect((await whole()).run).toMatchObject({ status: "completed" });
+				expect((await workspace())?.answers).toEqual([row("mine", "Why us?")]);
+				expect((await card()).targetingBuildStatus).toBe("built");
+			}, 120_000);
+
+			it("aren't saved by a run that failed or was canceled after drafting them", async () => {
+				await save([row("mine", "Why us?")]);
+				const was = await workspace();
+				const finishing = await import("./finish");
+				const fail = vi.spyOn(finishing, "finish").mockImplementationOnce(() => {
+					throw new StepFailed("Try delivery again.");
+				});
+				try {
+					const { id, run, stand } = await whole();
+					expect(run).toMatchObject({ status: "failed" });
+					expect(stand.asks.answers).toBe(1);
+					expect(await workspace()).toEqual(was);
+					await runs.retryRun("alice", id);
+					await runs.cancelRun("alice", id);
+					expect(await runOf(id)).toMatchObject({ status: "canceled" });
+					expect(await workspace()).toEqual(was);
+				} finally {
+					fail.mockRestore();
+				}
+			}, 120_000);
+
+			it("hold nothing back when they can't be saved: the package is delivered and the log names no one's data", async () => {
+				const log = vi.spyOn(console, "error").mockImplementation(() => {});
+				await pool.query(
+					"alter table career_workspace add constraint refuse_answers check(jsonb_array_length(data->'answers') = 0)",
+				);
+				try {
+					expect((await whole()).run).toMatchObject({ status: "completed", error: null });
+					expect(await workspace()).toBeUndefined();
+					expect((await card()).targetingBuildStatus).toBe("built");
+					expect(log).toHaveBeenCalledWith("[runs] Could not save the build's application answers.");
+				} finally {
+					log.mockRestore();
+					await pool.query("alter table career_workspace drop constraint refuse_answers");
+				}
+			}, 120_000);
+
+			it("say in the note why there are none when the site's form can't be read, and the build is delivered", async () => {
+				form.read.mockResolvedValue(null);
+				const { run, stand } = await whole();
+				expect(run).toMatchObject({ status: "completed", error: null });
+				expect(stand.asks.answers).toBe(0);
+				expect((await card()).targetingNotes).toContain(
+					"- **Form:** no answers drafted: this site's form can't be read.",
+				);
+				expect(await workspace()).toBeUndefined();
+			}, 120_000);
+
+			it("come to a build that was paused before the update, which goes through to delivery", async () => {
+				await getDb().update(tables.application).set({ jobDescription: null, sourceUrl: null });
+				const { run, stand } = await whole({}, async () => {
+					const { before } = await registries();
+					const { id } = await start("app", before);
+					expect((await drive(id, before)).status).toBe("paused");
+					expect((await stepsOf(id)).map((step) => step.key)).not.toContain("answers");
+					await getDb().update(tables.application).set({ jobDescription: POSTING, sourceUrl: LINK });
+					await runs.resumeRun("alice", id);
+					return id;
+				});
+				expect(run).toMatchObject({ status: "completed", error: null });
+				expect(stand.asks.answers).toBe(1);
+				expect((await workspace())?.answers).toEqual(drafted.map((entry) => expect.objectContaining(entry)));
+				expect((await card()).targetingBuildStatus).toBe("built");
+			}, 120_000);
+		});
 	});
 
 	describe("base resume", () => {

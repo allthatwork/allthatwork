@@ -100,7 +100,7 @@ function escapeRegex(text: string) {
 }
 
 /** A phrase case-insensitively on word boundaries, or the pattern itself with the `iu` flags. */
-const claimPattern = (claim: ResumeRules["rejectedClaims"][number]) =>
+export const claimPattern = (claim: ResumeRules["rejectedClaims"][number]) =>
 	claim.regex
 		? new RegExp(claim.match, "iu")
 		: new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(claim.match)}(?![\\p{L}\\p{N}_])`, "iu");

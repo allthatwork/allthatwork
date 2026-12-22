@@ -2315,6 +2315,116 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 		expect((await step(id, "only")).output).toEqual({ text: "pagetext", input: "Sam" });
 	});
 
+	describe("a run saved before the procedure got a step", () => {
+		type Behaviors = Partial<Record<"a" | "added" | "c" | "end", () => Promise<StepResult>>>;
+		/** The procedure before and after the update, noting each step that ran and what `end` read. */
+		function versions(behave: Behaviors = {}) {
+			const ran: string[] = [];
+			const of = (...keys: (keyof Behaviors)[]) => ({
+				build: defineProcedure({
+					name: "build",
+					steps: keys.map((key, index) => ({
+						key,
+						reads: keys.slice(0, index),
+						run: async ({ inputs }) => {
+							ran.push(key);
+							return behave[key]?.() ?? { output: { key, read: Object.keys(inputs) } };
+						},
+					})),
+				}),
+			});
+			return { ran, before: of("a", "c", "end"), after: of("a", "added", "c", "end") };
+		}
+		const start = (registry: ProcedureRegistry) =>
+			service.startRun({ userId: "alice", procedure: "build", applicationId: "alice-app" }, registry);
+		const rows = async (id: string) => (await stepsOf(id)).map(({ key, position, status }) => [key, position, status]);
+		const done = [
+			["a", 0, "done"],
+			["added", 1, "done"],
+			["c", 2, "done"],
+			["end", 3, "done"],
+		];
+
+		it("gets it and completes when it was queued", async () => {
+			const { ran, before, after } = versions();
+			const { id } = await start(before);
+			expect(await drive(id, after)).toMatchObject({ status: "completed", error: null });
+			expect(await rows(id)).toEqual(done);
+			expect(ran).toEqual(["a", "added", "c", "end"]);
+			// A later step reads the new one as if it had always been there.
+			expect((await step(id, "end")).output).toEqual({ key: "end", read: ["a", "added", "c"] });
+		});
+
+		it("gets it and completes when it was paused, keeping the finished steps", async () => {
+			let asked = false;
+			const { ran, before, after } = versions({
+				a: async () => {
+					if (asked) return { output: "answered" };
+					asked = true;
+					return needsInput("a name");
+				},
+			});
+			const { id } = await start(before);
+			expect((await drive(id, before)).status).toBe("paused");
+			await service.resumeRun("alice", id, "Fictional");
+			expect(await drive(id, after)).toMatchObject({ status: "completed" });
+			expect(await rows(id)).toEqual(done);
+			expect(ran).toEqual(["a", "a", "added", "c", "end"]);
+		});
+
+		it("gets it and completes when its worker was lost, and when it failed and is retried", async () => {
+			let fail = true;
+			const { before, after } = versions({
+				a: async () => {
+					if (fail) throw new StepFailed("Not yet.");
+					return { output: "a" };
+				},
+			});
+			const { id } = await start(before);
+			expect((await drive(id, before)).status).toBe("failed");
+			fail = false;
+			await service.retryRun("alice", id, after);
+			// The worker claims it and dies before any step.
+			expect((await worker.claimRun())?.id).toBe(id);
+			await getDb()
+				.update(tables.careerRun)
+				.set({ leaseUntil: sql`clock_timestamp()` })
+				.where(eq(tables.careerRun.id, id));
+			expect(await drive(id, after)).toMatchObject({ status: "completed" });
+			expect(await rows(id)).toEqual(done);
+		});
+
+		it("adds nothing for a worker that lost the run", async () => {
+			const { before, after } = versions();
+			const { id } = await start(before);
+			const claimed = await worker.claimRun();
+			if (!claimed) throw new Error("Not claimed");
+			await getDb().update(tables.careerRun).set({ lease: "another-worker" }).where(eq(tables.careerRun.id, id));
+			await worker.workRun(claimed, after);
+			expect((await rows(id)).map(([key]) => key)).toEqual(["a", "c", "end"]);
+		});
+
+		it.each(["c", "end"] as const)(
+			"fails with the message it always had once %s, after its place, had started",
+			async (at) => {
+				const { ran, before, after } = versions({ [at]: async () => needsInput("x") });
+				const { id } = await start(before);
+				expect((await drive(id, before)).status).toBe("paused");
+				const was = await rows(id);
+				const count = ran.length;
+				await service.resumeRun("alice", id, "Fictional");
+				expect(await drive(id, after)).toMatchObject({
+					status: "failed",
+					error: "The procedure changed since this run started.",
+				});
+				expect((await rows(id)).map(([key, position]) => [key, position])).toEqual(
+					was.map(([key, position]) => [key, position]),
+				);
+				expect(ran).toHaveLength(count);
+			},
+		);
+	});
+
 	it("fails a run whose procedure is gone, and refuses to start an unknown one", async () => {
 		const one = defineProcedure({ name: "one", steps: [{ key: "only", run: async () => ({ output: 1 }) }] });
 		const { id } = await service.startRun({ userId: "alice", procedure: "one" }, { one });

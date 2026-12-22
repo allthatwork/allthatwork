@@ -8,6 +8,7 @@ import { and, desc, eq, inArray, isNull, ne, notLike, or, sql } from "drizzle-or
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { buildMarkdown, resumeFactProposals } from "@reactive-resume/resume/markdown";
+import { normalizeAnswerText } from "@reactive-resume/schema/application-answers";
 import { FOUND_BY_IN_APP_SEARCH } from "@reactive-resume/schema/applications/data";
 import { formatBoardPay, boardSourceName } from "@reactive-resume/schema/boards";
 import {
@@ -18,6 +19,7 @@ import {
 	careerWorkspaceSchema,
 	careerWorkspaceDataSchema,
 	EMPTY_WORKSPACE,
+	WORKSPACE_ANSWERS,
 	aiLimitsSchema,
 	type CareerProfileData,
 	type CareerProfileUpdate,
@@ -2416,6 +2418,43 @@ export const careerService = {
 					: {}),
 			};
 		});
+	},
+	/**
+	 * Adds a build's drafted form answers beside the ones already there, which stay as they are: none for a question that
+	 * has an answer row, none past the workspace's limit and none once the application was submitted. The caller holds the
+	 * application's row lock, the same lock every other save of the workspace waits for.
+	 */
+	addBuildAnswers: async (tx: DbOrTx, userId: string, applicationId: string, answers: CareerWorkspace["answers"]) => {
+		const [application] = await tx
+			.select()
+			.from(tables.application)
+			.where(and(eq(tables.application.id, applicationId), activeApplications(userId)));
+		if (!application || hasSubmitted(application)) return;
+		const workspace = and(
+			eq(tables.careerWorkspace.applicationId, applicationId),
+			eq(tables.careerWorkspace.userId, userId),
+		);
+		const [row] = await tx.select({ data: tables.careerWorkspace.data }).from(tables.careerWorkspace).where(workspace);
+		// As stored, not parsed: a parse could change what the user wrote.
+		const before = row?.data.answers ?? [];
+		const asked = new Set(before.map((answer) => normalizeAnswerText(answer.question)));
+		const added = careerWorkspaceSchema.shape.answers.parse(
+			answers
+				.filter(({ question }) => {
+					const key = normalizeAnswerText(question);
+					if (asked.has(key)) return false;
+					asked.add(key);
+					return true;
+				})
+				.slice(0, Math.max(0, WORKSPACE_ANSWERS.max - before.length)),
+		);
+		if (!added.length) return;
+		await assertAiOperations(userId, answerOperations(added), ["answer"], tx);
+		const data = { ...EMPTY_WORKSPACE, ...row?.data, answers: [...before, ...added] };
+		await tx
+			.insert(tables.careerWorkspace)
+			.values({ applicationId, userId, data })
+			.onConflictDoUpdate({ target: tables.careerWorkspace.applicationId, set: { data, updatedAt: new Date() } });
 	},
 	/** The application lock serializes removal with workspace saves; only the unchanged target is removed. */
 	deleteWorkspaceAnswer: async (
