@@ -4,9 +4,10 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { beforeEach, afterEach, it, expect, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
-import { QueryClientProvider, onlineManager } from "@tanstack/react-query";
+import { QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
+import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { ApplicationConversation } from "@/features/dorel/application-conversation";
 import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
 import { getQueryClient } from "@/libs/query/client";
@@ -977,6 +978,58 @@ it.each(["preflight", "submit"])(
 		expect(api.update).toHaveBeenCalledTimes(stage === "preflight" ? 0 : 1);
 	},
 );
+
+/** The section as the application page shows it: the job's build status comes from the job. */
+function JobSection() {
+	const { data } = useQuery(applicationDetailQueryOptions("job"));
+	return data ? <ApplicationBuild application={data} /> : null;
+}
+
+it.each([0, 10, 40, 80, 200])(
+	"says the build changed when the job's status moves on with it (list %i ms after the job)",
+	async (delay) => {
+		await failedBox(<JobSection />);
+		const again = await button("Start over");
+		api.update.mockImplementationOnce(async () => {
+			api.job.mockResolvedValue({ id: "job", targetingBuildStatus: "building" });
+			api.get.mockResolvedValue({ ...build("queued"), id: "new" });
+			api.list.mockImplementation(async () => {
+				await new Promise((done) => setTimeout(done, delay));
+				return [{ id: "new", procedure: "resume-package" }];
+			});
+			throw { code: "CONFLICT" };
+		});
+		fireEvent.click(again);
+		await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ type: "error", description: CHANGED }));
+		await screen.findByText("Queued");
+		expect(api.toast).toHaveBeenCalledTimes(1);
+	},
+);
+
+it("says the build changed when the job was cleared in another window", async () => {
+	await failedBox(<JobSection />);
+	const again = await button("Start over");
+	api.job.mockResolvedValue({ id: "job", targetingBuildStatus: null });
+	fireEvent.click(again);
+	await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ type: "error", description: CHANGED }));
+	expect(api.update).not.toHaveBeenCalled();
+});
+
+it.each([
+	["application", <JobSection key="job" />],
+	["conversation", card],
+] as const)("says the build changed when another window pressed Retry (%s)", async (_name, child) => {
+	await failedBox(child);
+	const again = await button("Start over");
+	api.get.mockResolvedValue(build("queued"));
+	api.job.mockResolvedValue({ id: "job", targetingBuildStatus: "building" });
+	fireEvent.click(again);
+	await waitFor(() => expect(api.toast).toHaveBeenCalledWith({ type: "error", description: CHANGED }));
+	await screen.findByText("Queued");
+	expect(screen.queryByRole("button", { name: "Start over" })).toBeNull();
+	expect(api.toast).toHaveBeenCalledTimes(1);
+	expect(api.update).not.toHaveBeenCalled();
+});
 
 it("keeps the message under the box in the conversation, where the failed run's card stays", async () => {
 	const { box } = await failedBox(card);

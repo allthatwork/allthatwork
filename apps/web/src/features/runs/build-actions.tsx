@@ -173,13 +173,21 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 			const owner = { accountId, generation };
 			if (accepted) announceBuild(cache, owner, change);
 			await refreshBuild(cache, owner, change);
-			// The application now shows the newer build, so this box and its message are gone from there.
-			const replaced = () =>
-				cache
-					.getQueriesData<Build | null>({ queryKey: ["builds", generation, "latest", applicationId], type: "active" })
-					.some(([, newer]) => newer && newer.id !== id);
-			if (action.kind === "start-over" && error && !inline && current() && replaced())
-				toast.add({ type: "error", description: actionError(error, action) });
+			if (action.kind !== "start-over" || !(error instanceof ChangedBuild)) return;
+			// The message shows under the box. When what changed takes the box away, say it in a toast instead: the run was
+			// retried, or the application moved on to a newer run or another build status.
+			const options = { context: { accountId } };
+			const gone = await Promise.all([
+				client.runs.get({ id }, options),
+				client.runs.forApplication({ applicationId }, options),
+				client.applications.getById({ id: applicationId }, options),
+			]).then(
+				([now, runs, card]) =>
+					now.status !== status ||
+					(!inline && (latestBuild(runs)?.id !== id || card.targetingBuildStatus !== expected)),
+				() => true,
+			);
+			if (gone && current()) toast.add({ type: "error", description: actionError(error, action) });
 		},
 	});
 	const busy = useIsMutating({ mutationKey }) > 0;
