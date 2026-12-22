@@ -71,6 +71,12 @@ export const NOTE_FACT_WORDS = 8;
 /** The longest such name, for a fact written without spaces, as in Japanese. */
 export const NOTE_FACT_CHARS = 100;
 
+/**
+ * Facts off the page the note names without a reason; the rest are counted. Fixed, since it bounds the note and not what
+ * the AI reads: a person can have hundreds of facts, and every rebuild adds a note to the same 200,000 characters.
+ */
+export const NOTE_FACTS_UNEXPLAINED = 20;
+
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 

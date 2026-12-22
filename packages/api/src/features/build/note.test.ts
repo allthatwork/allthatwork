@@ -349,7 +349,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 
 	describe("the facts on the page and off it", () => {
 		const ids = ["f0", "f1", "f2", "f3", "f4"];
-		const setup = { ...outputs.setup, facts: ids.map((id) => ({ id, text: `Made-up fact ${id.slice(1)}.` })) };
+		const many = (count: number) => Array.from({ length: count }, (_, n) => `f${n}`);
 		const citing = (factIds: readonly string[]) => ({
 			experience: [{ id: "e1", bullets: factIds.map((id) => ({ id, text: id, factIds: [id] })), roles: [] }],
 			projects: [],
@@ -363,12 +363,13 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		});
 		type Reasons = { factId: string; why: string }[] | string;
 		/** The two lists of the note, its fact names turned back into ids. */
-		const lists = (steps: object, drafted: readonly string[] = [], leftOff: Reasons = []) => {
+		const lists = (steps: object, drafted: readonly string[] = [], leftOff: Reasons = [], known = ids) => {
+			const setup = { ...outputs.setup, facts: known.map((id) => ({ id, text: `Made-up fact ${id.slice(1)}.` })) };
 			const { targeting } = outputs.draft;
 			const draft = { ...outputs.draft, draft: citing(drafted), targeting: { ...targeting, leftOff } };
 			const note = composeTargetingNote({ ...outputs, setup, draft, ...steps } as unknown as NoteOutputs);
 			const text = note.slice(note.indexOf("**On the page:**"), note.indexOf("\n\nLeft out by the AI limits"));
-			return text.replace(/"Made-up fact (\d)\."/g, "f$1");
+			return text.replace(/"Made-up fact (\d+)\."/g, "f$1");
 		};
 		const review = { round: 2, independent: true, reviewers: [] };
 
@@ -425,23 +426,71 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			);
 		});
 
-		it("name every fact once, on the side the final resume puts it, whatever the draft and its reasons said", () => {
-			const some = fc.subarray(ids);
+		it("name at most 20 facts without a reason and count the rest, with a reason on another fact or on none", () => {
+			const known = many(154);
+			const first = many(20).join("; ");
+			const steps = { fit_draft: fit([]) };
+			expect(lists(steps, [], [], known)).toBe(`**On the page:** none\n\n**Left off:** ${first}; and 134 more`);
+			expect(lists(steps, [], "Left off most of them.", known)).toContain(`**Left off:** ${first}; and 134 more`);
+			expect(lists(steps, [], [{ factId: "f153", why: "Off topic" }], known)).toContain(
+				`**Left off:**\n- f153: Off topic.\n- No reason given: ${first}; and 133 more`,
+			);
+			expect(lists(steps, [], [], many(21))).toContain(`${first}; and 1 more`);
+		});
+
+		it("count nothing when exactly 20 facts have no reason", () => {
+			expect(lists({ fit_draft: fit([]) }, [], [], many(20))).toBe(
+				`**On the page:** none\n\n**Left off:** ${many(20).join("; ")}`,
+			);
+		});
+
+		it("name the facts a later step took off the page first, so the cap never hides them", () => {
+			const known = many(40);
+			const others = many(19).join("; ");
+			expect(lists({ fit_draft: fit(["f39"]) }, ["f38", "f39"], [], known)).toBe(
+				`**On the page:** f39\n\n**Left off:** f38; ${others}; and 19 more`,
+			);
+		});
+
+		it("never cut the facts on the page or the ones with a reason", () => {
+			const known = many(100);
+			const leftOff = known.slice(40).map((factId) => ({ factId, why: "Off topic" }));
+			const [page, off = ""] = lists({ fit_draft: fit(many(40)) }, [], leftOff, known).split("\n\n");
+			expect(page).toBe(`**On the page:** ${many(40).join("; ")}`);
+			expect(off.match(/: Off topic\./g)).toHaveLength(60);
+			expect(off).not.toContain("more");
+		});
+
+		it("put every fact on the side the final resume does, named or counted, whatever the draft and its reasons said", () => {
+			const known = many(45);
+			const some = fc.subarray(known);
 			const reasons = fc.array(
 				fc.record({
-					factId: fc.constantFrom(...ids, "gone"),
+					factId: fc.constantFrom(...known, "gone"),
 					why: fc.constantFrom("", " ", "Older work", "Off topic."),
 				}),
-				{ maxLength: 6 },
+				{ maxLength: 10 },
 			);
 			fc.assert(
 				fc.property(some, some, reasons, (drafted, final, leftOff) => {
-					const [page = "", off = ""] = lists({ fit_draft: fit(final) }, drafted, leftOff).split("\n\n");
-					const named = (text: string) => [...text.matchAll(/f\d/g)].map(([id]) => id).sort();
+					const [page = "", off = ""] = lists({ fit_draft: fit(final) }, drafted, leftOff, known).split("\n\n");
+					const named = (text: string) => [...text.matchAll(/f\d+/g)].map(([id]) => id);
 					expect(named(page)).toEqual(final);
-					expect(named(off)).toEqual(ids.filter((id) => !final.includes(id)));
+					const offPage = known.filter((id) => !final.includes(id));
+					const shown = named(off);
+					expect(new Set(shown).size).toBe(shown.length);
+					expect(shown.filter((id) => !offPage.includes(id))).toEqual([]);
+					const counted = Number(/; and (\d+) more$/.exec(off)?.[1] ?? 0);
+					expect(shown.length + counted).toBe(offPage.length);
+					// Facts are counted only once 20 without a reason are named, a fact the draft had never before one it hadn't.
+					const explained = [...off.matchAll(/^- (f\d+): /gm)].map(([, id]) => id);
+					const plain = shown.filter((id) => !explained.includes(id));
+					expect(plain.length).toBeLessThanOrEqual(20);
+					if (counted) expect(plain).toHaveLength(20);
+					if (offPage.some((id) => drafted.includes(id) && !shown.includes(id)))
+						expect(plain.filter((id) => !drafted.includes(id))).toEqual([]);
 				}),
-				{ numRuns: 200 },
+				{ numRuns: 300 },
 			);
 		});
 	});

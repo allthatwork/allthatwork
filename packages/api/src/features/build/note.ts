@@ -13,7 +13,7 @@ import { escapeRegex } from "@reactive-resume/utils/string";
 import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
 import { percent } from "./errors";
-import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_QUESTION_CHARS } from "./limits";
+import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_FACTS_UNEXPLAINED, NOTE_QUESTION_CHARS } from "./limits";
 import { citedFacts } from "./moves";
 
 /**
@@ -418,7 +418,7 @@ function factsOnPage(outputs: NoteOutputs) {
 	};
 }
 
-/** Every shared fact, on the page or off it, and the writer's reason for each one still off. */
+/** The shared facts on the page, and those off it: each one with the writer's reason, then the others up to a cap. */
 function factLists(outputs: NoteOutputs) {
 	const { setup } = outputs;
 	const { leftOff } = outputs.draft.targeting;
@@ -430,15 +430,20 @@ function factLists(outputs: NoteOutputs) {
 	const off = ids.filter((id) => !onPage.has(id));
 	const explained = off.filter((id) => reasons.get(id));
 	const rest = off.filter((id) => !reasons.get(id));
+	// The ones a later step took off the page first: the draft gave no reason for those.
+	const drafted = citedFacts(outputs.draft.draft);
+	const ordered = [...rest.filter((id) => drafted.has(id)), ...rest.filter((id) => !drafted.has(id))];
+	const more = rest.length - NOTE_FACTS_UNEXPLAINED;
+	const unexplained = `${names(ordered.slice(0, NOTE_FACTS_UNEXPLAINED))}${more > 0 ? `; and ${more} more` : ""}`;
 	return [
 		`**On the page:** ${names(ids.filter((id) => onPage.has(id)))}`,
 		explained.length
 			? [
 					"**Left off:**",
 					...explained.map((id) => `- ${factName(id, setup)}: ${sentence(reasons.get(id) ?? "")}`),
-					...(rest.length ? [`- No reason given: ${names(rest)}`] : []),
+					...(rest.length ? [`- No reason given: ${unexplained}`] : []),
 				].join("\n")
-			: `**Left off:** ${names(rest)}`,
+			: `**Left off:** ${unexplained}`,
 		unfinished
 			? "The step that fits the resume to its length didn't finish, so the resume may hold other facts than these two lists say."
 			: "",
