@@ -7,7 +7,7 @@ import { Button } from "@reactive-resume/ui/components/button";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { RebuildSlot } from "./build-actions";
 import { BuildProgress, BuildSteps } from "./build-steps";
-import { useBuild, useBuildScope, useLatestBuild } from "./queries";
+import { isSearch, useBuild, useBuildScope, useLatestBuild } from "./queries";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { useCareerTime } from "@/features/career/shared";
 
@@ -195,12 +195,14 @@ function Card({ id }: CardProps) {
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 				<div className="min-w-0 flex-1 basis-44">
 					<div className="mb-1 flex items-start gap-1.5 font-medium">
-						<Icon name="package" className="mt-0.5 shrink-0" size={16} />
+						<Icon name={isSearch(run) ? "sparkle" : "package"} className="mt-0.5 shrink-0" size={16} />
 						<span>
 							{subject ? (
 								<>
 									<bdi>{subject.company}</bdi> · <bdi>{subject.role}</bdi>
 								</>
+							) : isSearch(run) ? (
+								<Trans>AI search</Trans>
 							) : (
 								<Trans>Resume build</Trans>
 							)}

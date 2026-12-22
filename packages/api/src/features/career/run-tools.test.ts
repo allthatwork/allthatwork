@@ -50,7 +50,31 @@ it("bounds both levels of a run and never passes through raw fields", async () =
 	expect(JSON.stringify(result)).not.toContain("PRIVATE");
 	expect(result.steps).toHaveLength(RUN_STEPS_MAX);
 	expect(result.steps[0]?.members).toHaveLength(RUN_REVIEWERS_MAX);
-	expect(recorded).toHaveBeenCalledWith({ id: "build", applicationId: "job", company: "Grid" });
+	expect(recorded).toHaveBeenCalledWith({
+		id: "build",
+		applicationId: "job",
+		company: "Grid",
+		procedure: "resume-package",
+	});
+});
+
+it("reads an AI search, which has no application", async () => {
+	getRun.mockResolvedValueOnce({
+		id: "search",
+		procedure: "role-search",
+		applicationId: null,
+		display: { subject: null, failure: "The run could not finish." },
+		steps: [],
+	});
+	const recorded = vi.fn();
+	const read = runTools({ ...input, recordRun: recorded }).read_runs?.execute?.({ runId: "search" }, options);
+	expect(await read).toMatchObject({ procedure: "role-search", failure: "The run could not finish." });
+	expect(recorded).toHaveBeenCalledWith({
+		id: "search",
+		applicationId: null,
+		company: null,
+		procedure: "role-search",
+	});
 });
 
 it("doesn't read an interview review as a build", async () => {

@@ -163,7 +163,14 @@ it.skipIf(!databaseUrl)(
 					.insert(tables.careerRun)
 					.values({ userId: ownerId, procedure: "resume-package", error: "NEVER-EXPORT-RUN" });
 				await db.insert(tables.agentThread).values([
-					{ id: liveThread, userId: ownerId, title: "Live", lastReadAt: new Date(123456789), scope: "career" },
+					{
+						id: liveThread,
+						userId: ownerId,
+						title: "Live",
+						lastReadAt: new Date(123456789),
+						scope: "career",
+						procedure: "role-search",
+					},
 					{
 						id: deletedThread,
 						userId: ownerId,
@@ -245,7 +252,10 @@ it.skipIf(!databaseUrl)(
 					]),
 				);
 				expect(exported.career.threads.map((thread) => thread.id)).toEqual([liveThread]);
-				expect(exported.career.threads[0]?.lastReadAt).toEqual(new Date(123456789));
+				expect(exported.career.threads[0]).toMatchObject({
+					lastReadAt: new Date(123456789),
+					procedure: "role-search",
+				});
 				expect(exported.career).not.toHaveProperty("runs");
 				expect(JSON.stringify(exported)).not.toContain("NEVER-EXPORT-RUN");
 				expect(JSON.stringify(exported)).not.toContain("never-export-password");

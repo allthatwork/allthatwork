@@ -49,6 +49,7 @@ import { RememberMessage } from "@/features/assistant/remember-message";
 import { ToolApprovals, type StoryEditorRender } from "@/features/assistant/tool-approvals";
 import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { UsedChip } from "@/features/assistant/used-chip";
+import { isSearch } from "@/features/runs/queries";
 import { RunCard } from "@/features/runs/run-card";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
 import { getOrpcErrorMessage, isProviderFailure, toastError } from "@/libs/error-message";
@@ -743,7 +744,17 @@ function UsedChips({ applicationId, used, applications, knowledge, short }: Used
 	const chips: ReactNode[] = [];
 	const linkClass = "text-[13px] leading-[19px] text-ink hover:underline underline-offset-2";
 
-	for (const { id, company, applicationId: job } of used.runs ?? []) {
+	const runs = used.runs ?? [];
+	// The AI searches together: they have no company to tell them apart by.
+	if (runs.some(isSearch))
+		chips.push(
+			<UsedChip key="searches" label={t`AI search`} title={t`AI search`}>
+				<li className="text-[13px] leading-[19px]">
+					<Trans>Its recent searches: their steps, results and problems</Trans>
+				</li>
+			</UsedChip>,
+		);
+	for (const { id, company, applicationId: job } of runs.filter((run) => !isSearch(run))) {
 		const label = job && job === applicationId ? t`This run` : company ? t`${company} build` : t`Build`;
 		chips.push(
 			<UsedChip key={id} label={label} title={t`Build`}>

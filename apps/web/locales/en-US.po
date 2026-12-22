@@ -1985,6 +1985,10 @@ msgid "{kept, plural, one {# application changed in the meantime, so it keeps it
 msgstr "{kept, plural, one {# application changed in the meantime, so it keeps its newer stage} other {# applications changed in the meantime, so they keep their newer stage}}"
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · {ASSISTANT_NAME} started it {started}"
+msgstr "{kind} · {ASSISTANT_NAME} started it {started}"
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr "{kind} · you started it {started}"
 
@@ -2951,6 +2955,10 @@ msgstr "A new tab opens with this view. Click to clear."
 msgid "A new version of the whole letter, as edits to accept"
 msgstr "A new version of the whole letter, as edits to accept"
 
+#: src/features/runs/build-actions.tsx
+msgid "A newer AI search has run since this one."
+msgstr "A newer AI search has run since this one."
+
 #: src/features/career/knowledge/review.tsx
 msgid "A newer fact replaces an older one"
 msgstr "A newer fact replaces an older one"
@@ -3849,8 +3857,11 @@ msgid "AI request history unavailable for this result."
 msgstr "AI request history unavailable for this result."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/coach-chat.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/today.tsx
+#: src/features/dorel/attention.tsx
+#: src/features/runs/run-card.tsx
 msgid "AI search"
 msgstr "AI search"
 
@@ -4060,6 +4071,10 @@ msgstr "Amharic"
 #: src/features/career/knowledge/budget.tsx
 msgid "An action sends about {0} tokens with this Knowledge, and up to {1} with full budgets, counting about four characters a token and the posting, notes and documents."
 msgstr "An action sends about {0} tokens with this Knowledge, and up to {1} with full budgets, counting about four characters a token and the posting, notes and documents."
+
+#: src/features/runs/build-actions.tsx
+msgid "An AI search is already running."
+msgstr "An AI search is already running."
 
 #: src/features/career/workspace/practise.tsx
 msgid "An answer you keep is saved to this application's notes, with its question."
@@ -8108,6 +8123,10 @@ msgstr "Couldn't update saved answers. Try again."
 msgid "Couldn't update sharing. Try again."
 msgstr "Couldn't update sharing. Try again."
 
+#: src/features/runs/build-actions.tsx
+msgid "Couldn't update the AI search. Try again."
+msgstr "Couldn't update the AI search. Try again."
+
 #: src/features/career/workspace/messages.tsx
 msgid "Couldn't update the application. Nothing was changed. Try again."
 msgstr "Couldn't update the application. Nothing was changed. Try again."
@@ -10648,6 +10667,10 @@ msgid "Finish review"
 msgstr "Finish review"
 
 #: src/features/runs/build-steps.tsx
+msgid "Finished"
+msgstr "Finished"
+
+#: src/features/runs/build-steps.tsx
 msgid "finished {finished}"
 msgstr "finished {finished}"
 
@@ -12573,6 +12596,10 @@ msgstr "Its own design ({summary})."
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Its own details"
 msgstr "Its own details"
+
+#: src/features/career/coach-chat.tsx
+msgid "Its recent searches: their steps, results and problems"
+msgstr "Its recent searches: their steps, results and problems"
 
 #: src/features/settings/ai/providers.tsx
 msgid "Its saved key is deleted. Conversations that used it need another connection before you can continue them."
@@ -21231,6 +21258,10 @@ msgstr "Search role, company or contact"
 msgid "Search saved answers"
 msgstr "Search saved answers"
 
+#: src/features/runs/build-steps.tsx
+msgid "Search steps"
+msgstr "Search steps"
+
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "Search tags"
 msgstr "Search tags"
@@ -21308,6 +21339,10 @@ msgstr "Searches with your server's search and reads links with the built-in rea
 #: src/features/settings/ai/web-access.tsx
 msgid "Searches with your server's search and reads pages with {connectedProvider}, whichever AI provider you use."
 msgstr "Searches with your server's search and reads pages with {connectedProvider}, whichever AI provider you use."
+
+#: src/features/runs/build-steps.tsx
+msgid "Searching"
+msgstr "Searching"
 
 #: src/features/applications/components/add-application-dialog.tsx
 msgid "Searching job postings…"
@@ -23773,6 +23808,14 @@ msgstr "The AI provider is unavailable right now. Try again in a moment, or chan
 #: src/libs/error-message.ts
 msgid "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
 msgstr "The AI provider rejected the saved key. Check the key in Settings, or change the connection."
+
+#: src/features/dorel/actions.ts
+msgid "The AI search already has a conversation. Archive that one first, then unarchive this one."
+msgstr "The AI search already has a conversation. Archive that one first, then unarchive this one."
+
+#: src/features/runs/build-actions.tsx
+msgid "The AI search changed since. Check its steps before trying again."
+msgstr "The AI search changed since. Check its steps before trying again."
 
 #: src/features/career/today.tsx
 msgid "The AI search runs daily at {clock}"

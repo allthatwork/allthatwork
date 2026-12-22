@@ -608,4 +608,270 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		await retryReports();
 		expect(await messages()).toHaveLength(1);
 	});
+
+	describe("of an AI search", () => {
+		type StepResult = import("../runs/procedure").StepResult;
+		const search = "role-search";
+		const report = {
+			read: 18,
+			kept: [
+				{ role: "Platform engineer", company: "Northwind", score: 88 },
+				{ role: "SRE", company: "Marlow", score: 81 },
+			],
+			leftOut: 12,
+			reason: "pay",
+		};
+		const found = "I read 18 roles and kept 2: Platform engineer at Northwind (88), SRE at Marlow (81).";
+		const until = new Date("2099-01-01T23:00:00Z");
+		/** A search whose last step gives these one after the other, a try each. */
+		const giving = (...results: (() => StepResult)[]) => ({
+			[search]: { name: search, steps: [{ key: "finish", run: async () => results.shift()?.() ?? { output: {} } }] },
+		});
+		const kept = () => ({ output: { report } });
+		const fails = (): StepResult => {
+			throw new StepFailed("PRIVATE");
+		};
+		const begin = async (registry: ReturnType<typeof giving>) => {
+			const { id } = await runs.startRun({ userId, procedure: search }, registry);
+			await work(registry);
+			return id;
+		};
+		const texts = async (threadId?: string) =>
+			(await db.select().from(t.agentMessage).orderBy(t.agentMessage.createdAt, t.agentMessage.sequence))
+				.filter((row) => row.userId === userId && (!threadId || row.threadId === threadId))
+				.map((row) => (row.uiMessage["parts"] as { text?: string }[])[0]?.text);
+		const emailOn = () =>
+			db
+				.insert(t.careerSchedule)
+				.values({ userId, kind: "role-search", enabled: true, email: true, nextRunAt: new Date() });
+		const attention = () => threads.attention({ userId });
+
+		it("adds one message to AI search with the roles it kept, marks it new and sends no email", async () => {
+			await emailOn();
+			const id = await begin(giving(kept));
+			const [thread] = await list();
+			expect(await list()).toMatchObject([
+				{ title: "AI search", scope: "career", procedure: "role-search", applicationId: null, unread: true, run: null },
+			]);
+			expect(await messages()).toEqual([
+				{
+					id: `build:${id}:1:completed`,
+					role: "assistant",
+					parts: [
+						{ type: "text", text: `${found} 12 were left out, most often for pay.` },
+						{ type: "data-run", data: { runId: id } },
+					],
+				},
+			]);
+			expect(await attention()).toEqual({ unread: 1, total: 0, runs: [] });
+			await threads.update({
+				userId,
+				id: thread?.id ?? "",
+				read: true,
+				readMessageId: `build:${id}:1:completed`,
+			});
+			expect((await attention()).unread).toBe(0);
+			expect(fixture.email).not.toHaveBeenCalled();
+		});
+
+		it("says nothing when it found nothing new", async () => {
+			await begin(giving(() => ({ output: { read: 18, scored: 0 } })));
+			expect(await list()).toEqual([]);
+			expect(await db.select().from(t.careerRunReport)).toEqual([]);
+		});
+
+		it("reports a pause and a failure, needs the user only for the failure, and says nothing of Resume or Retry", async () => {
+			await emailOn();
+			const limited = { connection: { label: "Made-up AI" }, until: until.toISOString() };
+			const registry = giving(
+				() => ({ pause: { kind: "provider-limit", until, detail: { limited: [limited] } } }),
+				fails,
+				kept,
+			);
+			const id = await begin(registry);
+			const paused =
+				"The AI search is paused. Made-up AI hit its limit. I'll go on at 3:00 PM PST when the limit resets.";
+			expect(await texts()).toEqual([paused]);
+			// A dot, as for a build that waits for its provider: no count and nothing for the user to do.
+			expect(await attention()).toEqual({ unread: 0, total: 0, runs: [] });
+			expect(await list()).toMatchObject([
+				{ unread: true, run: { id, status: "paused", step: "Finish", pause: { kind: "provider-limit", until } } },
+			]);
+
+			await runs.resumeRun(userId, id);
+			expect(await texts()).toEqual([paused]);
+			expect((await list())[0]?.run).toBeNull();
+			await work(registry);
+			const failed = "The AI search failed. The run could not finish.";
+			expect(await texts()).toEqual([paused, failed]);
+			const [thread] = await list();
+			expect(thread).toMatchObject({ run: { id, status: "failed", summary: "At step 1, Finish" } });
+			expect(await attention()).toMatchObject({
+				unread: 1,
+				total: 1,
+				runs: [{ applicationId: null, threadId: thread?.id, company: "", role: "", run: { id, status: "failed" } }],
+			});
+			expect((await threads.attention({ userId: "legacy" })).runs).toEqual([]);
+
+			await runs.retryRun(userId, id, registry);
+			expect(await texts()).toEqual([paused, failed]);
+			expect((await attention()).total).toBe(0);
+			await work(registry);
+			expect(await texts()).toEqual([paused, failed, expect.stringContaining(found)]);
+			expect(await list()).toHaveLength(1);
+			expect(fixture.email).not.toHaveBeenCalled();
+		});
+
+		it("offers no Retry on a search a newer one replaced, or one that needs a new search, and refuses the first", async () => {
+			const { CONNECTION_CHANGED } = await import("../search/errors");
+			const registry = giving(fails, kept, () => {
+				throw new StepFailed(CONNECTION_CHANGED);
+			});
+			const old = await begin(registry);
+			expect((await runs.getRun(userId, old)).display).not.toHaveProperty("retryable");
+			await begin(registry);
+			expect((await runs.getRun(userId, old)).display.retryable).toBe(false);
+			await expect(runs.retryRun(userId, old, registry)).rejects.toMatchObject({
+				code: "CONFLICT",
+				data: { reason: "run-superseded" },
+			});
+			expect((await runs.getRun(userId, old)).status).toBe("failed");
+			const changed = await begin(registry);
+			expect((await runs.getRun(userId, changed)).display).toMatchObject({
+				failure: CONNECTION_CHANGED,
+				retryable: false,
+			});
+			expect(await texts()).toHaveLength(3);
+		});
+
+		it("gives a known failure in its own words", async () => {
+			const { NO_TARGET_ROLES } = await import("../search/errors");
+			await begin(
+				giving(() => {
+					throw new StepFailed(NO_TARGET_ROLES);
+				}),
+			);
+			expect(await texts()).toEqual([`The AI search failed. ${NO_TARGET_ROLES}`]);
+		});
+
+		it("keeps two searches in one conversation, with the name the user gave it", async () => {
+			await begin(giving(kept));
+			const [first] = await list();
+			await threads.update({ userId, id: first?.id ?? "", title: "New roles, daily" });
+			await begin(giving(fails));
+			expect(await list()).toMatchObject([{ id: first?.id, title: "New roles, daily", run: { status: "failed" } }]);
+			expect(await texts()).toHaveLength(2);
+			// The next search takes the place of the failed one.
+			await begin(giving(kept));
+			expect((await attention()).total).toBe(0);
+			expect(await texts()).toHaveLength(3);
+		});
+
+		it("leaves an archived or deleted conversation as it is and starts a new one", async () => {
+			await begin(giving(fails));
+			const [old] = await list();
+			await threads.update({ userId, id: old?.id ?? "", archived: true });
+			expect((await attention()).runs).toEqual([]);
+			await begin(giving(kept));
+			const [fresh, archived] = await list();
+			expect(fresh).toMatchObject({ title: "AI search", archivedAt: null });
+			expect(archived).toMatchObject({ id: old?.id, archivedAt: expect.any(Date), run: null });
+			expect([await texts(old?.id), await texts(fresh?.id)]).toEqual([
+				["The AI search failed. The run could not finish."],
+				[expect.stringContaining(found)],
+			]);
+			await expect(threads.update({ userId, id: old?.id ?? "", archived: false })).rejects.toMatchObject({
+				code: "CONFLICT",
+				message: "The AI search already has a conversation.",
+			});
+			await threads.delete({ userId, id: fresh?.id ?? "" });
+			await begin(giving(kept));
+			expect((await list()).filter((thread) => !thread.archivedAt)).toHaveLength(1);
+		});
+
+		it("writes each state once, in order, when several servers report and deliver at once", async () => {
+			const { reportRun, retryReports } = await import("./reports");
+			const { db: client } = await import("@reactive-resume/db/client");
+			const ids = ["a", "b", "c"];
+			await db
+				.insert(t.careerRun)
+				.values(ids.map((id) => ({ id, userId, procedure: search, status: "failed" as const })));
+			const queue = (id: string) => client.transaction((tx) => reportRun(tx, userId, id));
+			await pool.query("alter table agent_messages add constraint refuse_reports check(false)");
+			const log = vi.spyOn(console, "error").mockImplementation(() => {});
+			try {
+				for (const id of ids) await (await queue(id))?.();
+			} finally {
+				log.mockRestore();
+				await pool.query("alter table agent_messages drop constraint refuse_reports");
+			}
+			expect(await messages()).toEqual([]);
+			await pool.query("update career_run_report set retry_at=now()");
+			await Promise.all([retryReports(), retryReports(), retryReports({ userId, applicationId: null })]);
+			await Promise.all([...ids, ...ids].map(queue)).then((all) => Promise.all(all.map((deliver) => deliver?.())));
+			await retryReports();
+			expect(await list()).toHaveLength(1);
+			expect((await messages()).map((message) => message["id"])).toEqual(ids.map((id) => `build:${id}:0:failed`));
+		});
+
+		it("holds a later search behind one that waits, and never waits on an application's reports", async () => {
+			await db
+				.insert(t.careerRun)
+				.values([
+					...["one", "two"].map((id) => ({ id, userId, procedure: search, status: "failed" as const })),
+					{ ...start, id: "build", status: "failed" as const },
+				]);
+			const { reportRun, retryReports } = await import("./reports");
+			const { db: client } = await import("@reactive-resume/db/client");
+			for (const id of ["one", "two", "build"]) await client.transaction((tx) => reportRun(tx, userId, id));
+			// Only the build asks for an email: a search's goes with its notice in Today.
+			const queued = await db.select().from(t.careerRunReport).orderBy(t.careerRunReport.ordinal);
+			expect(queued.map((report) => [report.runId, report.remind])).toEqual([
+				["one", false],
+				["two", false],
+				["build", true],
+			]);
+			await db.update(t.careerRunReport).set({ retryAt: until }).where(eq(t.careerRunReport.runId, "one"));
+			await retryReports();
+			expect((await messages()).map((message) => message["id"])).toEqual(["build:build:0:failed"]);
+			await pool.query("update career_run_report set retry_at=now() where retry_at is not null");
+			await retryReports();
+			const [threadOf] = (await list()).filter((thread) => thread.scope === "career");
+			expect(await texts(threadOf?.id)).toHaveLength(2);
+		});
+
+		it("never writes to an application's conversation, nor a build to the search's", async () => {
+			await db
+				.insert(t.agentThread)
+				.values({ id: "job-chat", userId, applicationId, title: "Keep this", scope: "application" });
+			const registry = {
+				...giving(kept),
+				[procedure]: { name: procedure, steps: [{ key: "setup", run: async () => needsInput("PRIVATE") }] },
+			};
+			await runs.startRun({ userId, procedure: search }, registry);
+			await runs.startRun(start, registry);
+			while (await work(registry));
+			const all = await list();
+			const chat = all.find((thread) => thread.scope === "career");
+			expect(all).toHaveLength(2);
+			expect(await texts("job-chat")).toEqual([expect.stringContaining("I couldn't start the Fictional build.")]);
+			expect(await texts(chat?.id)).toEqual([expect.stringContaining(found)]);
+		});
+
+		it("comes after the builds that wait, on whichever page has room", async () => {
+			await pool.query(`insert into application(id,user_id,company,role) select 'job'||i,'alice','Company','Role' from generate_series(1,500) i;
+ insert into career_run(id,user_id,application_id,procedure,status) select 'run'||i,'alice','job'||i,'resume-package','failed' from generate_series(1,500) i`);
+			await begin(giving(fails));
+			const first = await attention();
+			expect([first.total, first.runs.length]).toEqual([501, 500]);
+			expect(first.runs.every((row) => row.applicationId !== null)).toBe(true);
+			expect(await threads.attention({ userId, offset: 500 })).toMatchObject({
+				total: 501,
+				runs: [{ applicationId: null }],
+			});
+			expect((await threads.attention({ userId, offset: 501 })).runs).toEqual([]);
+			await pool.query("delete from application where id <> 'job'");
+			expect(await attention()).toMatchObject({ total: 1, runs: [{ applicationId: null }] });
+		});
+	});
 });

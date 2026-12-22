@@ -14698,6 +14698,16 @@
 											"review": {
 												"type": "boolean"
 											},
+											"procedure": {
+												"anyOf": [
+													{
+														"type": "string"
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
 											"status": {
 												"type": "string"
 											},
@@ -14970,7 +14980,7 @@
 															},
 															"summary": {
 																"type": "string",
-																"description": "A one-line description of the latest package build."
+																"description": "A one-line description of the latest package build, or of the AI search that stopped."
 															}
 														},
 														"required": [
@@ -15160,6 +15170,16 @@
 										},
 										"review": {
 											"type": "boolean"
+										},
+										"procedure": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"status": {
 											"type": "string"
@@ -15433,7 +15453,7 @@
 														},
 														"summary": {
 															"type": "string",
-															"description": "A one-line description of the latest package build."
+															"description": "A one-line description of the latest package build, or of the AI search that stopped."
 														}
 													},
 													"required": [
@@ -15535,7 +15555,7 @@
 			"get": {
 				"operationId": "agentThreadAttention",
 				"summary": "Count unread conversations and list builds waiting for input or a retry",
-				"description": "Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to 500 builds waiting for input or a retry, newest conversation first. Provider limits do not need a reply.",
+				"description": "Returns the count of conversations with unread replies other than provider waits, total builds needing the user and up to 500 builds waiting for input or a retry, newest conversation first. A failed AI search comes after them. Provider limits do not need a reply.",
 				"tags": [
 					"Agent"
 				],
@@ -15570,7 +15590,7 @@
 											"type": "integer",
 											"minimum": -9007199254740991,
 											"maximum": 9007199254740991,
-											"description": "Number of builds needing the user across all pages."
+											"description": "Number of builds, and the AI search, needing the user across all pages."
 										},
 										"runs": {
 											"type": "array",
@@ -15578,7 +15598,15 @@
 												"type": "object",
 												"properties": {
 													"applicationId": {
-														"type": "string"
+														"anyOf": [
+															{
+																"type": "string"
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "The build's application; null for a failed AI search, whose company and role are empty."
 													},
 													"threadId": {
 														"anyOf": [
@@ -15705,7 +15733,7 @@
 															},
 															"summary": {
 																"type": "string",
-																"description": "A one-line description of the latest package build."
+																"description": "A one-line description of the latest package build, or of the AI search that stopped."
 															}
 														},
 														"required": [
@@ -15838,6 +15866,16 @@
 												},
 												"review": {
 													"type": "boolean"
+												},
+												"procedure": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													]
 												},
 												"status": {
 													"type": "string"
@@ -16247,7 +16285,7 @@
 			"patch": {
 				"operationId": "updateAgentThread",
 				"summary": "Switch a conversation's model, rename it, archive it, or move it to a copy",
-				"description": "`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content and no live conversation of its own. Its edits are then accepted on the copy and the original stays unchanged. `archived: true` stops any reply and makes the conversation read-only; its pending edits can still be accepted or rejected. `archived: false` brings it back, unless its application, resume or letter has another live conversation.",
+				"description": "`workingResumeId` moves a resume conversation once, from the resume it started on to a copy of it: another of your resumes, not in Trash, with the same content and no live conversation of its own. Its edits are then accepted on the copy and the original stays unchanged. `archived: true` stops any reply and makes the conversation read-only; its pending edits can still be accepted or rejected. `archived: false` brings it back, unless its application, resume, letter or the AI search has another live conversation.",
 				"tags": [
 					"Agent"
 				],
@@ -16327,6 +16365,16 @@
 										},
 										"review": {
 											"type": "boolean"
+										},
+										"procedure": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
 										},
 										"status": {
 											"type": "string"
@@ -55857,6 +55905,16 @@
 														"review": {
 															"type": "boolean"
 														},
+														"procedure": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
 														"status": {
 															"type": "string"
 														},
@@ -56460,6 +56518,16 @@
 														},
 														"review": {
 															"type": "boolean"
+														},
+														"procedure": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
 														},
 														"status": {
 															"type": "string"
@@ -71641,6 +71709,16 @@
 																	}
 																]
 															},
+															"procedure": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															},
 															"editsProposed": {
 																"type": "integer",
 																"minimum": -2147483648,
@@ -71752,6 +71830,7 @@
 															"applicationId",
 															"title",
 															"review",
+															"procedure",
 															"editsProposed",
 															"editsAccepted",
 															"status",
@@ -80907,6 +80986,10 @@
 														}
 													]
 												},
+												"retryable": {
+													"type": "boolean",
+													"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
+												},
 												"pause": {
 													"anyOf": [
 														{
@@ -81582,6 +81665,10 @@
 																	"type": "null"
 																}
 															]
+														},
+														"retryable": {
+															"type": "boolean",
+															"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
 														},
 														"pause": {
 															"anyOf": [
@@ -178171,6 +178258,10 @@
 														}
 													]
 												},
+												"retryable": {
+													"type": "boolean",
+													"description": "False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed."
+												},
 												"pause": {
 													"anyOf": [
 														{
@@ -209224,6 +209315,16 @@
 														},
 														"review": {
 															"type": "boolean"
+														},
+														"procedure": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
 														},
 														"status": {
 															"type": "string"

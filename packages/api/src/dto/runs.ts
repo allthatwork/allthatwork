@@ -58,6 +58,12 @@ export const runDisplay = z.object({
 	stoppedAt: z.number().int().nullable().describe("Zero-based position of the paused or failed step, when known."),
 	kept: z.array(z.number().int()).describe("Zero-based positions of steps with current results."),
 	failure: z.string().nullable(),
+	retryable: z
+		.boolean()
+		.optional()
+		.describe(
+			"False on a failed AI search that needs a new search instead: a newer one ran, or its connection changed.",
+		),
 	pause: z
 		.discriminatedUnion("kind", [
 			z.object({ kind: z.literal("needs-input"), posting: z.boolean(), explanation: z.string() }),

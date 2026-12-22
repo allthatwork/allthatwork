@@ -1,7 +1,7 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ORPCError } from "@orpc/client";
-import { and, asc, desc, eq, isNotNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import {
 	agentMessage,
@@ -17,19 +17,24 @@ import {
 import { sendCareerNotification } from "@reactive-resume/email/transport";
 import { env } from "@reactive-resume/env/server";
 import { APP_NAME, ASSISTANT_NAME } from "@reactive-resume/utils/brand";
-import { findOrCreateThread, liveSubject } from "../agent/live";
+import { findOrCreateThread, liveSearchThread, liveSubject } from "../agent/live";
 import { nextMessageSequence, touchThread } from "../agent/messages-persistence";
 import { isStaleAgentRun } from "../agent/runs";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
+import { ROLE_SEARCH } from "../search/procedure";
+import { foundRolesText } from "../search/report";
 import { REPORT_STEPS_MAX, REPORT_POLL_MS, REPORT_FAILURE_LIMIT, REPORT_BATCH, REPORT_LOCK_MS } from "./limits";
 import { buildReportId } from "./report-id";
 
 type Run = typeof careerRun.$inferSelect;
 type Display = Awaited<ReturnType<typeof presentRun>>;
 type Action = "resume" | "posting-reply" | "retry";
+
+/** The conversation every AI search reports in, until the user renames it. */
+const SEARCH_TITLE = "AI search";
 
 function resetTime(time: Date | null, timezone: string) {
 	if (!time) return "";
@@ -46,6 +51,18 @@ function resetTime(time: Date | null, timezone: string) {
 	} catch {
 		return " at " + time.toISOString();
 	}
+}
+
+const limitText = (pause: { provider: string | null; until: Date | null }, timezone: string) =>
+	`${pause.provider ?? "The provider"} hit its limit. I'll go on${resetTime(pause.until, timezone)} when the limit resets.`;
+
+/** What an AI search says. Null when it found nothing new: a daily "nothing new" is noise. */
+function searchText({ display, steps, status }: Display, timezone: string) {
+	if (status === "completed") return foundRolesText(steps.find((step) => step.key === "finish")?.output);
+	if (status === "failed") return `The AI search failed. ${display.failure}`;
+	return display.pause?.kind === "provider-limit"
+		? `The AI search is paused. ${limitText(display.pause, timezone)}`
+		: null;
 }
 
 // Like stored career notices, use English. The card also gets the exact reset instant via runs.get.
@@ -82,20 +99,24 @@ function reportText({ display, steps, status }: Display, company: string, timezo
 	}
 	const pause = display.pause;
 	if (pause?.kind === "provider-limit") {
-		return `The ${company} build is paused${stopped ? " at " + stopped : ""}. ${pause.provider ?? "The provider"} hit its limit. I'll go on${resetTime(pause.until, timezone)} when the limit resets.`;
+		return `The ${company} build is paused${stopped ? " at " + stopped : ""}. ${limitText(pause, timezone)}`;
 	}
 	if (pause?.posting)
 		return `I couldn't start the ${company} build. Reply with the posting or a public HTTPS link, and I'll go on${from}.`;
 	return `I couldn't continue the ${company} build. ${pause?.explanation ?? "This step needs input to continue."}`;
 }
 
-function reportThread(tx: DbOrTx, userId: string, applicationId: string, title: string) {
+/** The live conversation a run reports in: its application's, or the one every AI search shares. */
+function reportThread(tx: DbOrTx, userId: string, applicationId: string | null, title: string) {
 	const fields = {
 		id: agentThread.id,
 		activeRunId: agentThread.activeRunId,
 		activeRunStartedAt: agentThread.activeRunStartedAt,
 	};
-	const live = liveSubject(userId, "application", eq(agentThread.applicationId, applicationId));
+	const live = applicationId
+		? liveSubject(userId, "application", eq(agentThread.applicationId, applicationId))
+		: liveSearchThread(userId);
+	const subject = applicationId ? { applicationId, scope: "application" } : { procedure: ROLE_SEARCH, scope: "career" };
 	return findOrCreateThread(
 		async () => (await tx.select(fields).from(agentThread).where(live).for("update").limit(1))[0],
 		async () => {
@@ -109,7 +130,7 @@ function reportThread(tx: DbOrTx, userId: string, applicationId: string, title: 
 			return (
 				await tx
 					.insert(agentThread)
-					.values({ userId, applicationId, scope: "application", title, aiProviderId: provider?.id ?? null })
+					.values({ userId, ...subject, title, aiProviderId: provider?.id ?? null })
 					.onConflictDoNothing()
 					.returning(fields)
 			)[0];
@@ -166,7 +187,8 @@ async function emailReminder(run: Run, threadId: string, key: string) {
 }
 
 type Event = typeof outbox.$inferSelect;
-type Scope = { userId: string; applicationId: string };
+/** One conversation's reports: an application's, or with null the AI search's. */
+type Scope = { userId: string; applicationId: string | null };
 
 // Capture only the safe text while the stopped step and the published result still belong to this event.
 // A failure reading optional display data must not prevent the transition.
@@ -178,9 +200,11 @@ async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
 		.orderBy(asc(careerRunStep.position))
 		.limit(REPORT_STEPS_MAX);
 	const view = await presentRun(tx, run, steps, currentOutputs(steps));
-	if (!view.display.subject) return null;
+	const { subject } = view.display;
+	if (!subject && run.procedure !== ROLE_SEARCH) return null;
 	const [owner] = await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, run.userId));
-	return reportText(view, view.display.subject.company, owner?.timezone ?? "UTC", action);
+	const timezone = owner?.timezone ?? "UTC";
+	return subject ? reportText(view, subject.company, timezone, action) : searchText(view, timezone);
 }
 
 // Call the returned function after commit. It retries a failed outbox insert before draining the queue.
@@ -198,9 +222,11 @@ export async function reportRun(
 	if (!saved) throw new ORPCError("NOT_FOUND");
 	const action = typeof transition === "string" ? transition : undefined;
 	const run = typeof transition === "object" ? { ...saved, ...transition } : saved;
-	if (run.procedure !== RESUME_PACKAGE || !run.applicationId || !["paused", "completed", "failed"].includes(run.status))
-		return;
-	const applicationId = run.applicationId;
+	const { applicationId } = run;
+	// An AI search has no application, and pressing Resume or Retry for one says nothing.
+	const search = run.procedure === ROLE_SEARCH && !applicationId && !action;
+	const build = run.procedure === RESUME_PACKAGE && applicationId;
+	if ((!build && !search) || !["paused", "completed", "failed"].includes(run.status)) return;
 	// Keep the kind on the receipt even if the run moves on before delivery.
 	const kind = run.status === "paused" && run.pauseReason?.kind === "provider-limit" ? "provider-limit" : run.status;
 	// The form and the conversation resume the same attempt. Only the report wording differs.
@@ -209,7 +235,9 @@ export async function reportRun(
 	const text = await tx
 		.transaction((inner) => describeEvent(inner, run, action))
 		.catch(() => {
-			console.error("[reports] Could not describe a build. Using its status.");
+			console.error("[reports] Could not describe a run. Using its status.");
+			if (search)
+				return run.status === "completed" ? null : `The AI search ${run.status === "failed" ? "failed" : "is paused"}.`;
 			if (action === "posting-reply") return "You sent the posting. I went on from step 1.";
 			if (action)
 				return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
@@ -220,7 +248,8 @@ export async function reportRun(
 					: "The build is paused.";
 		});
 	if (!text) return;
-	const remind = !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
+	// The email about a search goes with its notice in Today.
+	const remind = !search && !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
 	const event = { id, userId, applicationId, runId, text, remind };
 	const enqueue = (writer: DbOrTx) => writer.insert(outbox).values(event).onConflictDoNothing();
 	// Isolate even a broken queue write from the worker. Retry the same key after commit in that case.
@@ -256,13 +285,15 @@ function pendingTool(message: Record<string, unknown>) {
 // superseded by another turn, archived or deleted. The run is immediately visible through attention.
 async function append(tx: DbOrTx, event: Event) {
 	const { userId, applicationId, runId, id, text } = event;
-	const [job] = await tx
-		.select({ company: application.company, role: application.role })
-		.from(application)
-		.where(and(eq(application.id, applicationId), activeApplications(userId)));
 	if (!text) return { delivered: true };
-	if (!job) return { delivered: false };
-	const thread = await reportThread(tx, userId, applicationId, `${job.company} · ${job.role}`);
+	const [job] = applicationId
+		? await tx
+				.select({ company: application.company, role: application.role })
+				.from(application)
+				.where(and(eq(application.id, applicationId), activeApplications(userId)))
+		: [];
+	if (applicationId && !job) return { delivered: false };
+	const thread = await reportThread(tx, userId, applicationId, job ? `${job.company} · ${job.role}` : SEARCH_TITLE);
 	const threadId = thread.id;
 	const [last] = await tx
 		.select({ role: agentMessage.role, message: agentMessage.uiMessage })
@@ -297,7 +328,10 @@ async function append(tx: DbOrTx, event: Event) {
 	return { delivered: true, threadId };
 }
 
-// Lock only the oldest outstanding event per application. A second process skips that application
+const inScope = (applicationId: string | null) =>
+	applicationId ? eq(outbox.applicationId, applicationId) : isNull(outbox.applicationId);
+
+// Lock only the oldest outstanding event per application, or of the AI searches. A second process skips that one
 // until this transaction commits. Inserting the message and retiring the receipt are atomic.
 async function deliverOne(tx: DbOrTx, scope?: Scope) {
 	const [event] = await tx
@@ -306,10 +340,8 @@ async function deliverOne(tx: DbOrTx, scope?: Scope) {
 		.where(
 			and(
 				isNotNull(outbox.retryAt),
-				scope
-					? and(eq(outbox.userId, scope.userId), eq(outbox.applicationId, scope.applicationId))
-					: sql`${outbox.retryAt} <= now()`,
-				sql`not exists (select 1 from career_run_report prior where prior.application_id=${outbox.applicationId}
+				scope ? and(eq(outbox.userId, scope.userId), inScope(scope.applicationId)) : sql`${outbox.retryAt} <= now()`,
+				sql`not exists (select 1 from career_run_report prior where prior.application_id is not distinct from ${outbox.applicationId}
 					and prior.user_id=${outbox.userId} and prior.ordinal < ${outbox.ordinal} and prior.retry_at is not null)`,
 			),
 		)
@@ -355,7 +387,7 @@ async function deliverOne(tx: DbOrTx, scope?: Scope) {
 				and(
 					eq(careerRun.id, event.runId),
 					eq(careerRun.userId, event.userId),
-					eq(careerRun.applicationId, event.applicationId),
+					eq(careerRun.applicationId, event.applicationId ?? ""),
 				),
 			);
 		if (run && event.id === buildReportId(run, run.status))

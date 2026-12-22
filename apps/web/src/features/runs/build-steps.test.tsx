@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testi
 import { beforeEach, afterEach, it, expect, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
+import { ORPCError } from "@orpc/client";
 import { QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
@@ -377,6 +378,55 @@ it("offers a jump only beside this run and falls back if its section is hidden",
 	);
 	fireEvent.click(await button("Steps"));
 	expect(await button("Hide steps")).toBeVisible();
+});
+it.each([
+	["failed", "Failed", "Retry", "retry"],
+	["paused", "Paused", "Resume now", "resume"],
+	["running", "Searching", null, null],
+	["completed", "Finished", null, null],
+] as const)(
+	"shows an AI search that is %s in its conversation, with what can be done",
+	async (status, word, name, call) => {
+		const run = { ...build(status), applicationId: null, procedure: "role-search" };
+		run.display = { ...run.display, subject: null, pause: null };
+		mount(run, card);
+		expect(await screen.findByText("AI search")).toBeVisible();
+		expect(document.body).toHaveTextContent(word);
+		fireEvent.click(await button("Steps"));
+		expect(await screen.findByRole("list", { name: "Search steps" })).toBeVisible();
+		for (const other of ["Retry", "Resume now", "Rebuild", "Start over", "Cancel this run"])
+			expect(screen.queryAllByRole("button", { name: other })).toHaveLength(other === name ? 1 : 0);
+		expect(screen.queryByRole("textbox")).toBeNull();
+		expect(document.body.textContent).not.toMatch(/private-|build/i);
+		if (!name) return;
+		api[call].mockRejectedValueOnce(new ORPCError("CONFLICT", { message: "private-error" }));
+		fireEvent.click(await button(name));
+		await waitFor(() => expect(api[call]).toHaveBeenCalledWith({ id: "run" }, { context: { accountId: "alice" } }));
+		await waitFor(() =>
+			expect(api.toast).toHaveBeenCalledWith({
+				type: "error",
+				description: "The AI search changed since. Check its steps before trying again.",
+			}),
+		);
+	},
+);
+it("offers no Retry on a failed AI search that needs a new one, and says why a Retry was refused", async () => {
+	const run = { ...build("failed"), applicationId: null, procedure: "role-search" };
+	run.display = { ...run.display, subject: null };
+	api.retry
+		.mockRejectedValueOnce(new ORPCError("CONFLICT", { data: { reason: "run-active" } }))
+		.mockRejectedValueOnce(new ORPCError("CONFLICT", { data: { reason: "run-superseded" } }));
+	mount(run, card);
+	fireEvent.click(await button("Steps"));
+	for (const description of ["An AI search is already running.", "A newer AI search has run since this one."]) {
+		if (description.startsWith("A newer"))
+			api.get.mockResolvedValue({ ...run, display: { ...run.display, retryable: false } });
+		await waitFor(() => expect(screen.getByRole("button", { name: "Retry" })).toBeEnabled());
+		fireEvent.click(await button("Retry"));
+		await waitFor(() => expect(api.toast).toHaveBeenLastCalledWith({ type: "error", description }));
+	}
+	await waitFor(() => expect(screen.queryByRole("button", { name: "Retry" })).toBeNull());
+	expect(screen.getByRole("list", { name: "Search steps" })).toBeVisible();
 });
 it("hides stale detail after a failed read and allows a fresh attempt", async () => {
 	api.get.mockRejectedValueOnce(new Error("private-error"));

@@ -9,6 +9,8 @@ import { client } from "@/libs/orpc/client";
 export type Build = RouterOutput["runs"]["get"];
 type Summary = RouterOutput["runs"]["forApplication"][number];
 export const latestBuild = (runs: Summary[]) => runs.find((r) => r.procedure === "resume-package") ?? null;
+/** An AI search, which has no application. */
+export const isSearch = (run: { procedure?: string | undefined }) => run.procedure === "role-search";
 export const active = (status?: Build["status"]) => status === "running" || status === "queued";
 
 export function useBuildScope() {
@@ -57,7 +59,9 @@ export function useBuild(id: string) {
 	const posting =
 		cached?.status === "paused" && cached.display.pause?.kind === "needs-input" && cached.display.pause.posting;
 	const run =
-		(query.isSuccess || posting) && cached?.id === id && cached.procedure === "resume-package" ? cached : null;
+		(query.isSuccess || posting) && cached?.id === id && (cached.procedure === "resume-package" || isSearch(cached))
+			? cached
+			: null;
 	const until =
 		run?.status === "paused" && run.display.pause?.kind === "provider-limit"
 			? run.display.pause.until?.getTime()

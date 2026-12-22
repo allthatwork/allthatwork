@@ -63,19 +63,21 @@ export function WaitingLine({ short, onOpen, onBuild }: WaitingLineProps) {
 					{short ? ":" : "."}
 				</strong>{" "}
 				{runs.map(({ applicationId, threadId, company, role, run }, index) => {
-					const name = company || role || t`Application`;
+					const name = company || role || (applicationId ? t`Application` : t`AI search`);
 					const style = "font-medium text-accent-text hover:underline";
 					const link = !threadId ? (
-						// Its conversation was archived or deleted: the application's Build section has the run and its Retry.
-						<Link
-							className={style}
-							to="/dashboard/applications/$applicationId/{-$tab}"
-							params={{ applicationId, tab: undefined }}
-							search={{ show: "build" }}
-							onClick={onBuild}
-						>
-							{name}
-						</Link>
+						applicationId && (
+							// Its conversation was archived or deleted: the application's Build section has the run and its Retry.
+							<Link
+								className={style}
+								to="/dashboard/applications/$applicationId/{-$tab}"
+								params={{ applicationId, tab: undefined }}
+								search={{ show: "build" }}
+								onClick={onBuild}
+							>
+								{name}
+							</Link>
+						)
 					) : onOpen ? (
 						<button type="button" className={style} onClick={() => onOpen(threadId)}>
 							{name}

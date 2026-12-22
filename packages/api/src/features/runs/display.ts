@@ -34,6 +34,7 @@ import {
 	SEARCH_TIMED_OUT,
 } from "../search/errors";
 import { ROLE_SEARCH } from "../search/procedure";
+import { canRetrySearch } from "../search/retry";
 
 type Run = typeof careerRun.$inferSelect;
 type Step = typeof careerRunStep.$inferSelect;
@@ -512,6 +513,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		stoppedAt: stopped?.position ?? null,
 		kept: steps.filter((s) => s.status === "done").map((s) => s.position),
 		failure: failed ? failure(run.error) : null,
+		...(failed && search && !(await canRetrySearch(tx, run)) ? { retryable: false } : {}),
 		pause: pause ? pauseInfo(pause, build) : null,
 		delivered: {
 			resumeId: notes ? await deliveredResume(tx, run, current) : null,

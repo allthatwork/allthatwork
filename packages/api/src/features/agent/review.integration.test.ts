@@ -1717,6 +1717,73 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 			parts: expect.arrayContaining([expect.objectContaining({ type: "tool-read_runs", state: "output-available" })]),
 		});
 	});
+	it("answers in the AI search conversation from the stored reasons and the search's steps, without asking", async () => {
+		const db = fixture.db;
+		if (!db) throw new Error("Missing fixture database");
+		const { textHash } = await import("../search/roles");
+		const description = "PRIVATE posting text";
+		await db.insert(tables.careerOpportunity).values({
+			id: "acme-role",
+			userId,
+			url: "https://jobs.example.test/acme",
+			role: "Platform engineer",
+			company: "Acme",
+			snippet: "",
+			description,
+			assessment: {
+				status: "scored",
+				score: 12,
+				terms: {
+					pay: null,
+					employment: null,
+					officeDays: null,
+					onCall: null,
+					travelPercent: null,
+					clearance: null,
+					seniority: null,
+				},
+				openChecked: true,
+				termsModel: "made-up-fast",
+				runId: "found-roles",
+				textHash: textHash(description),
+				tries: 0,
+				at: new Date().toISOString(),
+			},
+		});
+		await db
+			.insert(tables.careerRun)
+			.values({ id: "found-roles", userId, procedure: "role-search", status: "completed" });
+		await db.insert(tables.agentThread).values({
+			id: "search-chat",
+			userId,
+			scope: "career",
+			procedure: "role-search",
+			title: "AI search",
+			aiProviderId: "provider",
+		});
+		fixture.plan.push(
+			{ tool: "read_found_roles", input: { company: "Acme" } },
+			{ tool: "read_runs", input: {} },
+			{ text: "Acme scored 12, below your lowest score." },
+		);
+		const result = await send(
+			"search-chat",
+			{ applicationId: null, memory: true },
+			{ id: randomUUID(), role: "user", parts: [{ type: "text", text: "Why was Acme left out?" }] },
+		);
+		expect(fixture.prompts.at(-1)).toMatch(/score[^}]*12[^}]*minRoleScore/);
+		expect(fixture.prompts.at(-1)).toContain("found-roles");
+		expect(result.messages.at(-1)).toMatchObject({
+			metadata: { context: { runs: expect.arrayContaining([expect.objectContaining({ procedure: "role-search" })]) } },
+			parts: expect.arrayContaining([
+				expect.objectContaining({ type: "tool-read_found_roles", state: "output-available" }),
+				expect.objectContaining({ type: "tool-read_runs", state: "output-available" }),
+				expect.objectContaining({ type: "text", text: "Acme scored 12, below your lowest score." }),
+			]),
+		});
+		// A test below counts this account's runs.
+		await db.delete(tables.careerRun).where(eq(tables.careerRun.id, "found-roles"));
+	});
 	it("confirms a real marked build after setup has already saved the posting", async () => {
 		const db = fixture.db;
 		if (!db) throw new Error("Missing database");

@@ -7,11 +7,13 @@ import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLayoutEffect, useState } from "react";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { ReportAttention } from "./attention";
 
 type Row = {
 	run?: import("./conversations").Conversation["run"];
 	unread?: boolean;
+	procedure?: string | null;
 	id: string;
 	title: string;
 	scope: "career" | "application" | "document";
@@ -1071,4 +1073,67 @@ it("links a waiting run without a conversation to Build on its application, and 
 	expect(api.navigations.at(-1)?.to).toBe("/dashboard/applications/$applicationId/{-$tab}");
 	expect(api.starts).toBe(0);
 	expect(screen.getByText("1 run is waiting for you.")).toBeTruthy();
+});
+
+it("names a failed AI search in the waiting line and marks its conversation as a chat that needs the user", async () => {
+	const failed = {
+		id: "s",
+		status: "failed",
+		step: "Read the terms",
+		stoppedAt: 4,
+		pause: null,
+		summary: "At step 5, Read the terms",
+	} as const;
+	api.threads = [
+		row("search", "AI search", "2026-12-17T18:00:00Z", { run: failed, unread: true }),
+		row("chat", "A chat", "2026-12-17T17:00:00Z"),
+	];
+	api.attention = {
+		unread: 1,
+		total: 1,
+		runs: [{ applicationId: null, threadId: "search", company: "", role: "", run: failed }],
+	};
+	show("new");
+	const waiting = await screen.findByText("1 run is waiting for you.");
+	expect(waiting.parentElement?.textContent).toBe("1 run is waiting for you. AI search failed at Read the terms.");
+	expect(within(screen.getByRole("status")).getByRole("link", { name: "AI search" })).toHaveAttribute(
+		"href",
+		"/dashboard/dorel/search",
+	);
+	expect(list().textContent).toContain("Failed · at step 5, Read the terms");
+	fireEvent.click(screen.getByRole("button", { name: "Needs you 1" }));
+	expect(rowTitles()).toEqual(["AI search"]);
+	fireEvent.click(screen.getByRole("button", { name: "Chats" }));
+	expect(rowTitles()).toEqual(["AI search", "A chat"]);
+});
+
+it("says the assistant started the AI search conversation, and you every other", async () => {
+	api.threads = [
+		row("search", "AI search", "2026-12-17T18:00:00Z", { procedure: "role-search" }),
+		row("chat", "A chat", "2026-12-17T17:00:00Z", { procedure: null }),
+	];
+	show("search");
+	expect(await screen.findByText(new RegExp(`^Chat · ${ASSISTANT_NAME} started it `))).toBeTruthy();
+	fireEvent.click(screen.getByRole("link", { name: "A chat" }));
+	expect(await screen.findByText(/^Chat · you started it /)).toBeTruthy();
+});
+
+it("says why an older AI search conversation can't be unarchived while there is a live one", async () => {
+	api.threads = [
+		row("now", "AI search", "2026-12-17T18:00:00Z"),
+		row("old", "Older AI search", "2026-11-20T17:00:00Z", { archivedAt: new Date("2026-12-01T08:00:00Z") }),
+	];
+	api.update.mockImplementationOnce(() => {
+		throw new ORPCError("CONFLICT", { message: "The AI search already has a conversation." });
+	});
+	show();
+	await waitFor(() => expect(rowTitles()).toHaveLength(1));
+	fireEvent.click(screen.getByRole("button", { name: "Earlier conversations" }));
+	fireEvent.click(await within(list()).findByRole("button", { name: "More for Older AI search" }));
+	fireEvent.click(await screen.findByRole("menuitem", { name: "Unarchive" }));
+	await waitFor(() =>
+		expect(api.toasts.map((toast) => toast.description)).toContain(
+			"The AI search already has a conversation. Archive that one first, then unarchive this one.",
+		),
+	);
 });

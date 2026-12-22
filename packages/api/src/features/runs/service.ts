@@ -11,6 +11,8 @@ import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { lockUser } from "../documents/ownership";
 import { reportRun } from "../dorel/reports";
+import { ROLE_SEARCH } from "../search/procedure";
+import { newerSearch } from "../search/retry";
 import { presentRun } from "./display";
 import { RUNS_FOR_APPLICATION_MAX } from "./limits";
 import { currentOutputs, nextWork, toJson } from "./procedure";
@@ -176,9 +178,17 @@ async function assertNotInTrash(tx: DbOrTx, { userId, applicationId }: typeof ta
 /**
  * A job's build run can be retried on its own only while it is the job's newest build run and the job still shows that
  * it failed: an older run would build beside the newer one, and once the job was cleared, queued again, claimed by an
- * outside agent or put in Trash, a retry would build it beside whoever has it now.
+ * outside agent or put in Trash, a retry would build it beside whoever has it now. An AI search is retried only while it
+ * is the account's newest.
  */
 async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$inferSelect) {
+	const newer = run.procedure === ROLE_SEARCH ? await newerSearch(tx, run) : null;
+	// Beside an active one the retry is refused as it is queued (`holdingApplication`).
+	if (newer && !(ACTIVE_RUN_STATUSES as readonly string[]).includes(newer.status))
+		throw new ORPCError("CONFLICT", {
+			message: "A newer AI search has run since this one. Start a new search instead.",
+			data: { reason: "run-superseded" },
+		});
 	if (!isCardBuild(run)) return assertNotInTrash(tx, run);
 	const newest = await latestBuild(tx, run.userId, run.applicationId, run.procedure);
 	if (newest?.id !== run.id)

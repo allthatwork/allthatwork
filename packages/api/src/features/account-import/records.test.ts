@@ -13,6 +13,7 @@ import {
 	resumeRecord,
 	resumeVersionRecord,
 	scheduleRecord,
+	threadRecord,
 	stageRecord,
 } from "./records";
 
@@ -37,6 +38,13 @@ describe("resumeRecord resumePages", () => {
 		expect(resumeRecord.parse({ ...record, resumePages: 1.5 }).resumePages).toBeNull();
 		expect(resumeRecord.parse({ ...record, resumePages: "3" }).resumePages).toBeNull();
 	});
+});
+
+it("keeps the AI search's conversation, and reads a missing or unknown procedure as none", () => {
+	const thread = { id: "thread", scope: "career" };
+	expect(threadRecord.parse({ ...thread, procedure: "role-search" }).procedure).toBe("role-search");
+	for (const given of [{}, { procedure: null }, { procedure: "resume-package" }, { procedure: 7 }])
+		expect(threadRecord.parse({ ...thread, ...given }).procedure).toBeNull();
 });
 
 it("leaves space to append after imported messages", () => {

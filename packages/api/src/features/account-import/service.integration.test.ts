@@ -461,6 +461,37 @@ describe.skipIf(!databaseUrl)("account import", () => {
 		});
 	});
 
+	it("keeps one live AI search conversation, the account's own before an imported one", async () => {
+		const search = { scope: "career", title: "AI search", procedure: "role-search" };
+		const user = `search-${randomUUID()}`;
+		await getDb()
+			.insert(tables.user)
+			.values({ id: user, name: user, email: `${user}@example.test`, username: user, displayUsername: user });
+		const importing = (threads: Record<string, unknown>[]) =>
+			service.run(user, { area: "coach", mode: "append", ids: {}, threads, messages: [], transcripts: [] });
+		const saved = async () =>
+			(await getDb().select().from(tables.agentThread).where(eq(tables.agentThread.userId, user)))
+				.map(({ title, procedure, archivedAt }) => [title, procedure, archivedAt === null])
+				.sort();
+		try {
+			await importing([
+				{ ...search, id: "search" },
+				{ ...search, id: "job", title: "A job", scope: "application" },
+				{ id: "chat", scope: "career", title: "Chat" },
+			]);
+			const first = [
+				["A job", null, true],
+				["AI search", "role-search", true],
+				["Chat", null, true],
+			];
+			expect(await saved()).toEqual(first);
+			await importing([{ ...search, id: "again", title: "Theirs" }]);
+			expect(await saved()).toEqual([...first, ["Theirs", "role-search", false]]);
+		} finally {
+			await getDb().delete(tables.user).where(eq(tables.user.id, user));
+		}
+	});
+
 	it("skips facts the account already has and maps records to them", async () => {
 		const again = await service.run(userId, {
 			area: "knowledge",

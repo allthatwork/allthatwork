@@ -224,6 +224,7 @@ function toThreadSummary(row: ThreadSummaryRow) {
 			: {}),
 		...(row.messageCount !== undefined ? { messageCount: row.messageCount } : {}),
 		review: row.review === true,
+		procedure: row.procedure,
 		status: row.status,
 		scope: (row.scope ?? "document") as "document" | "application" | "career",
 		applicationId: row.applicationId ?? null,
@@ -596,9 +597,15 @@ function persistTurn(
 	});
 }
 
+const usedRunSchema = z.object({
+	id: z.string(),
+	applicationId: z.string().nullable(),
+	company: z.string().nullable(),
+	procedure: z.string().optional(),
+}) satisfies z.ZodType<UsedRun>;
 const priorRuns = z.object({
 	context: z.object({
-		runs: z.array(z.object({ id: z.string(), applicationId: z.string().nullable(), company: z.string().nullable() })),
+		runs: z.array(usedRunSchema),
 	}),
 });
 function updateAssistantToolResultMessage(input: {
@@ -1359,15 +1366,23 @@ async function threadSummaries(userId: string, where: SQL | undefined, limit = T
 		.orderBy(desc(schema.agentThread.lastMessageAt), desc(schema.agentThread.id))
 		.limit(limit)
 		.offset(offset);
-	const { conversationRuns } = await import("../dorel/attention");
-	const runs = await conversationRuns(
-		userId,
-		rows.flatMap((row) => (row.scope === "application" && row.applicationId ? [row.applicationId] : [])),
-	);
+	const { conversationRuns, stoppedSearch } = await import("../dorel/attention");
+	const [runs, search] = await Promise.all([
+		conversationRuns(
+			userId,
+			rows.flatMap((row) => (row.scope === "application" && row.applicationId ? [row.applicationId] : [])),
+		),
+		rows.some((row) => row.procedure) ? stoppedSearch(userId) : null,
+	]);
 	return rows.map((row) => ({
 		...toThreadSummary(row),
 		unread: row.unread,
-		run: row.scope === "application" && row.applicationId ? (runs.get(row.applicationId) ?? null) : null,
+		run:
+			row.scope === "application" && row.applicationId
+				? (runs.get(row.applicationId) ?? null)
+				: row.id === search?.threadId
+					? search.run
+					: null,
 	}));
 }
 
@@ -1385,17 +1400,18 @@ function threadMatches(query: string) {
 	))`;
 }
 
-type ThreadSubject = Pick<AgentThreadRecord, "scope" | "applicationId" | "workingResumeId" | "coverLetterId">;
+type ThreadSubject = Pick<AgentThreadRecord, "scope" | "coverLetterId">;
 
 /** What the live-conversation indexes on agent_threads say a subject already has. */
 const SUBJECT_TAKEN = {
 	application: "This application already has a conversation.",
+	career: "The AI search already has a conversation.",
 	resume: "This resume already has a conversation.",
 	letter: "This cover letter already has a conversation.",
 };
 const subjectTaken = (thread: ThreadSubject) =>
-	thread.scope === "application"
-		? SUBJECT_TAKEN.application
+	thread.scope === "application" || thread.scope === "career"
+		? SUBJECT_TAKEN[thread.scope]
 		: thread.coverLetterId
 			? SUBJECT_TAKEN.letter
 			: SUBJECT_TAKEN.resume;
