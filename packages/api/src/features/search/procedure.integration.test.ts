@@ -5,7 +5,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as tables from "@reactive-resume/db/schema";
@@ -14,8 +14,8 @@ import { roleAssessmentSchema } from "@reactive-resume/schema/role-search";
 import { truncateCascade } from "../../test-database";
 import { encryptCredential } from "../ai/credentials";
 import { WebAccessError } from "../web-access/contracts";
-import { CONNECTION_CHANGED, SEARCH_TIMED_OUT, TERMS_UNREADABLE } from "./errors";
-import { TERMS_SYSTEM } from "./prompts";
+import { CONNECTION_CHANGED, NO_KNOWLEDGE, REPLIES_UNREADABLE, SEARCH_TIMED_OUT } from "./errors";
+import { SCORE_SYSTEM, TERMS_SYSTEM } from "./prompts";
 import { textHash } from "./roles";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
@@ -55,9 +55,13 @@ vi.mock("../web-access/credentials", async (original) => {
 	return { webAccessService: { ...actual.webAccessService, resolve: async () => web.connection } };
 });
 type Asked = { text: string; prompt: unknown; model: string; action: string; maxOutputTokens: number | undefined };
+type ScoreSent = { posting: { text: string }; facts: { id: string }[]; stories: { id: string }[] };
 const ai = vi.hoisted(() => ({
 	asked: [] as Asked[],
 	reply: (_text: string, _signal?: AbortSignal): string | Promise<string> => "",
+	/** Requests to score a role, apart from the ones above, which read terms. */
+	scoring: [] as (Asked & { sent: ScoreSent })[],
+	score: (_sent: ScoreSent, _signal?: AbortSignal): string | Promise<string> => "",
 }));
 vi.mock("../ai/service", async (original) => ({
 	...(await original<typeof import("../ai/service")>()),
@@ -67,9 +71,18 @@ vi.mock("../ai/service", async (original) => ({
 			doGenerate: async ({ prompt, maxOutputTokens, abortSignal }) => {
 				const last = prompt.at(-1)?.content;
 				const text = Array.isArray(last) && last[0]?.type === "text" ? last[0].text : "";
-				ai.asked.push({ text, prompt, model, action: usage.action, maxOutputTokens });
+				const asked = { text, prompt, model, action: usage.action, maxOutputTokens };
+				let reply: string | Promise<string>;
+				if (JSON.stringify(prompt[0]).includes("how well one job posting fits")) {
+					const sent = JSON.parse(text);
+					ai.scoring.push({ ...asked, sent });
+					reply = ai.score(sent, abortSignal);
+				} else {
+					ai.asked.push(asked);
+					reply = ai.reply(text, abortSignal);
+				}
 				return {
-					content: [{ type: "text", text: await ai.reply(text, abortSignal) }],
+					content: [{ type: "text", text: await reply }],
 					finishReason: { unified: "stop", raw: "stop" },
 					usage: {
 						inputTokens: { total: 10, noCache: 10, cacheRead: 0, cacheWrite: 0 },
@@ -98,6 +111,14 @@ const silent: RoleTerms = {
 	seniority: null,
 };
 const saying = (terms: Partial<RoleTerms> = {}) => JSON.stringify({ ...silent, ...terms });
+const scoring = (values: object = {}) =>
+	JSON.stringify({
+		strengths: [{ text: "Runs Kubernetes", factIds: ["kubernetes"] }],
+		gaps: ["No Rust yet"],
+		note: "Close to your work.",
+		score: 84,
+		...values,
+	});
 const refuses = (statusCode: number, headers: Record<string, string> = {}) =>
 	new APICallError({
 		message: "made-up refusal echoing the posting",
@@ -158,6 +179,8 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		web.read.mockImplementation(async (url: string) => ({ text: `Fresh text of ${url}`, closesAt: null }));
 		ai.asked.length = 0;
 		ai.reply = () => saying();
+		ai.scoring.length = 0;
+		ai.score = () => scoring();
 		await truncateCascade(pool, ["user", "job_board"]);
 		const suffix = randomUUID().slice(0, 8);
 		for (const id of ["alice", "bob"]) {
@@ -179,18 +202,50 @@ describe.skipIf(!databaseUrl)("role search", () => {
 					provider: "openai",
 					model: "made-up-main",
 					fastModel: "made-up-fast",
+					capableModel: "made-up-capable",
 					enabled: true,
 					isDefault: true,
 					testStatus: "success",
 					...encryptCredential("made-up-key"),
 				});
 		}
+		await addFact("kubernetes", { text: "Ran Kubernetes clusters" });
 	});
 
 	afterEach(() => {
 		procedure.enableRoleSearch(false);
 		vi.useRealTimers();
 	});
+
+	const addFact = async (id: string, values: Partial<typeof tables.careerFact.$inferInsert> = {}) => {
+		await getDb()
+			.insert(tables.careerFact)
+			.values({
+				id,
+				userId: "alice",
+				text: `Fact ${id}`,
+				category: "accomplishment",
+				source: { kind: "manual", id, quote: id },
+				sourceKey: id,
+				...values,
+			});
+	};
+	const prefer = async (values: object, aiLimits: object = {}) => {
+		const data = careerProfileDataSchema.parse(values);
+		await getDb()
+			.insert(tables.careerProfile)
+			.values({ userId: "alice", data, aiLimits: aiLimits as never })
+			.onConflictDoUpdate({ target: tables.careerProfile.userId, set: { data } });
+	};
+	/** Which roles' postings were sent to be scored, in order. */
+	const scoredTexts = () => ai.scoring.map(({ sent }) => sent.posting.text);
+	const inOffice = { officeDays: { value: 5, quote: "Text of" } };
+	/** Waits until the call is stopped, as a slow provider's would be. */
+	const never = (signal?: AbortSignal) =>
+		new Promise<string>((_resolve, reject) => {
+			if (signal?.aborted) return reject(signal.reason);
+			signal?.addEventListener("abort", () => reject(signal.reason));
+		});
 
 	type Role = typeof tables.careerOpportunity.$inferInsert;
 	/** A found role whose page was read an hour ago, so a search takes its text as it is. */
@@ -289,14 +344,16 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		expect(run.status).toBe("completed");
 		expect(outputs(run)).toMatchObject({
 			read: { closed: 2 },
-			terms: { read: 4, failed: 0, left: 0 },
-			finish: { read: 6, closed: 2, terms: 4, leftOut: 1, failed: 0, left: 0 },
+			terms: { read: 4, kept: 0, failed: 0, left: 0 },
+			score: { scored: 3, leftOut: 1, failed: 0, left: 0 },
+			finish: { read: 6, closed: 2, terms: 4, leftOut: 1, scored: 3, good: 3, failed: 0, left: 0 },
 		});
 		expect(run.steps.map(({ display }) => [display.label, display.summary])).toEqual([
 			["Choose the roles", "Chose 6 roles."],
 			["Check they're open", "3 open, 2 closed, 1 couldn't be checked."],
 			["Read the terms", "4 read."],
-			["Finish", "4 with terms, 1 left out by a dealbreaker, 2 closed."],
+			["Score against Knowledge", "3 scored, 1 left out by a dealbreaker."],
+			["Finish", "4 with terms, 3 scored, 3 at or above your lowest score, 1 left out by a dealbreaker, 2 closed."],
 		]);
 		expect(run.steps[2]).toMatchObject({ model: "made-up-fast", usage: { inputTokens: 40, outputTokens: 20 } });
 
@@ -331,7 +388,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		expect(await roleOf("page-broken")).toMatchObject({
 			description: "Text of page-broken",
 			closedAt: null,
-			assessment: { status: "terms", openChecked: false },
+			assessment: { status: "scored", openChecked: false },
 		});
 		// Discovery rereads pages by this date, so a search that didn't read the page leaves it.
 		const recent = await roleOf("page-recent");
@@ -373,7 +430,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	it("picks what New roles shows and still needs reading, newest find first, up to the number asked for", async () => {
 		await getDb()
 			.insert(tables.careerProfile)
-			.values({ userId: "alice", data: careerProfileDataSchema.parse({ excludeTitles: ["intern"] }) });
+			.values({
+				userId: "alice",
+				data: careerProfileDataSchema.parse({ excludeTitles: ["intern"], maxOfficeDays: 2 }),
+			});
 		await getDb()
 			.insert(tables.application)
 			.values({ id: "app", userId: "alice", company: "Fictional", role: "Engineer" });
@@ -383,8 +443,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			firstSeenAt: ago(1),
 			assessment: assessed("newest", { status: "failed", terms: null, tries: 2 }),
 		});
-		// None of these: read before, failed three times, tracked, dismissed, closed, a title left out, another account's.
-		await role("read", { assessment: assessed("read") });
+		// None of these: scored, left out by a dealbreaker, no text to score, failed three times, tracked, dismissed, closed, a title left out, another account's.
+		await role("scored", { assessment: assessed("scored", { status: "scored", score: 70 }) });
+		await role("blocked", { assessment: assessed("blocked", { terms: { ...silent, ...inOffice } }) });
+		await role("no-text", { description: "", assessment: assessed("", { textHash: textHash("") }) });
 		await role("given-up", { assessment: assessed("given-up", { status: "failed", terms: null, tries: 3 }) });
 		await role("tracked", { trackedApplicationId: "app" });
 		await role("dismissed", { dismissedAt: new Date() });
@@ -393,7 +455,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		await role("bobs", { userId: "bob" });
 
 		const shown = (await jobs.opportunities("alice")).map((row) => row.id).sort();
-		expect(shown).toEqual(["given-up", "middle", "newest", "oldest", "read", "tracked"]);
+		expect(shown).toEqual(["blocked", "given-up", "middle", "newest", "no-text", "oldest", "scored", "tracked"]);
 		const first = await drive((await start(2)).id);
 		expect(outputs(first)["setup"]).toEqual({ roles: ["newest", "middle"] });
 		const second = await drive((await start()).id);
@@ -404,9 +466,18 @@ describe.skipIf(!databaseUrl)("role search", () => {
 	it("completes with zero counts and no AI call when nothing waits", async () => {
 		const run = await drive((await start()).id);
 		expect(run.status).toBe("completed");
-		expect(outputs(run)["finish"]).toEqual({ read: 0, closed: 0, terms: 0, leftOut: 0, failed: 0, left: 0 });
+		expect(outputs(run)["finish"]).toEqual({
+			read: 0,
+			closed: 0,
+			terms: 0,
+			leftOut: 0,
+			scored: 0,
+			good: 0,
+			failed: 0,
+			left: 0,
+		});
 		expect(run.steps[0]?.display.summary).toBe("No roles to read.");
-		expect(ai.asked).toEqual([]);
+		expect([...ai.asked, ...ai.scoring]).toEqual([]);
 	});
 
 	it("reads a page through the web connection when the built-in reader gives nothing", async () => {
@@ -473,7 +544,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			"Text of three",
 			"Text of four",
 		]);
-		expect(outputs(run)["terms"]).toEqual({ read: 4, failed: 0, left: 0 });
+		expect(outputs(run)["terms"]).toEqual({ read: 4, kept: 0, failed: 0, left: 0 });
 	});
 
 	it("pauses at the provider's limit until its reset, then goes on by itself with the roles that are left", async () => {
@@ -513,7 +584,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		await worker.workNextRun();
 		const run = await drive(id);
 		expect(run.status).toBe("completed");
-		expect(outputs(run)["terms"]).toEqual({ read: 3, failed: 0, left: 0 });
+		expect(outputs(run)["terms"]).toEqual({ read: 3, kept: 0, failed: 0, left: 0 });
 		expect([askedFor("Text of one"), askedFor("Text of two"), askedFor("Text of three")]).toEqual([1, 2, 1]);
 	});
 
@@ -549,7 +620,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 
 	it("tries a role again after a transient error or an unreadable reply, then leaves it as failed and goes on", async () => {
 		await role("flaky", { firstSeenAt: ago(1) });
-		await role("hopeless", { firstSeenAt: ago(2), assessment: assessed("hopeless", { status: "failed", tries: 1 }) });
+		await role("hopeless", {
+			firstSeenAt: ago(2),
+			assessment: assessed("hopeless", { status: "failed", terms: null, tries: 1 }),
+		});
 		await role("refused", { firstSeenAt: ago(3) });
 		await role("fine", { firstSeenAt: ago(4) });
 		ai.reply = (text) => {
@@ -565,7 +639,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		expect(askedFor("Text of flaky")).toBe(3);
 		expect(askedFor("Text of hopeless")).toBe(3);
 		expect(askedFor("Text of refused")).toBe(1);
-		expect((await roleOf("flaky")).assessment).toMatchObject({ status: "terms", tries: 0 });
+		expect((await roleOf("flaky")).assessment).toMatchObject({ status: "scored", tries: 0 });
 		expect((await roleOf("hopeless")).assessment).toMatchObject({ status: "failed", terms: null, tries: 2 });
 		expect((await roleOf("refused")).assessment).toMatchObject({ status: "failed", tries: 1 });
 	});
@@ -576,14 +650,18 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		ai.reply = () => "No JSON here.";
 		const { id } = await start();
 		const run = await drive(id);
-		expect(run).toMatchObject({ status: "failed", error: TERMS_UNREADABLE, display: { failure: TERMS_UNREADABLE } });
+		expect(run).toMatchObject({
+			status: "failed",
+			error: REPLIES_UNREADABLE,
+			display: { failure: REPLIES_UNREADABLE },
+		});
 		expect((await roleOf("two")).assessment).toMatchObject({ status: "failed", tries: 1, runId: id });
 		// Two roles, three tries of the step, three asks each.
 		expect(ai.asked).toHaveLength(18);
 
 		ai.reply = () => saying();
 		await runs.retryRun("alice", id);
-		expect(outputs(await drive(id))["terms"]).toEqual({ read: 2, failed: 0, left: 0 });
+		expect(outputs(await drive(id))["terms"]).toEqual({ read: 2, kept: 0, failed: 0, left: 0 });
 	});
 
 	it("names the time limit a search uses when every call times out", async () => {
@@ -622,7 +700,7 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		await runs.resumeRun("alice", id);
 		const run = await drive(id);
 		expect(run.status).toBe("completed");
-		expect(outputs(run)["terms"]).toEqual({ read: 2, failed: 1, left: 0 });
+		expect(outputs(run)["terms"]).toEqual({ read: 2, kept: 0, failed: 1, left: 0 });
 		expect((await roleOf("three")).assessment).toMatchObject({ status: "failed", tries: 1, runId: id });
 	});
 
@@ -690,9 +768,410 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			return saying();
 		};
 		const run = await drive((await start()).id);
-		expect(outputs(run)["terms"]).toEqual({ read: 1, failed: 0, left: 0 });
+		expect(outputs(run)["terms"]).toEqual({ read: 1, kept: 0, failed: 0, left: 0 });
 		expect(ai.asked).toHaveLength(1);
 	});
+
+	it("scores each role that passes the dealbreakers with the capable model, and sends no fact for the others", async () => {
+		await prefer({ maxOfficeDays: 2, targetRoles: ["Platform engineer"], priorities: "Calm teams" });
+		for (const [at, id] of ["good", "office", "weak"].entries()) await role(id, { firstSeenAt: ago(at + 1) });
+		ai.reply = (text) => saying(text === "Text of office" ? inOffice : {});
+		ai.score = ({ posting }) => scoring(posting.text === "Text of weak" ? { score: 41, strengths: [] } : {});
+		const { id } = await start();
+		const run = await drive(id);
+		expect(run.status).toBe("completed");
+		expect(outputs(run)).toMatchObject({
+			score: { scored: 2, leftOut: 1, failed: 0, left: 0 },
+			finish: { terms: 3, leftOut: 1, scored: 2, good: 1 },
+		});
+		expect(run.steps[3]).toMatchObject({ key: "score", model: "made-up-capable", usage: { inputTokens: 20 } });
+
+		expect(scoredTexts()).toEqual(["Text of good", "Text of weak"]);
+		expect(ai.scoring[0]).toMatchObject({
+			model: "made-up-capable",
+			action: "role-search",
+			sent: {
+				terms: silent,
+				targetRoles: ["Platform engineer"],
+				priorities: "Calm teams",
+				facts: [{ id: "kubernetes", text: "Ran Kubernetes clusters" }],
+			},
+		});
+		expect(JSON.stringify(ai.scoring[0]?.prompt)).toContain(JSON.stringify(SCORE_SYSTEM).slice(1, -1));
+		// The role left out was only ever asked about without anything of the user's.
+		for (const { prompt } of ai.asked) expect(JSON.stringify(prompt)).not.toMatch(/Kubernetes clusters|Calm teams/);
+
+		const good = await roleOf("good");
+		expect(roleAssessmentSchema.parse(good.assessment)).toEqual({
+			status: "scored",
+			terms: silent,
+			openChecked: true,
+			termsModel: "made-up-fast",
+			score: 84,
+			note: "Close to your work.",
+			strengths: [{ text: "Runs Kubernetes", factIds: ["kubernetes"] }],
+			gaps: ["No Rust yet"],
+			scoreModel: "made-up-capable",
+			scoredAt: expect.any(String),
+			runId: id,
+			textHash: textHash("Text of good"),
+			tries: 0,
+			at: expect.any(String),
+		});
+		// Below the lowest score the user keeps, and saved all the same.
+		expect((await roleOf("weak")).assessment).toMatchObject({ status: "scored", score: 41 });
+		const office = (await roleOf("office")).assessment;
+		expect(office).toMatchObject({ status: "terms", runId: id });
+		expect(office).not.toHaveProperty("score");
+	});
+
+	it("scores a role it left out once the dealbreaker is cleared, without reading its terms again", async () => {
+		await prefer({ maxOfficeDays: 2 });
+		await role("office");
+		await role("gone", { firstSeenAt: ago(2) });
+		ai.reply = () => saying(inOffice);
+		await drive((await start()).id);
+		expect(ai.scoring).toEqual([]);
+		expect(outputs(await drive((await start()).id))["setup"]).toEqual({ roles: [] });
+
+		await prefer({});
+		// A day later its page is opened again, and that one says the other role has closed.
+		const checkedAt = ago(30).toISOString();
+		await getDb()
+			.update(tables.careerOpportunity)
+			.set({ discoverySource: { query: "platform", checkedAt } });
+		web.read.mockImplementation(async (url: string) =>
+			url.endsWith("gone") ? "closed" : { text: "Text of office", closesAt: null },
+		);
+		ai.asked.length = 0;
+		const run = await drive((await start()).id);
+		expect(outputs(run)).toMatchObject({
+			read: { closed: 1 },
+			terms: { read: 0, kept: 1, failed: 0 },
+			finish: { terms: 1, scored: 1, leftOut: 0, closed: 1 },
+		});
+		expect(run.steps[2]?.display.summary).toBe("0 read, 1 read before.");
+		expect(ai.asked).toEqual([]);
+		expect(scoredTexts()).toEqual(["Text of office"]);
+		expect((await roleOf("office")).assessment).toMatchObject({
+			status: "scored",
+			terms: { ...silent, ...inOffice },
+			termsModel: "made-up-fast",
+			score: 84,
+		});
+		expect((await roleOf("gone")).assessment).not.toHaveProperty("score");
+	});
+
+	it("sends only shared Knowledge that is switched on when each call is prepared", async () => {
+		await getDb()
+			.insert(tables.application)
+			.values({ id: "app", userId: "alice", company: "Fictional", role: "Engineer" });
+		await getDb().insert(tables.careerFactGroup).values({ userId: "alice", group: "health", private: true });
+		await addFact("private", { group: "health" });
+		await addFact("private-below", { group: "health/more" });
+		await addFact("off", { status: "excluded" });
+		await addFact("archived", { status: "archived" });
+		await addFact("one-job", { applicationId: "app" });
+		await addFact("later-off");
+		await addFact("retried-off");
+		await addFact("bobs", { userId: "bob" });
+		const data = { situation: "", task: "", action: "", result: "", reflection: "", tags: [], applicationId: null };
+		await getDb()
+			.insert(tables.careerStory)
+			.values([
+				{ id: "told", userId: "alice", data: { ...data, title: "Told", factIds: ["kubernetes"] } },
+				{ id: "untold", userId: "alice", data: { ...data, title: "Untold", factIds: ["private"] } },
+				{ id: "later", userId: "alice", data: { ...data, title: "Later", factIds: ["later-off"] } },
+			] as never);
+		await role("one", { firstSeenAt: ago(1) });
+		await role("two", { firstSeenAt: ago(2) });
+		const switchOff = (id: string) =>
+			getDb().update(tables.careerFact).set({ status: "excluded" }).where(eq(tables.careerFact.id, id));
+		ai.score = async () => {
+			// While the first role is scored, then between two tries for the second.
+			if (ai.scoring.length === 1) await switchOff("later-off");
+			if (ai.scoring.length === 2) {
+				await switchOff("retried-off");
+				throw refuses(503);
+			}
+			return scoring();
+		};
+		expect((await drive((await start()).id)).status).toBe("completed");
+		expect(
+			ai.scoring.map(({ sent }) => [sent.facts.map(({ id }) => id).sort(), sent.stories.map(({ id }) => id).sort()]),
+		).toEqual([
+			[
+				["kubernetes", "later-off", "retried-off"],
+				["later", "told"],
+			],
+			[["kubernetes", "retried-off"], ["told"]],
+			[["kubernetes"], ["told"]],
+		]);
+	});
+
+	it.each(["between two tries", "while it waits its turn", "during a pause"])(
+		"sends nothing more for a role a dealbreaker set %s leaves out",
+		async (when) => {
+			await role("one", { firstSeenAt: ago(1) });
+			await role("two", { firstSeenAt: ago(2) });
+			ai.reply = (text) => saying(text === "Text of two" ? inOffice : {});
+			ai.score = async ({ posting }) => {
+				const second = posting.text === "Text of two";
+				if (when === "while it waits its turn" ? !second : second) await prefer({ maxOfficeDays: 2 });
+				if (second) throw refuses(when === "during a pause" ? 429 : 503);
+				return scoring();
+			};
+			const { id } = await start();
+			if (when === "during a pause") {
+				expect((await drive(id)).status).toBe("paused");
+				await runs.resumeRun("alice", id);
+			}
+			const run = await drive(id);
+			expect(run.status).toBe("completed");
+			expect(outputs(run)["score"]).toEqual({ scored: 1, leftOut: 1, failed: 0, left: 0 });
+			expect(scoredTexts()).toEqual(["Text of one", ...(when === "while it waits its turn" ? [] : ["Text of two"])]);
+			expect((await roleOf("two")).assessment).toMatchObject({ status: "terms", tries: 0 });
+		},
+	);
+
+	it("doesn't score a finished role again after the worker stops halfway through the scores", async () => {
+		for (const [at, id] of ["one", "two", "three"].entries()) await role(id, { firstSeenAt: ago(at + 1) });
+		const { id } = await start();
+		const stop = new AbortController();
+		ai.score = ({ posting }, signal) => {
+			if (posting.text !== "Text of two" || stop.signal.aborted) return scoring();
+			stop.abort();
+			return never(signal);
+		};
+		while (!stop.signal.aborted) await worker.workNextRun(undefined, stop.signal);
+		expect((await runOf(id)).status).toBe("queued");
+		expect((await roleOf("one")).assessment).toMatchObject({ status: "scored", runId: id });
+		expect((await roleOf("two")).assessment).toMatchObject({ status: "terms", runId: id });
+
+		const run = await drive(id);
+		expect(run.status).toBe("completed");
+		expect(scoredTexts()).toEqual(["Text of one", "Text of two", "Text of two", "Text of three"]);
+		expect(ai.asked).toHaveLength(3);
+		expect(outputs(run)["score"]).toEqual({ scored: 3, leftOut: 0, failed: 0, left: 0 });
+	});
+
+	it("pauses the scores at the provider's limit until its reset, then scores the roles that are left", async () => {
+		for (const [at, id] of ["one", "two", "three"].entries()) await role(id, { firstSeenAt: ago(at + 1) });
+		vi.useFakeTimers({ toFake: ["Date"], shouldAdvanceTime: true });
+		let limited = true;
+		ai.score = ({ posting }) => {
+			if (posting.text === "Text of two" && limited) throw refuses(429, { "retry-after": "600" });
+			return scoring();
+		};
+		const { id } = await start();
+		const paused = await drive(id);
+		expect(paused.status).toBe("paused");
+		expect(paused.display.pause).toMatchObject({ provider: "Made-up alice" });
+		expect((await runOf(id)).pauseReason).toMatchObject({
+			kind: "provider-limit",
+			step: "score",
+			detail: { limited: [{ connection: { id: "alice-ai", model: "made-up-capable" } }] },
+		});
+		const until = paused.display.pause?.kind === "provider-limit" ? paused.display.pause.until : null;
+		expect(await worker.workNextRun()).toBe(false);
+
+		limited = false;
+		vi.setSystemTime((until?.getTime() ?? 0) + 1);
+		await worker.workNextRun();
+		const run = await drive(id);
+		expect(run.status).toBe("completed");
+		expect(scoredTexts()).toEqual(["Text of one", "Text of two", "Text of two", "Text of three"]);
+		expect(ai.asked).toHaveLength(3);
+	});
+
+	it("ends with the scores it has when the provider is still at its limit after 24 hours", async () => {
+		await role("one", { firstSeenAt: ago(1) });
+		await role("two", { firstSeenAt: ago(2) });
+		ai.score = ({ posting }) => {
+			if (posting.text === "Text of two") throw refuses(402);
+			return scoring();
+		};
+		const { id } = await start();
+		await getDb()
+			.update(tables.careerRun)
+			.set({ createdAt: ago(25) })
+			.where(eq(tables.careerRun.id, id));
+		const run = await drive(id);
+		expect(run.status).toBe("completed");
+		expect(run.steps[3]?.display.summary).toBe("1 scored, 1 left for the next search.");
+		expect(outputs(run)["finish"]).toMatchObject({ terms: 2, scored: 1, left: 1 });
+
+		ai.score = () => scoring();
+		const next = await drive((await start()).id);
+		expect(outputs(next)).toMatchObject({ setup: { roles: ["two"] }, terms: { kept: 1 }, score: { scored: 1 } });
+		expect(ai.asked).toHaveLength(2);
+	});
+
+	it("keeps the terms of a role whose score failed, and scores it in a later search, three searches at most", async () => {
+		await role("fine", { firstSeenAt: ago(1) });
+		await role("mute", { firstSeenAt: ago(2) });
+		ai.score = ({ posting }) => (posting.text === "Text of mute" ? scoring({ score: undefined }) : scoring());
+		const { id } = await start();
+		expect(outputs(await drive(id))["score"]).toEqual({ scored: 1, leftOut: 0, failed: 1, left: 0 });
+		// A reply without a score is asked for again, twice by default.
+		expect(scoredTexts().filter((text) => text === "Text of mute")).toHaveLength(3);
+		expect((await roleOf("mute")).assessment).toMatchObject({
+			status: "failed",
+			terms: silent,
+			termsModel: "made-up-fast",
+			tries: 1,
+			runId: id,
+		});
+		for (const tries of [2, 3]) {
+			await role(`fine-${tries}`);
+			expect(outputs(await drive((await start()).id))["terms"]).toMatchObject({ read: 1, kept: 1 });
+			expect((await roleOf("mute")).assessment).toMatchObject({ status: "failed", terms: silent, tries });
+		}
+		expect(outputs(await drive((await start()).id))["setup"]).toEqual({ roles: [] });
+		expect(askedFor("Text of mute")).toBe(1);
+	});
+
+	it("fails when no role could be scored, beside one it left out, and scores them all on Retry", async () => {
+		await prefer({ maxOfficeDays: 2 });
+		for (const [at, id] of ["one", "two", "office"].entries()) await role(id, { firstSeenAt: ago(at + 1) });
+		ai.reply = (text) => saying(text === "Text of office" ? inOffice : {});
+		ai.score = () => "I'd rather not.";
+		const { id } = await start();
+		expect(await drive(id)).toMatchObject({ status: "failed", display: { failure: REPLIES_UNREADABLE } });
+		expect((await roleOf("two")).assessment).toMatchObject({ status: "failed", terms: silent, tries: 1 });
+		// Two roles, three tries of the step, three asks each.
+		expect(ai.scoring).toHaveLength(18);
+
+		ai.score = () => scoring();
+		await runs.retryRun("alice", id);
+		expect(outputs(await drive(id))["score"]).toEqual({ scored: 2, leftOut: 1, failed: 0, left: 0 });
+		expect(ai.asked).toHaveLength(3);
+	});
+
+	it("scores a role it had left out even when no new role's terms can be read", async () => {
+		await role("cleared", { firstSeenAt: ago(2), assessment: assessed("cleared") });
+		await role("new", { firstSeenAt: ago(1) });
+		ai.reply = () => "No JSON here.";
+		const run = await drive((await start()).id);
+		expect(run.status).toBe("completed");
+		expect(outputs(run)).toMatchObject({
+			terms: { read: 0, kept: 1, failed: 1 },
+			finish: { terms: 1, scored: 1, failed: 1 },
+		});
+		expect(scoredTexts()).toEqual(["Text of cleared"]);
+		expect((await roleOf("new")).assessment).toMatchObject({ status: "failed", tries: 1 });
+	});
+
+	it("gives a role back its terms when a dealbreaker leaves it out after every score failed", async () => {
+		await role("one", { firstSeenAt: ago(1) });
+		await role("two", { firstSeenAt: ago(2) });
+		ai.reply = (text) => saying(text === "Text of two" ? inOffice : {});
+		ai.score = () => "I'd rather not.";
+		const { id } = await start();
+		expect((await drive(id)).status).toBe("failed");
+		await prefer({ maxOfficeDays: 2 });
+		ai.score = ({ posting }) => {
+			// The dealbreaker counts from the next try of the step, so the one it leaves out isn't asked about again.
+			expect(posting.text).toBe("Text of one");
+			return scoring();
+		};
+		await runs.retryRun("alice", id);
+		await drive(id);
+		expect((await roleOf("one")).assessment?.status).toBe("scored");
+		const out = (await roleOf("two")).assessment;
+		expect(out).toMatchObject({ status: "terms", terms: { ...silent, ...inOffice }, tries: 0 });
+	});
+
+	it("finishes a search whose terms were read before roles were scored", async () => {
+		await role("one");
+		ai.score = () => {
+			throw refuses(429);
+		};
+		const { id } = await start();
+		expect((await drive(id)).status).toBe("paused");
+		const steps = tables.careerRunStep;
+		await getDb()
+			.update(steps)
+			.set({ output: { read: 1, failed: 0, left: 0 } })
+			.where(and(eq(steps.runId, id), eq(steps.key, "terms")));
+		ai.score = () => scoring();
+		await runs.resumeRun("alice", id);
+		expect(outputs(await drive(id))["finish"]).toMatchObject({ terms: 1, scored: 1 });
+	});
+
+	it("leaves a role whose text changed before its score to the next search", async () => {
+		await role("one", { firstSeenAt: ago(1) });
+		await role("two", { firstSeenAt: ago(2) });
+		ai.score = async () => {
+			await getDb()
+				.update(tables.careerOpportunity)
+				.set({ description: "A new text" })
+				.where(eq(tables.careerOpportunity.id, "two"));
+			return scoring();
+		};
+		expect(outputs(await drive((await start()).id))["score"]).toMatchObject({ scored: 1, failed: 0 });
+		expect(scoredTexts()).toEqual(["Text of one"]);
+		expect(outputs(await drive((await start()).id))).toMatchObject({ setup: { roles: ["two"] }, terms: { read: 1 } });
+		expect(scoredTexts()).toEqual(["Text of one", "A new text"]);
+	});
+
+	it("scores nothing more once the connection changed", async () => {
+		await role("one", { firstSeenAt: ago(1) });
+		await role("two", { firstSeenAt: ago(2) });
+		ai.score = async () => {
+			await getDb()
+				.update(tables.aiProvider)
+				.set({ capableModel: "another-model" })
+				.where(eq(tables.aiProvider.id, "alice-ai"));
+			return scoring();
+		};
+		expect(await drive((await start()).id)).toMatchObject({ status: "failed", error: CONNECTION_CHANGED });
+		expect(scoredTexts()).toEqual(["Text of one"]);
+	});
+
+	it("needs no connection for a role without a text, and doesn't score it", async () => {
+		await role("no-text", { description: "" });
+		const { id } = await start();
+		await getDb().update(tables.aiProvider).set({ enabled: false }).where(eq(tables.aiProvider.id, "alice-ai"));
+		const run = await drive(id);
+		expect(run.status).toBe("completed");
+		expect(outputs(run)).toMatchObject({ terms: { read: 1 }, score: { scored: 0, failed: 0 } });
+		expect([...ai.asked, ...ai.scoring]).toEqual([]);
+		expect((await roleOf("no-text")).assessment).toMatchObject({ status: "terms", terms: silent });
+	});
+
+	it("saves no score after it is canceled", async () => {
+		await role("one");
+		const { id } = await start();
+		ai.score = async () => {
+			await runs.cancelRun("alice", id);
+			return scoring();
+		};
+		expect((await drive(id)).status).toBe("canceled");
+		expect((await roleOf("one")).assessment?.status).toBe("terms");
+	});
+
+	it.each(["none at all", "only a private one", "none left when it scores"])(
+		"asks for facts first when Knowledge has %s",
+		async (what) => {
+			await role("one");
+			const empty = () => getDb().update(tables.careerFact).set({ status: "excluded" });
+			if (what === "none left when it scores") {
+				ai.reply = async () => {
+					await empty();
+					return saying();
+				};
+			} else await empty();
+			if (what === "only a private one") {
+				await getDb().insert(tables.careerFactGroup).values({ userId: "alice", group: "health", private: true });
+				await addFact("private", { group: "health" });
+			}
+			const run = await drive((await start()).id);
+			expect(run).toMatchObject({ status: "failed", error: NO_KNOWLEDGE, display: { failure: NO_KNOWLEDGE } });
+			expect(ai.asked).toHaveLength(what === "none left when it scores" ? 1 : 0);
+			expect(ai.scoring).toEqual([]);
+		},
+	);
 
 	it("runs one search at a time for each account", async () => {
 		await role("one");

@@ -71494,6 +71494,7 @@
 																			"status": {
 																				"enum": [
 																					"terms",
+																					"scored",
 																					"failed"
 																				],
 																				"type": "string"
@@ -71775,6 +71776,48 @@
 																						"type": "null"
 																					}
 																				]
+																			},
+																			"score": {
+																				"type": "integer",
+																				"minimum": 0,
+																				"maximum": 100
+																			},
+																			"note": {
+																				"type": "string"
+																			},
+																			"strengths": {
+																				"type": "array",
+																				"items": {
+																					"type": "object",
+																					"properties": {
+																						"text": {
+																							"type": "string"
+																						},
+																						"factIds": {
+																							"type": "array",
+																							"items": {
+																								"type": "string"
+																							}
+																						}
+																					},
+																					"required": [
+																						"text",
+																						"factIds"
+																					]
+																				}
+																			},
+																			"gaps": {
+																				"type": "array",
+																				"items": {
+																					"type": "string"
+																				}
+																			},
+																			"scoreModel": {
+																				"type": "string"
+																			},
+																			"scoredAt": {
+																				"type": "string",
+																				"format": "date-time"
 																			},
 																			"runId": {
 																				"type": "string"
@@ -79022,6 +79065,7 @@
 															"status": {
 																"enum": [
 																	"terms",
+																	"scored",
 																	"failed"
 																],
 																"type": "string"
@@ -79303,6 +79347,48 @@
 																		"type": "null"
 																	}
 																]
+															},
+															"score": {
+																"type": "integer",
+																"minimum": 0,
+																"maximum": 100
+															},
+															"note": {
+																"type": "string"
+															},
+															"strengths": {
+																"type": "array",
+																"items": {
+																	"type": "object",
+																	"properties": {
+																		"text": {
+																			"type": "string"
+																		},
+																		"factIds": {
+																			"type": "array",
+																			"items": {
+																				"type": "string"
+																			}
+																		}
+																	},
+																	"required": [
+																		"text",
+																		"factIds"
+																	]
+																}
+															},
+															"gaps": {
+																"type": "array",
+																"items": {
+																	"type": "string"
+																}
+															},
+															"scoreModel": {
+																"type": "string"
+															},
+															"scoredAt": {
+																"type": "string",
+																"format": "date-time"
 															},
 															"runId": {
 																"type": "string"
@@ -79634,7 +79720,7 @@
 			"post": {
 				"operationId": "startRoleSearch",
 				"summary": "Start an AI search",
-				"description": "Queues a run that takes the roles waiting in New roles, newest first, checks that each is still open and reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model. Only the posting's text is sent, never career facts or preferences. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
+				"description": "Queues a run that takes the roles waiting in New roles, newest first, checks that each is still open, reads its terms (pay, employment, office days, on-call, travel, clearance and seniority) with the connection's fast model, and scores it from 0 to 100 with the capable model. Reading the terms sends only the posting's text. Scoring sends shared career facts to the chosen connection, with stories, target roles and what matters to the user, and only for a role that passes the dealbreakers; facts in private groups, switched off or archived are never sent. Fails when Knowledge has no shared facts. Requires recipientVersion from the disclosed aiProviders.list configuration; changed settings return CONFLICT before anything is sent. One search runs at a time per account.",
 				"tags": [
 					"Career"
 				],

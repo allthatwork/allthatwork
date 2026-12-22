@@ -1,10 +1,14 @@
 import type { StepContext } from "../runs/procedure";
+import type { CareerProfileData } from "@reactive-resume/schema/career";
+import type { RoleAssessment, RoleTerms } from "@reactive-resume/schema/role-search";
+import type { SQL } from "drizzle-orm";
 import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import { createHash } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
+import { checkDealbreakers } from "./dealbreakers";
 import { SEARCH_POSTINGS } from "./limits";
 
 /** What a search is started with, saved on its run. */
@@ -27,9 +31,26 @@ export type RoleSearchInput = z.infer<typeof roleSearchInput>;
 /** The outputs handed from step to step. */
 export type SetupOutput = { roles: string[] };
 export type ReadOutput = { roles: { id: string; openChecked: boolean }[]; closed: number };
-export type TermsOutput = { read: number; failed: number; left: number };
+/** `kept` counts the roles whose terms an earlier search had read. A run from before roles were scored lacks it. */
+export type TermsOutput = { read: number; kept?: number; failed: number; left: number };
+export type ScoreOutput = { scored: number; leftOut: number; failed: number; left: number };
+
+export type Role = typeof tables.careerOpportunity.$inferSelect;
 
 export const textHash = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** What is saved for a role whose terms were read from the text it has now, else null. */
+export function knownTerms({ assessment, description }: Pick<Role, "assessment" | "description">) {
+	return assessment?.terms && assessment.textHash === textHash(description)
+		? (assessment as RoleAssessment & { terms: RoleTerms })
+		: null;
+}
+
+/** Whether the role's terms break one of the dealbreakers, as they are set in `preferences`. */
+export function leftOut(role: Pick<Role, "assessment" | "description" | "url">, preferences: CareerProfileData) {
+	const known = knownTerms(role);
+	return !!known && checkDealbreakers({ terms: known.terms, url: role.url, preferences }).failed.length > 0;
+}
 
 /** The picked roles still up for the search, in the order picked: those the user dismissed or tracked since are out. */
 export async function pickedRoles(userId: string, ids: string[]) {
@@ -58,3 +79,7 @@ export async function saveRoles(
 		await check();
 	});
 }
+
+/** Saves what the search made of roles. Discovery rereads a role's page by the age of `updatedAt`, so that stays. */
+export const saveAssessment = (context: StepContext, ids: string[], assessment: RoleAssessment | SQL) =>
+	saveRoles(context, ids, { assessment, updatedAt: sql`${tables.careerOpportunity.updatedAt}` });

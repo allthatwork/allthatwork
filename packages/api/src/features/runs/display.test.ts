@@ -32,11 +32,12 @@ it("keeps the fixed messages of runs that failed before, and hides any other err
 });
 
 it("shows each error an AI search can end with as it was saved, with nothing about builds", () => {
-	const { searchError, UnreadableTerms, ...messages } = searchErrors;
+	const { searchError, UnreadableReplies, ...messages } = searchErrors;
 	const saved = [
 		searchError(new CallTimedOut(120)),
-		searchError(new UnreadableTerms()),
+		searchError(new UnreadableReplies()),
 		searchError(new StepFailed(messages.CONNECTION_CHANGED)),
+		searchError(new StepFailed(messages.NO_KNOWLEDGE)),
 		searchError(new Error("made-up provider words echoing the posting")),
 	];
 	// Every fixed message the search has is one of them, so a new one can't be left out here.

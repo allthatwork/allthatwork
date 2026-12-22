@@ -23,7 +23,13 @@ import {
 } from "../build/errors";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "../build/procedure";
 import { isLive } from "../documents/live";
-import { CONNECTION_CHANGED, SEARCH_FAILED, SEARCH_TIMED_OUT, TERMS_UNREADABLE } from "../search/errors";
+import {
+	CONNECTION_CHANGED,
+	NO_KNOWLEDGE,
+	REPLIES_UNREADABLE,
+	SEARCH_FAILED,
+	SEARCH_TIMED_OUT,
+} from "../search/errors";
 import { ROLE_SEARCH } from "../search/procedure";
 
 type Run = typeof careerRun.$inferSelect;
@@ -53,6 +59,7 @@ const searchLabels = {
 	setup: "Choose the roles",
 	read: "Check they're open",
 	terms: "Read the terms",
+	score: "Score against Knowledge",
 	finish: "Finish",
 };
 const labels = new Map([
@@ -212,8 +219,18 @@ const counted = (counts: [number, string][]) =>
 const total = z.int().nonnegative();
 const picked = z.object({ roles: z.array(z.string()) });
 const opened = z.object({ roles: z.array(z.object({ openChecked: z.boolean() })), closed: total });
-const termsRead = z.object({ read: total, failed: total, left: total });
-const found = z.object({ closed: total, terms: total, leftOut: total, failed: total, left: total });
+// A search from before roles were scored has no counts for it.
+const termsRead = z.object({ read: total, kept: total.default(0), failed: total, left: total });
+const scored = z.object({ scored: total, leftOut: total, failed: total, left: total });
+const found = z.object({
+	closed: total,
+	terms: total,
+	scored: total.default(0),
+	good: total.default(0),
+	leftOut: total,
+	failed: total,
+	left: total,
+});
 
 /** One line for each finished step of an AI search. A count of zero is left out, except the first. */
 function searchSummary(key: string, output: unknown) {
@@ -237,6 +254,18 @@ function searchSummary(key: string, output: unknown) {
 			return result
 				? counted([
 						[result.read, "read"],
+						[result.kept, "read before"],
+						[result.failed, "failed"],
+						[result.left, "left for the next search"],
+					])
+				: null;
+		}
+		case "score": {
+			const result = scored.safeParse(output).data;
+			return result
+				? counted([
+						[result.scored, "scored"],
+						[result.leftOut, "left out by a dealbreaker"],
 						[result.failed, "failed"],
 						[result.left, "left for the next search"],
 					])
@@ -247,6 +276,8 @@ function searchSummary(key: string, output: unknown) {
 			return result
 				? counted([
 						[result.terms, "with terms"],
+						[result.scored, "scored"],
+						[result.good, "at or above your lowest score"],
 						[result.leftOut, "left out by a dealbreaker"],
 						[result.closed, "closed"],
 						[result.failed, "failed"],
@@ -302,7 +333,8 @@ const safeErrors = new Set([
 	"This build's resume copy is locked. Unlock it, then retry the build.",
 	"The package and earlier results do not fit on this application. Check the targeting note and reviews.",
 	CONNECTION_CHANGED,
-	TERMS_UNREADABLE,
+	NO_KNOWLEDGE,
+	REPLIES_UNREADABLE,
 	SEARCH_TIMED_OUT,
 	SEARCH_FAILED,
 ]);

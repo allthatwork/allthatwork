@@ -14,6 +14,7 @@ import {
 	reachesAi,
 	storyHolds,
 	storyPromptChars,
+	take,
 } from "./knowledge";
 
 const fact = (id: string, text: string, revisions: { text: string; at: string }[] = []) => ({
@@ -317,5 +318,15 @@ describe("storyIssues", () => {
 			{ factId: "corrected", reason: "corrected", before: "Second", after: "Now: corrected" },
 		]);
 		expect(storyIssues(story([]), facts)).toEqual([{ factId: "", reason: "missing" }]);
+	});
+});
+
+describe("take", () => {
+	it("keeps the items that fit, in order, and skips one too large for what is left", () => {
+		// Each letter is three JSON characters, the long one twelve.
+		const items = ["a", "b", "x".repeat(10), "c", "d"];
+		expect(take(items, 9)).toEqual(["a", "b", "c"]);
+		expect(take(items, 24)).toEqual(items);
+		expect(take(items, 2)).toEqual([]);
 	});
 });
