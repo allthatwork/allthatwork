@@ -128,6 +128,18 @@ const output = async (promise: Promise<unknown>) => {
 const storedBase = () => parseResumeData(fixtureBase());
 const fixture = (count: number, base = storedBase()) => buildFixture(count, base);
 
+/** The fixture with a number only the given bullets' facts state, used by a skill or by the summary. */
+const withNumber = (count: number, where: "skill" | "summary", citing: number[]) => {
+	const made = fixture(count);
+	const ids = citing.flatMap((n) => made.long[n]?.factIds ?? []);
+	made.setup.facts = made.setup.facts.map((fact) =>
+		ids.includes(fact.id) ? { ...fact, text: `${fact.text} In Unreal Engine 5.3.` } : fact,
+	);
+	if (where === "skill") made.draftStep.draft.skills.push({ name: "Unreal Engine 5.3", keywords: [] });
+	else made.draftStep.draft.summary += " Works in Unreal Engine 5.3.";
+	return made;
+};
+
 beforeEach(() => {
 	store.limits = {};
 	copy.current = storedBase();
@@ -177,16 +189,14 @@ describe("fit_draft", () => {
 		const { setup, draftStep, long, item } = fixture(5);
 		const reworded = `${long[3]?.text.replace("rebuilt", "reworked")}`;
 		writer.next = [
-			// A kept bullet written again with other words: removed, then added back with the same fact.
+			// A kept bullet written again with other words, citing the same fact.
 			answer({
 				moves: [
-					{ remove: long[4]?.id },
-					{ remove: long[3]?.id },
 					{ add: { itemId: item.id, roleId: null, after: long[2]?.id, text: reworded, factIds: long[3]?.factIds } },
 				],
 			}),
 			// A move of another shape: an edit inside a bullet.
-			answer({ moves: [{ remove: long[4]?.id }, { edit: { bulletId: long[3]?.id, text: reworded } }] }),
+			answer({ moves: [{ edit: { bulletId: long[3]?.id, text: reworded } }] }),
 			answer({ moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }] }),
 		];
 
@@ -203,6 +213,102 @@ describe("fit_draft", () => {
 		expect(copy.writes).toHaveLength(2);
 		expect(copy.writes.some((write) => JSON.stringify(write.data).includes("reworked"))).toBe(false);
 		expect(fitted).toMatchObject({ tries: 3, measure: { pass: true } });
+		// Only the last try changed the draft.
+		expect(fitted.contributors).toHaveLength(1);
+	}, 60_000);
+
+	const NUMBER_LOST = "A number its facts don't state: 5.3. Use numbers only as the facts state them.";
+
+	it.each(["skill", "summary"] as const)(
+		"applies a reply's harmless removals and refuses the one a %s's number needs, naming its bullet",
+		async (where) => {
+			const { setup, draftStep, long } = withNumber(6, where, [3]);
+			writer.next = [
+				answer({ moves: [{ remove: long[5]?.id }, { remove: long[3]?.id }, { remove: long[4]?.id }] }),
+				answer({ moves: [{ remove: long[2]?.id }] }),
+			];
+
+			const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+			const [, second] = asked();
+			expect(second?.refusal).toEqual([
+				{
+					rule: `Keep "${long[3]?.id}". Without it the page breaks this rule: ${NUMBER_LOST}`,
+					text: where === "skill" ? "Unreal Engine 5.3" : draftStep.draft.summary,
+				},
+			]);
+			// The next ask shows the draft with the kept moves on it.
+			const ids = JSON.stringify(second?.draft).match(/(?<="id":")b-\d+/g);
+			expect(ids).toContain(long[3]?.id);
+			expect(ids).not.toContain(long[4]?.id);
+			expect(ids).not.toContain(long[5]?.id);
+			// Only the kept moves are recorded and written.
+			expect(fitted.moves).toEqual([{ remove: long[5]?.id }, { remove: long[4]?.id }, { remove: long[2]?.id }]);
+			expect(fitted).toMatchObject({ tries: 2, measure: { pass: true } });
+			expect(copy.writes).toHaveLength(3);
+			expect(writtenBullets()).toContain(long[3]?.text);
+		},
+		60_000,
+	);
+
+	it("keeps one of two removals that both cite the only fact stating a number", async () => {
+		const { setup, draftStep, long } = withNumber(5, "skill", [3]);
+		const [item] = draftStep.draft.experience;
+		const other = item?.bullets.find((bullet) => bullet.id === long[4]?.id);
+		if (!other) throw new Error("fixture");
+		other.factIds = [...other.factIds, ...(long[3]?.factIds ?? [])];
+		writer.next = [
+			answer({ moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }] }),
+			answer({ moves: [{ remove: long[2]?.id }] }),
+		];
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		expect(asked()[1]?.refusal).toEqual([
+			expect.objectContaining({ rule: expect.stringMatching(new RegExp(`^Keep "${long[3]?.id}"\\.`)) }),
+		]);
+		expect(fitted.moves).toEqual([{ remove: long[4]?.id }, { remove: long[2]?.id }]);
+		expect(writtenBullets()).toContain(long[3]?.text);
+	}, 60_000);
+
+	it("applies the other moves when the gate refuses an added bullet, and clears the refusal after a clean try", async () => {
+		const { setup, draftStep, item, long } = fixture(7);
+		const text = "Mentored 40 made-up junior developers.";
+		writer.next = [
+			answer({
+				moves: [
+					{ add: { itemId: item.id, roleId: null, after: null, text, factIds: ["f-spare"] } },
+					{ remove: long[6]?.id },
+				],
+			}),
+			answer({ moves: [{ remove: long[0]?.id }] }),
+			answer({ moves: [] }),
+		];
+
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+
+		const [, second, third] = asked();
+		expect(second?.refusal).toEqual([
+			{
+				rule: "This added bullet was refused: A number its facts don't state: 40. Use numbers only as the cited facts state them.",
+				text,
+			},
+		]);
+		expect(third).not.toHaveProperty("refusal");
+		expect(copy.writes).toHaveLength(3);
+		expect(JSON.stringify(copy.writes)).not.toContain(text);
+		expect(writtenBullets()).not.toContain(long[6]?.text);
+	}, 60_000);
+
+	it("still fails with the layout message after three tries that each had a move refused", async () => {
+		const { setup, draftStep, long, original } = withNumber(7, "skill", [6]);
+		writer.next = [0, 1, 2, 3].map((n) => answer({ moves: [{ remove: long[6]?.id }, { remove: original[n]?.id }] }));
+
+		await expect(fitDraft(context({ setup, draft: draftStep }))).rejects.toThrow(LAYOUT_STILL_FAILS);
+
+		expect(writer.prompts).toHaveLength(FIT_TRIES);
+		expect(copy.writes).toHaveLength(FIT_TRIES + 1);
+		expect(writtenBullets()).toContain(long[6]?.text);
 	}, 60_000);
 
 	it("fails the run after three tries whose moves don't fix the length, naming the failing checks", async () => {
@@ -526,6 +632,25 @@ describe("fit_editor", () => {
 		expect(again).toMatchObject({ tries: 1, editorProblems: ["page 2: a made-up gap"], measure: { pass: true } });
 		expect(copy.writes.at(-1)?.aiOperationIds).toEqual(expect.arrayContaining(["op-draft", "op-editor"]));
 		expect(writtenBullets()).toContain(long[2]?.text);
+	}, 60_000);
+
+	it("applies the moves that pass and refuses the one that breaks a rule", async () => {
+		const { setup, draftStep, long } = withNumber(6, "skill", [3]);
+		// What fit_draft passed; the editor's draft is longer.
+		const fitted = { operationIds: ["op-draft"], draft: fixture(3).draft } as FitOutput;
+		writer.next = [
+			answer({ moves: [{ remove: long[3]?.id }, { remove: long[4]?.id }, { remove: long[5]?.id }] }),
+			answer({ moves: [{ remove: long[2]?.id }] }),
+		];
+		const editor = editorOutput({ draft: draftStep.draft, changed: true });
+
+		const again = await output(fitEditor(context({ setup, draft: draftStep, fit_draft: fitted, editor })));
+
+		expect(asked()[1]?.refusal).toEqual([
+			expect.objectContaining({ rule: expect.stringContaining(`Keep "${long[3]?.id}".`) }),
+		]);
+		expect(again.moves).toEqual([{ remove: long[4]?.id }, { remove: long[5]?.id }, { remove: long[2]?.id }]);
+		expect(writtenBullets()).toContain(long[3]?.text);
 	}, 60_000);
 
 	it("writes and measures the editor's changed draft", async () => {

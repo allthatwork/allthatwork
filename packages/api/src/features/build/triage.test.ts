@@ -600,6 +600,34 @@ describe("the steps after triage", () => {
 		expect(saved.reads).toBe(0);
 	});
 
+	it("fits triage's draft with the moves that pass, refusing the one that takes a skill's number away", async () => {
+		const { setup, draftStep, draft, base, long } = fixture(6);
+		setup.facts = setup.facts.map((fact) =>
+			fact.id === long[3]?.factIds[0] ? { ...fact, text: `${fact.text} In Unreal Engine 5.3.` } : fact,
+		);
+		draft.skills.push({ name: "Unreal Engine 5.3", keywords: [] });
+		writer.next = [
+			answer({ moves: [{ remove: long[3]?.id }, { remove: long[4]?.id }, { remove: long[5]?.id }] }),
+			answer({ moves: [{ remove: long[2]?.id }] }),
+		];
+		const triaged = { round: 1, changed: true, draft, operationIds: [] };
+		const step = after(triaged);
+		step.inputs = {
+			...step.inputs,
+			setup,
+			draft: draftStep,
+			fit_editor: { ...fit, draft: build.draft, metadata: base.metadata },
+		};
+
+		const fitted = (await outputOf(fitTriage(step))) as FitOutput;
+
+		expect(asked()[1]?.message.refusal).toEqual([
+			expect.objectContaining({ rule: expect.stringContaining(`Keep "${long[3]?.id}".`), text: "Unreal Engine 5.3" }),
+		]);
+		expect(fitted.moves).toEqual([{ remove: long[4]?.id }, { remove: long[5]?.id }, { remove: long[2]?.id }]);
+		expect(JSON.stringify(fitted.candidate)).toContain(long[3]?.text);
+	}, 60_000);
+
 	it("check the staged fit when triage changed the draft", async () => {
 		const triaged = { round: 1, changed: true, draft: build.draft, operationIds: [] };
 		const { mechanicalChecks } = await import("./mechanical");
