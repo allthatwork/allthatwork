@@ -1,19 +1,25 @@
 // @vitest-environment happy-dom
 
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const auth = vi.hoisted(() => ({ updateUser: vi.fn(), noReplyDays: 10, interviewReminders: true }));
+const auth = vi.hoisted(() => ({ updateUser: vi.fn(), noReplyDays: 10, stalledDays: 21, interviewReminders: true }));
 const router = vi.hoisted(() => ({ invalidate: vi.fn() }));
 
 vi.mock("@/libs/auth/client", () => ({ authClient: { updateUser: auth.updateUser } }));
 vi.mock("@tanstack/react-router", () => ({
 	useRouter: () => router,
 	useRouteContext: () => ({
-		session: { user: { noReplyDays: auth.noReplyDays, interviewReminders: auth.interviewReminders } },
+		session: {
+			user: {
+				noReplyDays: auth.noReplyDays,
+				stalledDays: auth.stalledDays,
+				interviewReminders: auth.interviewReminders,
+			},
+		},
 	}),
 }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: vi.fn(), close: vi.fn() } }));
@@ -33,6 +39,8 @@ function renderSection() {
 	return {
 		nudges: screen.getByRole("switch", { name: "Follow-up nudges" }),
 		days: screen.getByLabelText("Days without a reply") as HTMLInputElement,
+		stalled: screen.getByRole("switch", { name: "Stalled applications" }),
+		stalledDays: screen.getByLabelText("Days until stalled") as HTMLInputElement,
 		interview: screen.getByRole("switch", { name: "Next interview" }),
 	};
 }
@@ -41,6 +49,7 @@ describe("Reminders", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		auth.noReplyDays = 10;
+		auth.stalledDays = 21;
 		auth.interviewReminders = true;
 		auth.updateUser.mockResolvedValue({ error: null });
 	});
@@ -72,6 +81,41 @@ describe("Reminders", () => {
 		fireEvent.change(days, { target: { value: "21" } });
 		fireEvent.blur(days);
 		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ noReplyDays: 21 }));
+	});
+
+	it("turns the stalled mark off by saving 0 days, and back on at the default", async () => {
+		fireEvent.click(renderSection().stalled);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ stalledDays: 0 }));
+		cleanup();
+		auth.stalledDays = 0;
+		const { stalled, stalledDays } = renderSection();
+		expect(stalledDays.disabled).toBe(true);
+		fireEvent.click(stalled);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledWith({ stalledDays: 21 }));
+	});
+
+	it("saves the days until stalled up to 180 and names the field with a wrong number", async () => {
+		const { days, stalledDays } = renderSection();
+		for (const value of ["0", "181", "2.5", ""]) {
+			fireEvent.change(stalledDays, { target: { value } });
+			fireEvent.blur(stalledDays);
+			const error = screen.getByText("Enter a whole number of days from 1 to 180.");
+			expect(stalledDays.getAttribute("aria-describedby")).toBe(error.id);
+			expect(days.getAttribute("aria-invalid")).toBeNull();
+		}
+		expect(auth.updateUser).not.toHaveBeenCalled();
+
+		fireEvent.change(stalledDays, { target: { value: "40" } });
+		fireEvent.blur(stalledDays);
+		await waitFor(() => expect(auth.updateUser).toHaveBeenCalledExactlyOnceWith({ stalledDays: 40 }));
+	});
+
+	it("puts the days back when saving fails", async () => {
+		auth.updateUser.mockResolvedValue({ error: { message: "no" } });
+		const { stalledDays } = renderSection();
+		fireEvent.change(stalledDays, { target: { value: "40" } });
+		fireEvent.blur(stalledDays);
+		await waitFor(() => expect(stalledDays.value).toBe("21"));
 	});
 
 	it("switches the next-interview card off", async () => {

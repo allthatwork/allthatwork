@@ -12,6 +12,8 @@ import {
 	describeNextStepLine,
 	getNextStep,
 	needsAttention,
+	needsFollowUp,
+	needsYou,
 	stepTime,
 } from "./next-step";
 
@@ -102,6 +104,34 @@ describe("getNextStep", () => {
 		expect(getNextStep(moved, NOW)).toEqual({ kind: "no-reply", days: 12 });
 		expect(daysInLane(moved, NOW, "UTC")).toBe(2);
 	});
+});
+
+it("says an application is stalled in the no-reply step's icon, colour and place, without suggesting a follow-up", () => {
+	const row = {
+		status: "applied" as const,
+		closedReason: null,
+		activity: [],
+		appliedAt: day(-24),
+		createdAt: day(-24),
+	};
+	const stalled = { kind: "no-reply", days: 24, stalled: true } as const;
+	const quiet = { kind: "no-reply", days: 24 } as const;
+	const text = describeNextStep(stalled, row, "en-GB", "UTC");
+	expect(text).toEqual({ icon: "clock", title: "Stalled", sub: "No reply in 24 days", tone: "warn" });
+	expect(describeNextStep(quiet, row, "en-GB", "UTC")).toMatchObject({ icon: text.icon, tone: text.tone });
+	expect(describeNextStepLine(stalled, row, "en-GB", "UTC", NOW)).toEqual({
+		title: "Stalled",
+		sub: "No reply in 24 days",
+		needsYou: true,
+		muted: false,
+	});
+	expect(describeNextStepBrief(stalled, row, "en-GB", "UTC", NOW)).toBe("Stalled · No reply in 24 days");
+	expect(needsYou(stalled, NOW)).toBe(needsYou(quiet, NOW));
+});
+
+it("keeps stalled applications out of the follow-up nudge", () => {
+	expect(needsFollowUp({ kind: "no-reply", days: 24 }, NOW)).toBe(true);
+	expect(needsFollowUp({ kind: "no-reply", days: 24, stalled: true }, NOW)).toBe(false);
 });
 
 it("counts days in the lane as calendar days in the account's timezone: 23:30 to 00:05 is a day", () => {

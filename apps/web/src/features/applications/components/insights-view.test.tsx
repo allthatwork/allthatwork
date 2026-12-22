@@ -1,6 +1,6 @@
 import type { ApplicationSummary } from "../types";
 // @vitest-environment happy-dom
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -40,11 +40,19 @@ const application = (
 		activity: history.map((s, index) => stage(s, index + 1)),
 		resumeId: null,
 		source: null,
+		followUpAt: null,
+		targetingQuestions: [],
 		targetingPrimaryLane: primary,
 		targetingSecondaryLane: secondary,
 	}) as unknown as ApplicationSummary;
 
-function renderInsights(applications: ApplicationSummary[]) {
+const context = { now: at(20), noReplyDays: 10, stalledDays: 21, timeZone: "UTC" };
+
+function renderInsights(
+	applications: ApplicationSummary[],
+	stalledDays = context.stalledDays,
+	onShowStalled = vi.fn(),
+) {
 	i18n.load("en", {});
 	i18n.activate("en");
 	const client = new QueryClient();
@@ -54,7 +62,11 @@ function renderInsights(applications: ApplicationSummary[]) {
 	return render(
 		<QueryClientProvider client={client}>
 			<I18nProvider i18n={i18n}>
-				<ApplicationInsights applications={applications} />
+				<ApplicationInsights
+					applications={applications}
+					context={{ ...context, stalledDays }}
+					onShowStalled={onShowStalled}
+				/>
 			</I18nProvider>
 		</QueryClientProvider>,
 	);
@@ -103,4 +115,34 @@ it("shows no table without applications", () => {
 	renderInsights([]);
 	expect(screen.queryByRole("table")).toBeNull();
 	expect(screen.queryByText("By primary lane")).toBeNull();
+});
+
+/** At Applied since `days` days before the view's now. */
+const quiet = (days: number, name: string): ApplicationSummary => ({
+	...application(name, ["applied"]),
+	activity: [{ id: name, type: "stage", stage: "applied", at: at(20 - days) }],
+});
+
+it("counts the stalled applications under Tailored vs base resume, and Show asks for them", () => {
+	const onShowStalled = vi.fn();
+	const rows = [quiet(30, "a"), quiet(21, "b"), quiet(15, "c"), application("d", ["applied", "screening"])];
+	renderInsights(rows, 21, onShowStalled);
+	const row = screen.getByText("Stalled").closest<HTMLElement>("[data-slot=list-row]");
+	expect(row?.textContent).toContain("2 applied applications with no reply in 21+ days");
+	expect(row?.previousElementSibling?.textContent).toContain("Tailored vs base resume");
+	fireEvent.click(within(row as HTMLElement).getByRole("button", { name: "Show" }));
+	expect(onShowStalled).toHaveBeenCalledOnce();
+});
+
+it("hides the stalled row when nothing is stalled, the setting is 0, or there are no charts", () => {
+	const three = [30, 30, 30].map((days, index) => quiet(days, `s${index}`));
+	const { unmount } = renderInsights(three, 0);
+	expect(screen.getByText("Tailored vs base resume")).toBeTruthy();
+	expect(screen.queryByText("Stalled")).toBeNull();
+	unmount();
+	const none = renderInsights(three, 40);
+	expect(screen.queryByText("Stalled")).toBeNull();
+	none.unmount();
+	renderInsights(three.slice(0, 2));
+	expect(screen.queryByText("Stalled")).toBeNull();
 });

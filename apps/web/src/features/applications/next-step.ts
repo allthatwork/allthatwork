@@ -1,15 +1,20 @@
 import type { ApplicationSummary } from "./types";
-import type { ApplicationStageSource, NextStep } from "@reactive-resume/schema/applications/next-step";
+import type { ApplicationStageSource, NextStep, OfferHint } from "@reactive-resume/schema/applications/next-step";
 export type { NextStep, OfferHint } from "@reactive-resume/schema/applications/next-step";
 import type { InterviewKind } from "@reactive-resume/schema/applications/data";
 import type { IconName } from "@reactive-resume/ui/components/icon";
 import { plural, t } from "@lingui/core/macro";
 import { useRouteContext } from "@tanstack/react-router";
 import { hasApplicationSubmission } from "@reactive-resume/schema/applications/data";
-import { needsAttention } from "@reactive-resume/schema/applications/next-step";
+import {
+	getNextStep,
+	needsAttention,
+	needsFollowUp as owesFollowUp,
+	stalledFor,
+} from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { daysSinceRecorded } from "@reactive-resume/schema/applications/recorded-day";
-import { NO_REPLY_DAYS } from "@reactive-resume/utils/reminders";
+import { NO_REPLY_DAYS, STALLED_DAYS } from "@reactive-resume/utils/reminders";
 import { dayKey, interviewKindOf } from "./interviews";
 import { isCurrentLaneEvent } from "./lanes";
 import { getClosedReasonLabel } from "./stages";
@@ -23,14 +28,43 @@ type StageSource = ApplicationStageSource & {
 export {
 	getNextStep,
 	needsAttention,
-	needsFollowUp,
 	nextStepSortKey,
 	compareNextStepSortKeys,
+	stalledFor,
 } from "@reactive-resume/schema/applications/next-step";
 
 export function useNoReplyDays() {
 	const { session } = useRouteContext({ strict: false });
 	return session?.user.noReplyDays ?? NO_REPLY_DAYS.default;
+}
+
+export function useStalledDays() {
+	const { session } = useRouteContext({ strict: false });
+	return session?.user.stalledDays ?? STALLED_DAYS.default;
+}
+
+/** The next step as a screen shows it: a stalled application keeps the no-reply step, marked. */
+export type ShownStep = NextStep & { stalled?: true };
+
+/** A follow-up the user owes, for the nudge: a stalled application is past the point of one. */
+export const needsFollowUp = (step: ShownStep, now = new Date()) => !step.stalled && owesFollowUp(step, now);
+
+/** Reads an application's next step with the account's no-reply and stalled days. */
+export function useShownStep() {
+	const noReplyDays = useNoReplyDays();
+	const stalledDays = useStalledDays();
+	return (
+		application: Parameters<typeof getNextStep>[0],
+		now: Date | undefined,
+		timeZone: string,
+		offer?: OfferHint | null,
+	): ShownStep => {
+		const at = now ?? new Date();
+		const days = stalledFor(application, at, timeZone, stalledDays);
+		return days === null
+			? getNextStep(application, at, timeZone, offer, noReplyDays)
+			: { kind: "no-reply", days, stalled: true };
+	};
 }
 
 /** Calendar days in the current lane in the account's timezone, including lane-only moves: 0 is "since today". */
@@ -51,6 +85,9 @@ export const closingTitle = (days: number) =>
 			? t`Posting closes tomorrow`
 			: plural(days, { one: "Posting closes in # day", other: "Posting closes in # days" });
 
+const noReplyIn = (step: { days: number }) =>
+	plural(step.days, { one: "No reply in # day", other: "No reply in # days" });
+
 const formatWhen = (date: Date, locale: string, timeZone: string, withTime: boolean) =>
 	date.toLocaleString(locale, {
 		weekday: "short",
@@ -62,7 +99,7 @@ const formatWhen = (date: Date, locale: string, timeZone: string, withTime: bool
 
 /** How a next step reads in the list, on cards and in the detail sheet. */
 export function describeNextStep(
-	step: NextStep,
+	step: ShownStep,
 	application: Pick<ApplicationSummary, "status" | "closedReason">,
 	locale: string,
 	timeZone: string,
@@ -102,6 +139,7 @@ export function describeNextStep(
 				tone: step.overdue ? "warn" : "normal",
 			};
 		case "no-reply":
+			if (step.stalled) return { icon: "clock", title: t`Stalled`, sub: noReplyIn(step), tone: "warn" };
 			return {
 				icon: "clock",
 				title:
@@ -110,7 +148,7 @@ export function describeNextStep(
 								one: "No word since your interview # day ago",
 								other: "No word since your interview # days ago",
 							})
-						: plural(step.days, { one: "No reply in # day", other: "No reply in # days" }),
+						: noReplyIn(step),
 				sub: t`A short follow-up is usually fine now`,
 				tone: "warn",
 			};
@@ -233,7 +271,7 @@ export const interviewStepTitle = (kind: InterviewKind) => {
  * a board card.
  */
 export function describeNextStepLine(
-	step: NextStep,
+	step: ShownStep,
 	application: LineSource,
 	locale: string,
 	timeZone: string,
@@ -267,11 +305,11 @@ export function describeNextStepLine(
 		}
 		case "no-reply":
 			return {
-				title: t`Send a follow-up`,
+				title: step.stalled ? t`Stalled` : t`Send a follow-up`,
 				sub:
 					step.after === "interview"
 						? plural(step.days, { one: "No word for # day", other: "No word for # days" })
-						: plural(step.days, { one: "No reply in # day", other: "No reply in # days" }),
+						: noReplyIn(step),
 				needsYou: true,
 				muted: false,
 			};
@@ -318,7 +356,7 @@ export function describeNextStepLine(
  * follow-up · Overdue · was due Dec 10".
  */
 export function describeNextStepBrief(
-	step: NextStep,
+	step: ShownStep,
 	application: LineSource,
 	locale: string,
 	timeZone: string,

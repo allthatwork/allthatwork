@@ -182,6 +182,22 @@ export function getNextStep(
 	return { kind: "waiting", days };
 }
 
+/**
+ * How many days an application at Applied has been quiet once it's past the account's stalled days, or null when it
+ * isn't stalled. It reads the no-reply clock, so a recorded follow-up starts it again, and a follow-up date or an
+ * interview still to come means it isn't stalled. 0 days turns it off.
+ */
+export function stalledFor(
+	application: NextStepSource,
+	now: Date,
+	timeZone: string,
+	stalledDays: number,
+): number | null {
+	if (application.status !== "applied") return null;
+	const step = getNextStep(application, now, timeZone, undefined, stalledDays);
+	return step.kind === "no-reply" ? step.days : null;
+}
+
 /** Interviews this close count as needing the user now (preparation), not just as coming up. */
 const INTERVIEW_ATTENTION_MS = 7 * DAY_MS;
 

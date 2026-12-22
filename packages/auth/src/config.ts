@@ -45,7 +45,7 @@ import { careerProfileDataSchema } from "@reactive-resume/schema/career";
 import { APP_NAME } from "@reactive-resume/utils/brand";
 import { defaultLocale, isLocale, localeSchema } from "@reactive-resume/utils/locale";
 import { rateLimitConfig } from "@reactive-resume/utils/rate-limit";
-import { NO_REPLY_DAYS, noReplyDaysSchema } from "@reactive-resume/utils/reminders";
+import { NO_REPLY_DAYS, noReplyDaysSchema, STALLED_DAYS, stalledDaysSchema } from "@reactive-resume/utils/reminders";
 import { RESUME_PAGES, resumePagesSchema } from "@reactive-resume/utils/resume-pages";
 import { generateId, toUsername } from "@reactive-resume/utils/string";
 import { timezoneSchema } from "@reactive-resume/utils/timezone";
@@ -1146,6 +1146,12 @@ const getAuthConfig = () => {
 					required: false,
 					defaultValue: NO_REPLY_DAYS.default,
 					validator: { input: noReplyDaysSchema },
+				},
+				stalledDays: {
+					type: "number",
+					required: false,
+					defaultValue: STALLED_DAYS.default,
+					validator: { input: stalledDaysSchema },
 				},
 				interviewReminders: {
 					type: "boolean",

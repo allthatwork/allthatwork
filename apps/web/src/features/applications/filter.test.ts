@@ -36,7 +36,7 @@ import { filtersFromSearch } from "./filter-search";
 
 const NOW = new Date("2026-11-06T12:00:00Z");
 const daysAgo = (days: number) => new Date(NOW.getTime() - days * 86_400_000);
-const context = { now: NOW, noReplyDays: 10 };
+const context = { now: NOW, noReplyDays: 10, stalledDays: 21 };
 
 let next = 0;
 const app = (patch: Partial<Application> = {}): Application => ({
@@ -358,7 +358,20 @@ describe("each filter on its own", () => {
 		expect(run(all, f({ attention: ["interview"] }))).toEqual([interview.id]);
 		expect(run(all, f({ attention: ["questions"] }))).toEqual([questions.id]);
 		expect(run(all, f({ attention: ["no-reply", "questions"] }))).toEqual([noReply.id, questions.id]);
-		expect(attentionOf(noReply, { now: NOW, noReplyDays: 0 })).toEqual([]);
+		expect(attentionOf(noReply, { ...context, noReplyDays: 0 })).toEqual([]);
+	});
+
+	it("attention finds stalled applications, which still count as no reply", () => {
+		const stalled = app({ status: "applied", appliedAt: daysAgo(30) });
+		const quiet = app({ status: "applied", appliedAt: daysAgo(15) });
+		const screening = app({ status: "screening", appliedAt: daysAgo(30) });
+		const planned = app({ status: "applied", appliedAt: daysAgo(30), followUpAt: daysAgo(-3) });
+		const all = [stalled, quiet, screening, planned];
+		expect(run(all, f({ attention: ["stalled"] }))).toEqual([stalled.id]);
+		expect(run(all, f({ attention: ["no-reply"] }))).toEqual([stalled.id, quiet.id, screening.id]);
+		expect(attentionOf(stalled, { ...context, noReplyDays: 0 })).toEqual(["stalled"]);
+		expect(attentionOf(stalled, { ...context, stalledDays: 40 })).toEqual(["no-reply"]);
+		expect(attentionOf(stalled, { ...context, stalledDays: 0 })).toEqual(["no-reply"]);
 	});
 
 	it("attention finds a saved job whose posting closes within 3 days, never a closed posting or a sent application", () => {
@@ -471,15 +484,29 @@ describe("options", () => {
 
 	it("hides No reply when the reminder is off", () => {
 		const on = facetOptions("attention", { applications: all, filters: f(), context });
-		const off = facetOptions("attention", { applications: all, filters: f(), context: { now: NOW, noReplyDays: 0 } });
+		const off = facetOptions("attention", { applications: all, filters: f(), context: { ...context, noReplyDays: 0 } });
 		expect(on.map((option) => option.label)).toEqual([
 			"No reply in 10+ days",
+			"Stalled for 21+ days",
 			"Follow-up due",
 			"Interview coming",
 			"Questions to answer",
 			"Posting closes soon",
 		]);
-		expect(off.map((option) => option.value)).toEqual(["follow-up", "interview", "questions", "closing"]);
+		expect(off.map((option) => option.value)).toEqual(["stalled", "follow-up", "interview", "questions", "closing"]);
+	});
+
+	it("hides Stalled when the setting is off, unless the filter still asks for it", () => {
+		const values = (attention: ApplicationFilters["attention"]) =>
+			facetOptions("attention", {
+				applications: all,
+				filters: f({ attention }),
+				context: { ...context, stalledDays: 0 },
+			})
+				.map((option) => option.value)
+				.filter((value) => value === "stalled");
+		expect(values([])).toEqual([]);
+		expect(values(["stalled"])).toEqual(["stalled"]);
 	});
 });
 
@@ -586,6 +613,7 @@ describe("summary labels", () => {
 		expect(summary(f({ tfit: "70", rfit: ["A:75", "B:80"] }), "fit")).toBe("Targeting ≥ 70, A ≥ 75, B ≥ 80");
 		expect(summary(f({ resume: "linked", letter: "none" }), "documents")).toBe("Resume, No letter");
 		expect(summary(f({ attention: ["no-reply"] }), "attention", { noReplyDays: 14 })).toBe("No reply in 14+ days");
+		expect(summary(f({ attention: ["stalled"] }), "attention", { stalledDays: 40 })).toBe("Stalled for 40+ days");
 		expect(summary(f({ added: "7" }), "dates")).toBe("Added 7d");
 		expect(summary(f({ rfit: ["C:70"] }), "fit")).toBe("C ≥ 70");
 		expect(summary(f({ added: "10", updated: "3" }), "dates")).toBe("Added 10d, Updated 3d");

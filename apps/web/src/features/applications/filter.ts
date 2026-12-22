@@ -14,8 +14,8 @@ import {
 	NOT_SET,
 	OPEN_STAGES,
 } from "@reactive-resume/schema/applications/filters";
-import { NO_REPLY_DAYS } from "@reactive-resume/utils/reminders";
-import { getNextStep } from "./next-step";
+import { NO_REPLY_DAYS, STALLED_DAYS } from "@reactive-resume/utils/reminders";
+import { getNextStep, stalledFor } from "./next-step";
 import { getStageLabel } from "./stages";
 import { suggestValues } from "./suggestions";
 
@@ -36,6 +36,7 @@ export type FiltersChange = (filters: ApplicationFilters, options?: { replace?: 
 export type FilterContext = {
 	now: Date;
 	noReplyDays: number;
+	stalledDays: number;
 	timeZone?: string;
 };
 
@@ -55,11 +56,12 @@ export const letterLinked = (application: ApplicationSummary) =>
 
 export function attentionOf(
 	application: ApplicationSummary,
-	{ now, noReplyDays, timeZone }: FilterContext,
+	{ now, noReplyDays, stalledDays, timeZone = "UTC" }: FilterContext,
 ): AttentionKind[] {
 	const kinds: AttentionKind[] = [];
 	const step = getNextStep(application, now, timeZone, undefined, noReplyDays);
 	if (step.kind === "no-reply") kinds.push("no-reply");
+	if (stalledFor(application, now, timeZone, stalledDays) !== null) kinds.push("stalled");
 	if (step.kind === "follow-up" && step.overdue) kinds.push("follow-up");
 	if (step.kind === "interview") kinds.push("interview");
 	if (step.kind === "closing") kinds.push("closing");
@@ -396,9 +398,15 @@ export const getBuildFilterLabel = (value: BuildFilterValue) =>
 		failed: t`Failed`,
 	})[value];
 
-export const getAttentionLabel = (kind: AttentionKind, noReplyDays: number = NO_REPLY_DAYS.default) =>
+type AttentionDays = Partial<Pick<FilterContext, "noReplyDays" | "stalledDays">>;
+
+export const getAttentionLabel = (
+	kind: AttentionKind,
+	{ noReplyDays = NO_REPLY_DAYS.default, stalledDays = STALLED_DAYS.default }: AttentionDays = {},
+) =>
 	({
 		"no-reply": t`No reply in ${noReplyDays}+ days`,
+		stalled: t`Stalled for ${stalledDays}+ days`,
 		"follow-up": t`Follow-up due`,
 		interview: t`Interview coming`,
 		questions: t`Questions to answer`,
@@ -412,13 +420,7 @@ const listValue = (labels: readonly string[]) => (labels.length <= 2 ? labels.jo
 
 const IN_FLIGHT: readonly ApplicationStatus[] = ["applied", "screening", "interview", "offer"];
 
-type SummaryOptions = { noReplyDays?: number };
-
-export function summary(
-	filters: ApplicationFilters,
-	facet: FilterFacet,
-	{ noReplyDays = NO_REPLY_DAYS.default }: SummaryOptions = {},
-): string | null {
+export function summary(filters: ApplicationFilters, facet: FilterFacet, days: AttentionDays = {}): string | null {
 	if (facet === "stage") {
 		if (sameSet(filters.stage, OPEN_STAGES)) return t`Open`;
 		if (sameSet(filters.stage, APPLICATION_STATUSES)) return t`All`;
@@ -437,7 +439,7 @@ export function summary(
 		case "lane":
 			return listValue(filters.lane.map(laneLabel));
 		case "attention":
-			return listValue(filters.attention.map((kind) => getAttentionLabel(kind, noReplyDays)));
+			return listValue(filters.attention.map((kind) => getAttentionLabel(kind, days)));
 		case "fit": {
 			const parts: string[] = [];
 			if (filters.fit !== "any") parts.push(t`Search ≥ ${filters.fit}`);
@@ -559,8 +561,10 @@ export function facetOptions(facet: ListFacet, { applications, filters, context,
 		}
 		case "attention":
 			return ATTENTION_FILTER_VALUES.filter(
-				(kind) => kind !== "no-reply" || context.noReplyDays > 0 || filters.attention.includes(kind),
-			).map((kind) => option(kind, getAttentionLabel(kind, context.noReplyDays)));
+				(kind) =>
+					(kind === "no-reply" ? context.noReplyDays > 0 : kind !== "stalled" || context.stalledDays > 0) ||
+					filters.attention.includes(kind),
+			).map((kind) => option(kind, getAttentionLabel(kind, context)));
 		case "tags":
 			return withSelected(valuesInUse(applications, "tags"), [...filters.tag, ...filters.notTag]).map((tag) =>
 				option(tag, tag),

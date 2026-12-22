@@ -4,7 +4,7 @@ import { Trans } from "@lingui/react/macro";
 import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { cn } from "@reactive-resume/utils/style";
-import { describeNextStepLine, getNextStep, useNoReplyDays } from "../next-step";
+import { describeNextStepLine, useShownStep } from "../next-step";
 import { offerHintFor, useOfferHints } from "../queries";
 import { ApplicationActionsMenu } from "./application-actions-menu";
 import { BuildStatusControl } from "./build-status";
@@ -35,10 +35,10 @@ export function ApplicationCard({
 }: ApplicationCardProps) {
 	const { locale, timeZone } = useCareerTime();
 	const now = useNow();
-	const noReplyDays = useNoReplyDays();
+	const shownStep = useShownStep();
 	const hints = useOfferHints(application.status === "offer");
 	const next = describeNextStepLine(
-		getNextStep(application, now, timeZone, offerHintFor(hints, application.id), noReplyDays),
+		shownStep(application, now, timeZone, offerHintFor(hints, application.id)),
 		application,
 		locale,
 		timeZone,

@@ -22,6 +22,7 @@ const renderDialog = (onOpenChange: (open: boolean) => void) =>
 				sort={DEFAULT_APPLICATION_SORT}
 				columns={[]}
 				noReplyDays={14}
+				stalledDays={21}
 				onSave={() => Promise.resolve()}
 				existingName={(name) => name}
 			/>

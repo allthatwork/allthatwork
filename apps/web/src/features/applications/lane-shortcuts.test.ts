@@ -6,7 +6,7 @@ import { DEFAULT_APPLICATION_FILTERS, NOT_SET } from "@reactive-resume/schema/ap
 import { facetOptions, matchesFilters } from "./filter";
 import { isLaneShortcutOn, laneShortcuts, showLaneShortcuts, toggleLaneShortcut } from "./lane-shortcuts";
 
-const context = { now: new Date("2026-12-11T12:00:00Z"), noReplyDays: 10 };
+const context = { now: new Date("2026-12-11T12:00:00Z"), noReplyDays: 10, stalledDays: 21 };
 
 const app = (id: string, patch: Partial<ApplicationSummary> = {}) =>
 	({

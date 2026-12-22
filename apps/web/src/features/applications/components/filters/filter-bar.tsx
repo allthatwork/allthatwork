@@ -97,7 +97,7 @@ export function FilterBar({
 			<FilterButton
 				key={facet}
 				label={getFacetLabel(facet)}
-				value={summary(filters, facet, { noReplyDays: context.noReplyDays })}
+				value={summary(filters, facet, context)}
 				active={active}
 				open={open === facet}
 				onOpenChange={(next) => setOpenFacet(facet, next)}
