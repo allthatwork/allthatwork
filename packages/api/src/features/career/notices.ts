@@ -1,4 +1,21 @@
 import type { CareerNotice } from "@reactive-resume/schema/career";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
+
+type RolesNotice = Extract<CareerNotice, { type: "opportunities" }>;
+
+function rolesBody({ source, query, failed, leftOut }: RolesNotice) {
+	if (source === "boards")
+		return [
+			"From the companies you watch. Review them before tracking any.",
+			failed?.length ? `Couldn't check ${failed.join(", ")} this time.` : "",
+		];
+	if (source === "role-search")
+		return [
+			`Read and scored by ${ASSISTANT_NAME}. Review them before tracking any.`,
+			leftOut ? `${leftOut} more ${leftOut === 1 ? "was" : "were"} left out.` : "",
+		];
+	return [`Found by your search for “${query}”. Review them before tracking any.`];
+}
 
 /**
  * The words for every career notice, in English for now. Rows keep the notice itself, so showing them in the
@@ -9,15 +26,7 @@ export function noticeText(notice: CareerNotice): { title: string; body: string 
 		case "opportunities":
 			return {
 				title: notice.count === 1 ? "1 new role to review" : `${notice.count} new roles to review`,
-				body:
-					notice.source === "boards"
-						? [
-								"From the companies you watch. Review them before tracking any.",
-								notice.failed?.length ? `Couldn't check ${notice.failed.join(", ")} this time.` : "",
-							]
-								.filter(Boolean)
-								.join(" ")
-						: `Found by your search for “${notice.query}”. Review them before tracking any.`,
+				body: rolesBody(notice).filter(Boolean).join(" "),
 			};
 		case "boards-failed":
 			return {

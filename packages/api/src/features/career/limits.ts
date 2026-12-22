@@ -34,3 +34,7 @@ export const RUN_REVIEWERS_MAX = 20;
 /** Chat has no dedicated posting field. Keep ordinary short replies out and allow a brief label on a link. */
 export const CHAT_POSTING_MIN_CHARS = 120;
 export const POSTING_LINK_LABEL_MAX = 40;
+
+/** Roles of each kind, shown and left out, that one chat lookup returns, and the JSON characters they may take. */
+export const FOUND_ROLES_MAX = 50;
+export const FOUND_ROLES_CHARS = 20_000;

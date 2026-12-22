@@ -52,6 +52,17 @@ describe("pendingOpportunities", () => {
 		expect(pendingOpportunities([{ ...board, trackedApplicationId: "saved" }], null).hasBoardRoles).toBe(false);
 	});
 
+	it("says when a role the AI search read is still waiting", () => {
+		const read = { ...older, id: "read", assessment: { score: 90 } };
+		const unread = { ...older, assessment: null };
+		expect(pendingOpportunities([unread, read], null).hasAssessedRoles).toBe(true);
+		expect(pendingOpportunities([unread, read], "Design").hasAssessedRoles).toBe(true);
+		expect(pendingOpportunities([unread, read], null, new Set([read.id])).hasAssessedRoles).toBe(false);
+		expect(pendingOpportunities([unread, { ...read, trackedApplicationId: "saved" }], null).hasAssessedRoles).toBe(
+			false,
+		);
+	});
+
 	it("offers no actions while loading or when only older and tracked roles remain", () => {
 		expect(pendingOpportunities(undefined, null).queries.size).toBe(0);
 		expect(pendingOpportunities([older, saved], null).queries.size).toBe(0);

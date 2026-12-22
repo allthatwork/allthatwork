@@ -71247,7 +71247,8 @@
 																			"source": {
 																				"enum": [
 																					"search",
-																					"boards"
+																					"boards",
+																					"role-search"
 																				],
 																				"type": "string"
 																			},
@@ -71256,6 +71257,11 @@
 																				"items": {
 																					"type": "string"
 																				}
+																			},
+																			"leftOut": {
+																				"type": "integer",
+																				"minimum": 1,
+																				"maximum": 9007199254740991
 																			}
 																		},
 																		"required": [
@@ -79049,7 +79055,8 @@
 															"source": {
 																"enum": [
 																	"search",
-																	"boards"
+																	"boards",
+																	"role-search"
 																],
 																"type": "string"
 															},
@@ -79058,6 +79065,11 @@
 																"items": {
 																	"type": "string"
 																}
+															},
+															"leftOut": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 9007199254740991
 															}
 														},
 														"required": [
@@ -79474,6 +79486,7 @@
 			"get": {
 				"operationId": "listCareerOpportunities",
 				"summary": "List discovered opportunities",
+				"description": "Returns the roles New roles shows, last seen first. A role an AI search read has its assessment (terms, score out of 100, note, strengths and gaps) and notStated, the terms its posting doesn't state. One that breaks a dealbreaker or scored below minRoleScore is in listLeftOutRoles instead, worked out from the settings as they are now. A role no search has read is listed without either.",
 				"tags": [
 					"Career"
 				],
@@ -80092,6 +80105,22 @@
 													],
 													"type": "string"
 												}
+											},
+											"notStated": {
+												"type": "array",
+												"items": {
+													"enum": [
+														"pay",
+														"employment",
+														"officeDays",
+														"onCall",
+														"travelPercent",
+														"clearance",
+														"seniority",
+														"hiringSystem"
+													],
+													"type": "string"
+												}
 											}
 										},
 										"required": [
@@ -80179,6 +80208,196 @@
 				]
 			}
 		},
+		"/career/opportunities/left-out": {
+			"get": {
+				"operationId": "listLeftOutRoles",
+				"summary": "List the roles left out of New roles",
+				"description": "Returns the roles an AI search read that New roles leaves out, by company from A to Z, each with its reasons: the dealbreakers its posting breaks with what it states, or a score below minRoleScore. Worked out from the settings as they are now, so a changed dealbreaker or minRoleScore brings a role back at once. Covers roles read in the last 90 days that aren't dismissed, tracked or closed, 500 at most, the last read first. Dismiss or track one by its id, as any found role.",
+				"tags": [
+					"Career"
+				],
+				"parameters": [],
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"company": {
+												"type": "string"
+											},
+											"count": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											},
+											"roles": {
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"role": {
+															"type": "string"
+														},
+														"url": {
+															"type": "string"
+														},
+														"reasons": {
+															"type": "array",
+															"items": {
+																"anyOf": [
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "dealbreaker"
+																			},
+																			"dealbreaker": {
+																				"enum": [
+																					"pay",
+																					"employment",
+																					"officeDays",
+																					"onCall",
+																					"travelPercent",
+																					"clearance",
+																					"seniority",
+																					"hiringSystem"
+																				],
+																				"type": "string"
+																			},
+																			"stated": {
+																				"type": "string"
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"dealbreaker",
+																			"stated"
+																		]
+																	},
+																	{
+																		"type": "object",
+																		"properties": {
+																			"kind": {
+																				"const": "score"
+																			},
+																			"score": {
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			},
+																			"minRoleScore": {
+																				"type": "integer",
+																				"minimum": -9007199254740991,
+																				"maximum": 9007199254740991
+																			}
+																		},
+																		"required": [
+																			"kind",
+																			"score",
+																			"minRoleScore"
+																		]
+																	}
+																]
+															}
+														},
+														"score": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": -9007199254740991,
+																	"maximum": 9007199254740991
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"readAt": {
+															"type": "string",
+															"format": "date-time"
+														}
+													},
+													"required": [
+														"id",
+														"role",
+														"url",
+														"reasons",
+														"score",
+														"readAt"
+													]
+												}
+											}
+										},
+										"required": [
+											"company",
+											"count",
+											"roles"
+										]
+									}
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl \"https://allthat.work/api/openapi/career/opportunities/left-out\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
 		"/career/opportunities/{id}": {
 			"delete": {
 				"operationId": "dismissCareerOpportunity",
@@ -80257,7 +80476,7 @@
 			"post": {
 				"operationId": "trackCareerOpportunity",
 				"summary": "Track a discovered opportunity",
-				"description": "Creates an application at Saved with the posting link, summary and the preferences it matched.",
+				"description": "Creates an application at Saved with the posting link and text. A role the AI search scored brings its score, note, gaps and what the posting doesn't state as the search assessment; any other brings the preferences it matched.",
 				"tags": [
 					"Career"
 				],
@@ -81054,7 +81273,7 @@
 			"get": {
 				"operationId": "getRoleSearch",
 				"summary": "Get the latest AI search",
-				"description": "Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities.",
+				"description": "Returns the account's newest AI search run with its steps, or null when there was none. Each role's result is its assessment in listCareerOpportunities, or in listLeftOutRoles when it was left out.",
 				"tags": [
 					"Career"
 				],

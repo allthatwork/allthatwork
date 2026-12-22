@@ -1,5 +1,5 @@
 import type { CareerProfileData } from "@reactive-resume/schema/career";
-import type { RoleTerms } from "@reactive-resume/schema/role-search";
+import type { Dealbreaker, RoleTerms } from "@reactive-resume/schema/role-search";
 import { BOARD_ATS_NAMES } from "@reactive-resume/schema/boards";
 import { payAgainst } from "../boards/screen";
 
@@ -31,8 +31,6 @@ export function hiringSystemOf(url: string) {
 	// A Greenhouse posting shown on the company's own site carries its Greenhouse job id.
 	return /^\d+$/.test(parsed.searchParams.get("gh_jid") ?? "") ? BOARD_ATS_NAMES.greenhouse : null;
 }
-
-export type Dealbreaker = keyof RoleTerms | "hiringSystem";
 
 type Verdict = "pass" | "fail" | "unknown";
 

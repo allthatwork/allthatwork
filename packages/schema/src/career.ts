@@ -772,10 +772,12 @@ export const careerNoticeSchema = z.discriminatedUnion("type", [
 		type: z.literal("opportunities"),
 		count: z.number().int().min(1),
 		query: z.string(),
-		/** Board checks: their roles came from watched companies' job boards, not a search. */
-		source: z.enum(["search", "boards"]).optional(),
+		/** Where the roles came from: a web search, watched companies' job boards, or the AI search that scored them. */
+		source: z.enum(["search", "boards", "role-search"]).optional(),
 		/** Board checks: companies whose board couldn't be read this run (their last postings are kept). */
 		failed: z.array(z.string()).optional(),
+		/** AI searches: roles it read that a dealbreaker or the lowest score left out. */
+		leftOut: z.number().int().min(1).optional(),
 	}),
 	/** A board check found nothing new, and some boards couldn't be read. */
 	z.object({ type: z.literal("boards-failed"), failed: z.array(z.string()) }),

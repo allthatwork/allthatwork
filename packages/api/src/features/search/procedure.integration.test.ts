@@ -16,7 +16,7 @@ import { encryptCredential } from "../ai/credentials";
 import { WebAccessError } from "../web-access/contracts";
 import { CONNECTION_CHANGED, NO_KNOWLEDGE, REPLIES_UNREADABLE, SEARCH_TIMED_OUT } from "./errors";
 import { SCORE_SYSTEM, TERMS_SYSTEM } from "./prompts";
-import { textHash } from "./roles";
+import { knownTerms, textHash } from "./roles";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -381,10 +381,10 @@ describe.skipIf(!databaseUrl)("role search", () => {
 			tries: 0,
 			at: expect.any(String),
 		});
-		expect((await roleOf("board-open")).assessment?.terms?.pay).toEqual({
-			value: pay,
-			quote: "EUR 90,000–120,000 a year",
-		});
+		// The board's pay counts while the board posts it, so it isn't saved with what the model read.
+		const listed = await roleOf("board-open");
+		expect(listed.assessment?.terms?.pay?.quote).toBe("Text of");
+		expect(knownTerms(listed)?.terms.pay).toEqual({ value: pay, quote: "EUR 90,000–120,000 a year" });
 		expect(await roleOf("page-broken")).toMatchObject({
 			description: "Text of page-broken",
 			closedAt: null,
@@ -455,7 +455,9 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		await role("bobs", { userId: "bob" });
 
 		const shown = (await jobs.opportunities("alice")).map((row) => row.id).sort();
-		expect(shown).toEqual(["blocked", "given-up", "middle", "newest", "no-text", "oldest", "scored", "tracked"]);
+		expect(shown).toEqual(["given-up", "middle", "newest", "no-text", "oldest", "tracked"]);
+		const [left] = await jobs.leftOutRoles("alice");
+		expect(left?.roles.map((row) => row.id).sort()).toEqual(["blocked", "scored"]);
 		const first = await drive((await start(2)).id);
 		expect(outputs(first)["setup"]).toEqual({ roles: ["newest", "middle"] });
 		const second = await drive((await start()).id);
@@ -1080,6 +1082,87 @@ describe.skipIf(!databaseUrl)("role search", () => {
 		expect((await roleOf("one")).assessment?.status).toBe("scored");
 		const out = (await roleOf("two")).assessment;
 		expect(out).toMatchObject({ status: "terms", terms: { ...silent, ...inOffice }, tries: 0 });
+	});
+
+	describe("the notice a search leaves", () => {
+		const notices = () => getDb().select().from(tables.careerNotification).orderBy(tables.careerNotification.key);
+		const unread = (key: string, notice: typeof tables.careerNotification.$inferInsert.notice, userId = "alice") =>
+			getDb().insert(tables.careerNotification).values({ userId, key, notice });
+		const schedules = { type: "opportunities" as const, count: 1, query: "" };
+
+		it("counts the scored roles shown and the ones left out, and replaces older unread ones", async () => {
+			await prefer({ maxOfficeDays: 2, minRoleScore: 80 });
+			for (const id of ["strong", "good", "weak", "office", "broken"]) await role(id);
+			// Shown too, and none of this search's: read by an earlier one, or by nobody.
+			await role("earlier", { assessment: assessed("earlier", { status: "scored", score: 95 }) });
+			await role("earlier-weak", { assessment: assessed("earlier-weak", { status: "scored", score: 5 }) });
+			ai.reply = (text) => (text === "Text of broken" ? "no terms" : saying(text === "Text of office" ? inOffice : {}));
+			ai.score = ({ posting }) => scoring(posting.text === "Text of weak" ? { score: 41 } : {});
+			await unread("boards", { ...schedules, source: "boards" });
+			await unread("web", { ...schedules, query: "platform" });
+			await unread("email", { type: "email-failed" });
+			await unread("bobs", schedules, "bob");
+
+			const { id } = await start();
+			expect((await drive(id)).status).toBe("completed");
+			const rows = await notices();
+			expect(rows.map((row) => [row.key, row.readAt !== null])).toEqual([
+				["boards", true],
+				["bobs", false],
+				["email", false],
+				[`role-search:${id}`, false],
+				["web", true],
+			]);
+			expect(rows[3]).toMatchObject({
+				userId: "alice",
+				url: "/dashboard/career",
+				notice: { type: "opportunities", source: "role-search", count: 2, leftOut: 2, query: "" },
+			});
+			const shown = (await jobs.opportunities("alice")).map((row) => row.id).sort();
+			expect(shown).toEqual(["broken", "earlier", "good", "strong"]);
+			const [company] = await jobs.leftOutRoles("alice");
+			expect(company?.roles.map((row) => row.id).sort()).toEqual(["earlier-weak", "office", "weak"]);
+		});
+
+		it("isn't written when the search shows none, and doesn't touch the ones there are", async () => {
+			await prefer({ minRoleScore: 90 });
+			await role("weak");
+			await unread("boards", { ...schedules, source: "boards" });
+			expect((await drive((await start()).id)).status).toBe("completed");
+			expect((await notices()).map((row) => [row.key, row.readAt])).toEqual([["boards", null]]);
+		});
+
+		it("is written once when the last step starts again, and says nothing of a role handled since", async () => {
+			await role("one");
+			await role("two");
+			ai.score = async ({ posting }) => {
+				if (posting.text === "Text of two") await jobs.dismissOpportunity("alice", "one");
+				return scoring();
+			};
+			// The one scored first is dismissed while the other is scored.
+			await getDb()
+				.update(tables.careerOpportunity)
+				.set({ firstSeenAt: ago(5) })
+				.where(eq(tables.careerOpportunity.id, "two"));
+			const { id } = await start();
+			const run = await drive(id);
+			const [written] = await notices();
+			expect(written?.notice).toEqual({ type: "opportunities", source: "role-search", count: 1, query: "" });
+
+			// A newer notice came before the worker that stopped is replaced.
+			await unread("web", { ...schedules, query: "platform" });
+			const { finish } = await import("./finish");
+			await finish({
+				run: await runOf(id),
+				inputs: outputs(run),
+				signal: new AbortController().signal,
+				lockRun: async () => async () => {},
+			} as unknown as Parameters<typeof finish>[0]);
+			expect((await notices()).map((row) => [row.key, row.readAt])).toEqual([
+				[`role-search:${id}`, null],
+				["web", null],
+			]);
+		});
 	});
 
 	it("finishes a search whose terms were read before roles were scored", async () => {

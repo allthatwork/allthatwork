@@ -1,24 +1,51 @@
 import type { StepContext } from "../runs/procedure";
 import type { ReadOutput, ScoreOutput, TermsOutput } from "./roles";
+import * as tables from "@reactive-resume/db/schema";
+import { CAREER_URL, readOlderRoleNotices, shownRoles } from "../career/jobs";
 import { careerService } from "../career/service";
-import { knownTerms, leftOut, pickedRoles } from "./roles";
+import { ROLE_SEARCH } from "./procedure";
+import { knownTerms, leftOut, pickedRoles, whileHeld } from "./roles";
+
+/** Tells the user what the search found, once however often this step starts again. Nothing shown, nothing to say. */
+async function notify(context: StepContext, ids: string[]) {
+	const { userId, id: runId } = context.run;
+	const picked = new Set(ids);
+	const found = await shownRoles(userId);
+	const count = found.roles.filter((role) => {
+		const known = picked.has(role.id) && role.trackedApplicationId === null && knownTerms(role);
+		return known && known.status === "scored" && known.runId === runId;
+	}).length;
+	if (!count) return;
+	const out = found.leftOut.filter(({ row }) => picked.has(row.id)).length;
+	const key = `${ROLE_SEARCH}:${runId}`;
+	await whileHeld(context, async (tx) => {
+		const [written] = await tx
+			.insert(tables.careerNotification)
+			.values({
+				userId,
+				key,
+				notice: { type: "opportunities", count, query: "", source: ROLE_SEARCH, ...(out ? { leftOut: out } : {}) },
+				url: CAREER_URL,
+			})
+			.onConflictDoNothing()
+			.returning({ id: tables.careerNotification.id });
+		if (written) await readOlderRoleNotices(tx, userId, key);
+	});
+}
 
 /** Counts what the search did. The dealbreakers are the ones set now; changing them later needs no new search. */
-export async function finish({ run, inputs }: StepContext) {
+export async function finish(context: StepContext) {
+	const { run, inputs } = context;
 	const { roles, closed } = inputs.read as ReadOutput;
 	const terms = inputs.terms as TermsOutput;
 	const score = inputs.score as ScoreOutput;
-	const [preferences, rows] = await Promise.all([
-		careerService.profile(run.userId),
-		pickedRoles(
-			run.userId,
-			roles.map((role) => role.id),
-		),
-	]);
+	const ids = roles.map((role) => role.id);
+	const [preferences, rows] = await Promise.all([careerService.profile(run.userId), pickedRoles(run.userId, ids)]);
 	const good = rows.filter((role) => {
 		const known = knownTerms(role);
 		return known?.runId === run.id && known.score !== undefined && known.score >= preferences.minRoleScore;
 	});
+	await notify(context, ids);
 	return {
 		output: {
 			read: roles.length + closed,

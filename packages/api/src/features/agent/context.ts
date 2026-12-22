@@ -336,7 +336,9 @@ export function pruneAgentModelContext(
 export const readsKnowledge = (message: UIMessage) =>
 	(message.metadata as { selectedKnowledge?: unknown } | undefined)?.selectedKnowledge === true ||
 	message.parts.some((part) =>
-		["tool-read_knowledge", "tool-search_career_knowledge", "tool-read_runs"].includes(part.type),
+		["tool-read_knowledge", "tool-search_career_knowledge", "tool-read_runs", "tool-read_found_roles"].includes(
+			part.type,
+		),
 	);
 
 /**

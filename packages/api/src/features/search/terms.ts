@@ -1,9 +1,7 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { RoleStep } from "./ask";
 import type { ReadOutput, TermsOutput } from "./roles";
-import type { BoardPay } from "@reactive-resume/schema/boards";
 import type { RoleTerms } from "@reactive-resume/schema/role-search";
-import { formatBoardPay } from "@reactive-resume/schema/boards";
 import { roleTermsSchema } from "@reactive-resume/schema/role-search";
 import { cutText } from "../ai/tolerant";
 import { callJson } from "../build/model";
@@ -32,12 +30,6 @@ export function quotedTerms(terms: RoleTerms, sent: string): RoleTerms {
 	) as RoleTerms;
 }
 
-/** Pay the job board posts wins over what the model read. */
-export function withBoardPay(terms: RoleTerms, pay: BoardPay[]): RoleTerms {
-	const posted = pay.filter((range) => (range.max ?? range.min) !== null);
-	return posted.length ? { ...terms, pay: { value: posted, quote: formatBoardPay(posted) } } : terms;
-}
-
 /** Reads each open role's terms. A role whose terms are known from an earlier search and the same text keeps them. */
 export async function terms(context: StepContext): Promise<StepResult> {
 	const { run } = context;
@@ -47,21 +39,21 @@ export async function terms(context: StepContext): Promise<StepResult> {
 	const ids: string[] = [];
 	let kept = 0;
 	for (const role of await pickedRoles(run.userId, [...checked.keys()])) {
-		const known = knownTerms(role);
-		if (!known || known.runId === run.id) {
+		const { assessment } = role;
+		if (!assessment || !knownTerms(role) || assessment.runId === run.id) {
 			ids.push(role.id);
 			continue;
 		}
 		// It keeps the earlier run's id, so a step that starts again still tells it from the ones this search read.
-		const status = known.status === "failed" ? "terms" : known.status;
-		await saveAssessment(context, [role.id], { ...known, status, openChecked: openChecked(role.id) });
+		const status = assessment.status === "failed" ? "terms" : assessment.status;
+		await saveAssessment(context, [role.id], { ...assessment, status, openChecked: openChecked(role.id) });
 		kept++;
 	}
 	const request: RoleStep["request"] = (role) => {
 		const text = cutText(role.description, actionPostingChars);
 		const read = (terms: RoleTerms, termsModel: string | null) => ({
 			status: "terms" as const,
-			terms: withBoardPay(terms, role.pay),
+			terms,
 			termsModel,
 			openChecked: openChecked(role.id),
 		});

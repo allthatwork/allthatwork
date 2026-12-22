@@ -31,3 +31,8 @@ export const SCORE_GAPS_MAX = 6;
 
 /** One strength or gap: a sentence or two. */
 export const SCORE_LINE_CHARS = 300;
+
+/** The left-out list: roles read within this many days, and the most it returns, the last read first. */
+export const LEFT_OUT_DAYS = 90;
+export const LEFT_OUT_MS = LEFT_OUT_DAYS * 24 * 60 * 60_000;
+export const LEFT_OUT_MAX = 500;

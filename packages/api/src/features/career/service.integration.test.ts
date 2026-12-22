@@ -1,4 +1,5 @@
 import type { CareerImportFact, CareerSource } from "@reactive-resume/schema/career";
+import type { RoleAssessment } from "@reactive-resume/schema/role-search";
 import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
@@ -23,6 +24,7 @@ import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
 import { dealbreakersSchema } from "@reactive-resume/schema/role-search";
 import { truncateCascade, waitForBlocked } from "../../test-database";
+import { textHash } from "../search/roles";
 import { reviewedAnswers } from "./answers";
 
 const fixture = vi.hoisted(() => {
@@ -2559,6 +2561,81 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			sourceUrl: "https://example.test/jobs/track",
 		});
 		await expect(service.trackOpportunity("bob", "track-me")).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("tracks a scored role with its score, note, gaps and what isn't stated, and any other as before", async () => {
+		const at = "2026-12-20T10:00:00.000Z";
+		const silent = {
+			pay: null,
+			employment: null,
+			officeDays: { value: 1, quote: "one day" },
+			onCall: null,
+			travelPercent: { value: 0, quote: "no travel" },
+			clearance: null,
+			seniority: null,
+		};
+		const role = (id: string, assessment: Partial<RoleAssessment>) => ({
+			id,
+			userId: "alice",
+			url: `https://example.test/jobs/${id}`,
+			role: "Platform engineer",
+			company: "ACME",
+			snippet: "",
+			description: `Text of ${id}`,
+			assessment: {
+				status: "scored" as const,
+				terms: silent,
+				openChecked: true,
+				termsModel: "made-up",
+				score: 84,
+				note: "Close to your work.",
+				gaps: ["No Rust yet", "No Go yet"],
+				textHash: textHash(`Text of ${id}`),
+				tries: 0,
+				at,
+				...assessment,
+			},
+		});
+		await service.saveProfile("alice", careerProfileUpdateSchema.parse({ targetRoles: ["Platform engineer"] }));
+		await getDb()
+			.insert(tables.careerOpportunity)
+			.values([
+				role("scored", {}),
+				role("left-out", { score: 40, note: "Far from it.", gaps: [] }),
+				role("terms", { status: "terms", score: undefined, note: undefined, gaps: undefined }),
+				role("known", {}),
+			]);
+		const tracked = async (id: string) => {
+			const { applicationId } = await service.trackOpportunity("alice", id);
+			return applications.getById({ userId: "alice", id: applicationId });
+		};
+		expect(await tracked("scored")).toMatchObject({
+			searchFit: 84,
+			searchAt: new Date(at),
+			searchNotes: "Close to your work.\nGaps: No Rust yet · No Go yet\nNot stated: pay · on-call",
+			foundBy: "In-app search",
+		});
+		expect(await tracked("left-out")).toMatchObject({
+			searchFit: 40,
+			searchNotes: "Far from it.\nNot stated: pay · on-call",
+		});
+		const unscored = await tracked("terms");
+		expect(unscored).toMatchObject({ searchFit: null, searchNotes: "Matched: Platform engineer" });
+		expect(unscored?.searchAt?.getTime()).toBeGreaterThan(Date.parse(at));
+
+		// Already in Applications: the role points at it, and nothing on it changes.
+		await getDb().insert(tables.application).values({
+			id: "mine",
+			userId: "alice",
+			company: "ACME",
+			role: "Platform engineer",
+			sourceUrl: "https://example.test/jobs/known",
+			searchNotes: "My own note",
+		});
+		const [before] = await getDb().select().from(tables.application).where(eq(tables.application.id, "mine"));
+		expect(await service.trackOpportunity("alice", "known")).toEqual({ applicationId: "mine" });
+		const [after] = await getDb().select().from(tables.application).where(eq(tables.application.id, "mine"));
+		expect(after).toEqual(before);
 	});
 
 	it("saves no posting for a found role without a readable description, never its search snippet", async () => {

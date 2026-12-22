@@ -3844,6 +3844,7 @@ msgid "AI request history unavailable for this result."
 msgstr "இந்த முடிவுக்கான AI கோரிக்கை வரலாறு கிடைக்கவில்லை."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
 

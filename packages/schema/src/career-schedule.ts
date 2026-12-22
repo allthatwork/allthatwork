@@ -47,6 +47,8 @@ export function firstFutureLead(
 
 type DiscoveryResult = {
 	source?: string;
+	/** What an AI search saved for the role; null until one read it. */
+	assessment?: object | null;
 	id: string;
 	discoverySource: { query: string } | null;
 	trackedApplicationId: string | null;
@@ -64,12 +66,14 @@ export function pendingOpportunities<T extends DiscoveryResult>(
 	const roles: T[] = [];
 	const queries = new Set<string>();
 	let hasBoardRoles = false;
+	let hasAssessedRoles = false;
 	for (const row of rows ?? []) {
 		if (row.trackedApplicationId || hidden?.has(row.id)) continue;
 		if (row.source === "board") hasBoardRoles = true;
+		if (row.assessment) hasAssessedRoles = true;
 		const source = row.discoverySource?.query;
 		if (source !== undefined) queries.add(source);
 		if (query === null || query === source) roles.push(row);
 	}
-	return { roles, queries, hasBoardRoles };
+	return { roles, queries, hasBoardRoles, hasAssessedRoles };
 }

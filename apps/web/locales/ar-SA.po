@@ -3844,6 +3844,7 @@ msgid "AI request history unavailable for this result."
 msgstr "سجل طلبات الذكاء الاصطناعي غير متاح لهذه النتيجة."
 
 #: src/features/ai/usage.tsx
+#: src/features/career/today.tsx
 msgid "AI search"
 msgstr ""
 

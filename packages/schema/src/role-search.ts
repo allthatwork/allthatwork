@@ -49,6 +49,17 @@ export const roleTermsSchema = z.object({
 });
 export type RoleTerms = z.infer<typeof roleTermsSchema>;
 
+export const dealbreakerSchema = z.enum([...roleTermsSchema.keyof().options, "hiringSystem"]);
+export type Dealbreaker = z.infer<typeof dealbreakerSchema>;
+
+/** Why a role the AI search read isn't in New roles. */
+export const leftOutReasonSchema = z.discriminatedUnion("kind", [
+	/** A dealbreaker the posting breaks, with what it states: its own words, or the hiring system's name. */
+	z.object({ kind: z.literal("dealbreaker"), dealbreaker: dealbreakerSchema, stated: z.string() }),
+	z.object({ kind: z.literal("score"), score: z.number().int(), minRoleScore: z.number().int() }),
+]);
+export type LeftOutReason = z.infer<typeof leftOutReasonSchema>;
+
 /** Something the role asks for that the user has, with the career facts that show it. */
 const strengthSchema = z.object({ text: z.string(), factIds: z.array(z.string()) });
 
