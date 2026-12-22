@@ -1775,6 +1775,11 @@ msgstr "{count, plural, one {Seite {page} hinzugefügt und # Abschnitt dorthin v
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, one {# Änderung übernehmen} other {# Änderungen übernehmen}}"
 
+# machine-translated
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr "{count, plural, one {Die Ergebnisse von Schritt {steps} habe ich behalten.} other {Die Ergebnisse der Schritte {steps} habe ich behalten.}}"
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, one {# Bewerbung verschieben nach} other {# Bewerbungen verschieben nach}}"
@@ -2353,6 +2358,11 @@ msgstr "{provider} hat das Limit erreicht"
 
 # machine-translated
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr "{provider} hat das Limit erreicht."
+
+# machine-translated
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr "{read} gelesen"
 
@@ -2485,6 +2495,11 @@ msgstr "{start}–{end} von {total}"
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
 msgstr "„{step}“ fehlgeschlagen"
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
+msgstr "{step}: Bei {passed} von {answered} Prüfern bestanden."
 
 #: src/features/career/workspace/saved.tsx
 msgid "{stories, plural, one {# story} other {# stories}}"
@@ -3136,6 +3151,12 @@ msgstr "Eine Erinnerung, bei {0} nachzufragen."
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
 msgstr ""
+
+# machine-translated
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
+msgstr "ein Lebenslauf"
 
 #: src/features/career/workspace/debrief.tsx
 msgid "A review of your answer needs AI."
@@ -12143,6 +12164,16 @@ msgstr "Ich sehe {kind} und die Stellenanzeige von {0}. Vorschläge kommen als �
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "Ich sehe {kind}. Vorschläge kommen als Änderungen zurück, die Sie prüfen können, bevor Sie sie annehmen."
 
+# machine-translated
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr "Ich konnte die Lebenslauf-Erstellung für {company} nicht fortsetzen."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr "Ich konnte die Lebenslauf-Erstellung für {company} nicht starten."
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "Ich habe noch keins"
@@ -12175,6 +12206,16 @@ msgstr "Ich habe diese Antwort, ihre Belege und den Bewerbungskontext geprüft."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "Ich habe mich zurückgezogen"
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr "Sobald das Limit zurückgesetzt wird, mache ich weiter: {time}."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr "Sobald das Limit zurückgesetzt wird, mache ich weiter."
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -15982,6 +16023,11 @@ msgstr "Keine passenden gespeicherten Antworten. Leeren Sie die Suche, um alle A
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "Noch kein Name, daher lautet die Anrede „Sehr geehrtes Recruiting-Team“."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr "Es wurde kein neues Paket veröffentlicht."
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -20067,6 +20113,16 @@ msgstr "Auf das Angebot antworten · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "Antworten Sie bis {0} auf das Angebot · {deadlineRelative}. Sie senden von Ihrer eigenen E-Mail; von hier wird nichts gesendet."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr "Antworten Sie mit der Stellenanzeige oder einem öffentlichen HTTPS-Link, dann mache ich ab Schritt {number} weiter."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr "Antworten Sie mit der Stellenanzeige oder einem öffentlichen HTTPS-Link, dann mache ich weiter."
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24304,6 +24360,36 @@ msgstr "Die Stellenanzeige von {0}, abgeglichen mit <0>{1}</0>{2} und {factWords
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "Die Stellenanzeige von {0}, Ihre Notizen und die damit verknüpften Unterlagen"
 
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr "Die Lebenslauf-Erstellung für {company} ist beim Schritt „{step}“ fehlgeschlagen."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr "Die Lebenslauf-Erstellung für {company} ist fehlgeschlagen."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr "Die Lebenslauf-Erstellung für {company} ist beim Schritt „{step}“ pausiert."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr "Die Lebenslauf-Erstellung für {company} ist pausiert."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr "Die Lebenslauf-Erstellung für {company} ist in der Warteschlange und geht beim Schritt „{step}“ weiter."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr "Die Lebenslauf-Erstellung für {company} ist in der Warteschlange."
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "Die {label}-Datei konnte nicht generiert werden. Versuchen Sie es erneut oder laden Sie stattdessen PDF herunter."
@@ -24763,6 +24849,16 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr "Das Paket und frühere Ergebnisse passen nicht mehr in diese Bewerbung. Prüfen Sie die Ausrichtungsnotiz und die Prüfungen."
 
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr "Das Paket für {company} ist erstellt: {results}."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr "Das Paket für {company} ist erstellt."
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "Der PDF der Seite konnte nicht gelesen werden. Bearbeiten Sie alles, um es erneut zu rendern."
@@ -24823,6 +24919,11 @@ msgstr "Der Anbieter hat keine E-Mail-Adresse übermittelt, und ein Konto brauch
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
 msgstr "Der Anbieter hat das Limit erreicht"
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
+msgstr "Der Anbieter hat das Limit erreicht."
 
 # machine-translated
 #: src/features/runs/words.ts
@@ -24999,6 +25100,12 @@ msgstr "Anfang von {0}"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "Die Schritte, die Ihre Bewerbungen durchlaufen. Jeder zählt als Standardschritt, damit Erinnerungen und Einblicke weiter funktionieren."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr "die Ausrichtungsnotiz"
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28440,6 +28547,16 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "Sie haben mit dem Engineering-Team zusammengearbeitet. Wie Sie die Arbeit geleitet haben, ist noch nicht beschrieben."
 
+# machine-translated
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr "Sie haben in der Bewerbung „Fortsetzen“ gewählt."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr "Sie haben in der Bewerbung „Wiederholen“ gewählt."
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "Sie senden von Ihrer eigenen E-Mail; von hier wird nichts gesendet."
@@ -28447,6 +28564,16 @@ msgstr "Sie senden von Ihrer eigenen E-Mail; von hier wird nichts gesendet."
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "Sie senden sie von Ihrer eigenen E-Mail-Adresse."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr "Sie haben die Stellenanzeige gesendet. Ich habe ab Schritt {number} weitergemacht."
+
+# machine-translated
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr "Sie haben die Stellenanzeige gesendet. Ich habe weitergemacht."
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

@@ -12,6 +12,7 @@ import { memo, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState
 import z from "zod";
 import { agentWebFailure, agentWebSources, type AgentUIMessage } from "@reactive-resume/ai/tools/agent-tool-contracts";
 import { careerSourceSchema, factCategorySchema } from "@reactive-resume/schema/career";
+import { reportEventSchema } from "@reactive-resume/schema/runs";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -51,6 +52,7 @@ import { useAssistantChat } from "@/features/assistant/use-assistant-chat";
 import { UsedChip } from "@/features/assistant/used-chip";
 import { isSearch } from "@/features/runs/queries";
 import { RunCard } from "@/features/runs/run-card";
+import { reportText } from "@/features/runs/words";
 import { WebAccessAttention } from "@/features/settings/ai/web-access";
 import { getOrpcErrorMessage, isProviderFailure, toastError } from "@/libs/error-message";
 import { ENTER_CLASS } from "@/libs/motion";
@@ -72,7 +74,14 @@ type Remember = z.infer<typeof rememberSchema> & { toolCallId: string };
 
 const opportunitiesSchema = z.array(z.object({ id: z.string(), company: z.string(), role: z.string() }));
 const resumedSchema = z.object({ resumed: z.literal(true), runId: z.string(), reportId: z.string().min(1) });
-const reportSchema = z.object({ type: z.literal("data-run"), data: z.object({ runId: z.string() }) });
+const reportSchema = z.object({
+	type: z.literal("data-run"),
+	data: z.object({
+		runId: z.string(),
+		/** What happened. One this app can't read, such as a newer version's, counts as none. */
+		event: reportEventSchema.optional().catch(undefined),
+	}),
+});
 const storySchema = z.object({ id: z.string(), data: z.object({ title: z.string() }) });
 
 type Part = { type: string; text?: string; toolCallId?: string; state?: string; input?: unknown; output?: unknown };
@@ -89,6 +98,12 @@ const runsIn = (message: UIMessage) =>
 	message.role === "assistant"
 		? message.parts.flatMap((part) => reportSchema.safeParse(part).data?.data.runId ?? [])
 		: [];
+/** What a report says in the reader's language; null when the message has only its stored text. */
+function translatedReport(message: UIMessage, when: (time: string) => string) {
+	if (message.role !== "assistant") return null;
+	const event = message.parts.map((part) => reportSchema.safeParse(part).data?.data.event).find(Boolean);
+	return event ? reportText(event, when) : null;
+}
 const hasReport = (message: UIMessage, reportId: string, runId: string) =>
 	message.id === reportId && runsIn(message).includes(runId);
 
@@ -534,7 +549,8 @@ const MessageView = memo(function MessageView({
 	readOnly,
 	onAnswer,
 }: MessageViewProps) {
-	const text = textOf(message);
+	const { when } = useCareerTime();
+	const text = translatedReport(message, when) ?? textOf(message);
 	const [showSent, setShowSent] = useState(false);
 
 	if (message.role === "user") {

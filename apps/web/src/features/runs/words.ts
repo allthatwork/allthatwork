@@ -1,4 +1,6 @@
 import type { Build } from "./queries";
+import type { ReportEvent } from "@reactive-resume/schema/runs";
+import { i18n } from "@lingui/core";
 import { plural, select, t } from "@lingui/core/macro";
 
 // What a run says, in the user's language. The server sends each text as a code with its values and as an English
@@ -348,4 +350,84 @@ export function pauseText({ kind, posting, explanation }: Waiting) {
 	return posting
 		? t`Paste the posting text or a public HTTPS link that opens without signing in.`
 		: t`This step needs input to continue.`;
+}
+
+/** The name of a step in a report, which only a build writes with an event. */
+const reportStep = ({ key, position }: { key: string; position: number }) =>
+	stepName("resume-package", { key, position, label: `Step ${position + 1}` });
+
+function stoppedText(event: Exclude<ReportEvent, { kind: "completed" }>, when: (time: string) => string) {
+	const step = event.stopped && reportStep(event.stopped);
+	const number = event.stopped && event.stopped.position + 1;
+	if (event.kind === "posting-reply")
+		return number === null
+			? [t`You sent the posting. I went on.`]
+			: [t`You sent the posting. I went on from step ${number}.`];
+	const { company } = event;
+	switch (event.kind) {
+		case "resume":
+		case "retry":
+			return [
+				event.kind === "retry" ? t`You pressed Retry on the application.` : t`You pressed Resume on the application.`,
+				step ? t`The ${company} build is queued to continue at ${step}.` : t`The ${company} build is queued.`,
+			];
+		case "failed": {
+			const { failureCode, failureValues, kept } = event;
+			const count = kept.length;
+			// Narrow gives "1, 2, 3" in English, as the stored text has it. The "unit" type writes 123 in Chinese.
+			const steps = new Intl.ListFormat(i18n.locale, { type: "conjunction", style: "narrow" }).format(
+				kept.map((position) => String(position + 1)),
+			);
+			return [
+				step ? t`The ${company} build failed at the ${step} step.` : t`The ${company} build failed.`,
+				failureText({ failure: null, failureCode, failureValues }),
+				t`No new package was published.`,
+				count > 0 &&
+					plural(count, {
+						one: `I kept the results of step ${steps}.`,
+						other: `I kept the results of steps ${steps}.`,
+					}),
+			];
+		}
+		case "provider-limit": {
+			const { provider, until } = event;
+			const time = until && when(until);
+			return [
+				step ? t`The ${company} build is paused at ${step}.` : t`The ${company} build is paused.`,
+				provider ? t`${provider} hit its limit.` : t`The provider hit its limit.`,
+				time ? t`I'll go on at ${time} when the limit resets.` : t`I'll go on when the limit resets.`,
+			];
+		}
+		case "needs-input":
+			if (!event.posting) return [t`I couldn't continue the ${company} build.`, t`This step needs input to continue.`];
+			return [
+				t`I couldn't start the ${company} build.`,
+				number === null
+					? t`Reply with the posting or a public HTTPS link, and I'll go on.`
+					: t`Reply with the posting or a public HTTPS link, and I'll go on from step ${number}.`,
+			];
+	}
+}
+
+/**
+ * A build's report from what its message recorded (`when` writes the reset time). Null when a part of it can't be said,
+ * such as a failure without the values its sentence needs: the message then shows its stored text.
+ */
+export function reportText(event: ReportEvent, when: (time: string) => string) {
+	if (event.kind !== "completed") {
+		const sentences = stoppedText(event, when);
+		return sentences.includes(null) ? null : sentences.filter(Boolean).join(" ");
+	}
+	const { company, resume, targetingNote, rounds } = event;
+	const results = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format([
+		...(resume ? [t({ context: "What a resume build delivered", message: "a resume" })] : []),
+		...(targetingNote ? [t({ context: "What a resume build delivered", message: "the targeting note" })] : []),
+	]);
+	return [
+		results ? t`The package for ${company} is built: ${results}.` : t`The package for ${company} is built.`,
+		...rounds.map(({ step: { key, position }, passed, answered }) => {
+			const step = reportStep({ key, position });
+			return t`${step}: ${passed} of ${answered} reviewers passed it.`;
+		}),
+	].join(" ");
 }

@@ -620,7 +620,7 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 			]);
 			expect(messages[1]?.uiMessage.parts).toEqual([
 				{ type: "text", text: expect.stringContaining("You pressed Retry on the application.") },
-				{ type: "data-run", data: { runId: failed.id } },
+				{ type: "data-run", data: { runId: failed.id, event: expect.objectContaining({ kind: "retry" }) } },
 			]);
 		}));
 

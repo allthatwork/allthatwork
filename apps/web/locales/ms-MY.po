@@ -1771,6 +1771,10 @@ msgstr "{count, plural, one {Halaman {page} ditambah dan # bahagian dipindahkan 
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, other {Gunakan # perubahan}}"
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, other {Alihkan # permohonan ke}}"
@@ -2328,6 +2332,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2453,6 +2461,10 @@ msgstr "{start}–{end} daripada {total}"
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3099,6 +3111,11 @@ msgstr "Peringatan untuk menghubungi {0}."
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
@@ -12060,6 +12077,14 @@ msgstr "Saya boleh melihat {kind} ini dan siaran {0}. Cadangan akan kembali seba
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "Saya boleh melihat {kind} ini. Cadangan akan kembali sebagai suntingan yang boleh anda semak sebelum menerima."
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "Belum ada lagi"
@@ -12092,6 +12117,14 @@ msgstr "Saya telah menyemak jawapan ini, buktinya dan konteks permohonan."
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "Saya menarik diri"
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -15882,6 +15915,10 @@ msgstr "Tiada jawapan tersimpan yang sepadan. Kosongkan carian untuk melihat sem
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "Belum ada nama, jadi salam berbunyi “Kepada pasukan pengambilan”."
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -19945,6 +19982,14 @@ msgstr "Balas tawaran · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "Balas tawaran sebelum {0} · {deadlineRelative}. Anda menghantar daripada e-mel anda sendiri; tiada apa yang dihantar dari sini."
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr ""
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24151,6 +24196,30 @@ msgstr "Siaran kerja {0}, disemak berbanding <0>{1}</0>{2} dan {factWords} · {c
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "Siaran kerja {0}, nota anda dan dokumen yang dipautkan kepadanya"
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "Fail {label} tidak dapat dijana. Cuba lagi, atau muat turun PDF sebaliknya."
@@ -24590,6 +24659,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "PDF halaman tidak dapat dibaca. Edit apa sahaja untuk memaparkannya semula."
@@ -24646,6 +24723,10 @@ msgstr "Penyedia tidak berkongsi alamat e-mel, dan akaun memerlukannya."
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -24815,6 +24896,11 @@ msgstr "permulaan {0}"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "Langkah yang dilalui oleh permohonan anda. Setiap satu dikira sebagai langkah standard, jadi peringatan dan Wawasan terus berfungsi."
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28231,6 +28317,14 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "Anda bekerjasama dengan kejuruteraan. Cara anda memimpin kerja itu belum diterangkan."
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "Anda menghantar daripada e-mel anda sendiri; tiada apa yang dihantar dari sini."
@@ -28238,6 +28332,14 @@ msgstr "Anda menghantar daripada e-mel anda sendiri; tiada apa yang dihantar dar
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "Anda menghantarnya daripada e-mel anda sendiri."
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

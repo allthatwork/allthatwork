@@ -301,7 +301,7 @@ describe.skipIf(!databaseUrl)("conversations per subject on PostgreSQL", () => {
 				.orderBy(tables.agentMessage.sequence);
 			expect(sequences.map((row) => row.sequence)).toEqual([0, 1, 2]);
 			expect(new Set(all.map((m) => m.id)).size).toBe(3);
-			expect(all[2]?.parts[1]).toEqual({ type: "data-run", data: { runId } });
+			expect(all[2]?.parts[1]).toMatchObject({ type: "data-run", data: { runId } });
 		} finally {
 			hook.mockRestore();
 		}

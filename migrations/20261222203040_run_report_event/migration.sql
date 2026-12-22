@@ -1,0 +1,1 @@
+ALTER TABLE "career_run_report" ADD COLUMN "event" jsonb;

@@ -1771,6 +1771,10 @@ msgstr ""
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr ""
@@ -2328,6 +2332,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2453,6 +2461,10 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3099,6 +3111,11 @@ msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
@@ -12057,6 +12074,14 @@ msgstr ""
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr ""
@@ -12088,6 +12113,14 @@ msgstr ""
 
 #: src/features/applications/stages.ts
 msgid "I withdrew"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
 msgstr ""
 
 #: src/features/dorel/starters.tsx
@@ -15878,6 +15911,10 @@ msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
 msgstr ""
 
 #: src/features/career/today.tsx
@@ -19941,6 +19978,14 @@ msgstr ""
 #. placeholder {0}: time.format(offer.data.respondBy, { weekday: "long", day: "numeric", month: "short" })
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
 msgstr ""
 
 #: src/features/settings/project-links.ts
@@ -24148,6 +24193,30 @@ msgstr ""
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr ""
@@ -24587,6 +24656,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr ""
@@ -24643,6 +24720,10 @@ msgstr ""
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -24811,6 +24892,11 @@ msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
 msgstr ""
 
 #: src/features/settings/ai/providers.tsx
@@ -28227,12 +28313,28 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
 msgstr ""
 
 #: src/features/settings/account/security.tsx

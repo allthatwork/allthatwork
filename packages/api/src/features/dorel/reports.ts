@@ -1,4 +1,5 @@
 import type { DbOrTx } from "@reactive-resume/db/client";
+import type { ReportEvent } from "@reactive-resume/schema/runs";
 import { setTimeout as sleep } from "node:timers/promises";
 import { ORPCError } from "@orpc/client";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
@@ -24,6 +25,7 @@ import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { presentRun } from "../runs/display";
 import { currentOutputs } from "../runs/procedure";
+import { limitText, reportText } from "../runs/words";
 import { ROLE_SEARCH } from "../search/procedure";
 import { foundRolesText } from "../search/report";
 import { REPORT_STEPS_MAX, REPORT_POLL_MS, REPORT_FAILURE_LIMIT, REPORT_BATCH, REPORT_LOCK_MS } from "./limits";
@@ -36,26 +38,6 @@ type Action = "resume" | "posting-reply" | "retry";
 /** The conversation every AI search reports in, until the user renames it. */
 const SEARCH_TITLE = "AI search";
 
-function resetTime(time: Date | null, timezone: string) {
-	if (!time) return "";
-	try {
-		return (
-			" at " +
-			new Intl.DateTimeFormat("en-US", {
-				timeZone: timezone,
-				hour: "numeric",
-				minute: "2-digit",
-				timeZoneName: "short",
-			}).format(time)
-		);
-	} catch {
-		return " at " + time.toISOString();
-	}
-}
-
-const limitText = (pause: { provider: string | null; until: Date | null }, timezone: string) =>
-	`${pause.provider ?? "The provider"} hit its limit. I'll go on${resetTime(pause.until, timezone)} when the limit resets.`;
-
 /** What an AI search says. Null when it found nothing new: a daily "nothing new" is noise. */
 function searchText({ display, steps, status }: Display, timezone: string) {
 	if (status === "completed") return foundRolesText(steps.find((step) => step.key === "finish")?.output);
@@ -65,45 +47,30 @@ function searchText({ display, steps, status }: Display, timezone: string) {
 		: null;
 }
 
-// Like stored career notices, use English. The card also gets the exact reset instant via runs.get.
-function reportText({ display, steps, status }: Display, company: string, timezone: string, action?: Action) {
-	const stopped = steps.find((step) => step.position === display.stoppedAt)?.display.label;
-	const from = display.stoppedAt === null ? "" : ` from step ${display.stoppedAt + 1}`;
-	if (action === "posting-reply") return `You sent the posting. I went on${from}.`;
-	if (action) {
-		const button = action === "retry" ? "Retry" : "Resume";
-		return `You pressed ${button} on the application. The ${company} build is queued${stopped ? ` to continue at ${stopped}` : ""}.`;
-	}
+/** What happened to a build: the one source of its report's English and of the sentence the web shows. */
+function buildEvent({ display, steps, status }: Display, company: string, action?: Action): ReportEvent {
+	const at = steps.find((step) => step.position === display.stoppedAt);
+	const stopped = at ? { key: at.key, position: at.position } : null;
+	const report = { version: 1, company, stopped } as const;
+	if (action === "posting-reply") return { version: 1, kind: action, stopped };
+	if (action) return { ...report, kind: action };
 	if (status === "completed") {
 		const { resumeId, targetingNote } = display.delivered;
-		const results = [resumeId ? "a resume" : null, targetingNote ? "the targeting note" : null].filter(Boolean);
-		const rounds = steps.flatMap(({ display: { members, label } }) => {
-			const answered = members.filter((m) => m.status === "ran");
-			if (!answered.length) return [];
-			return [
-				`${label}: ${answered.filter((m) => m.verdict === "yes").length} of ${answered.length} reviewers passed it.`,
-			];
+		const rounds = steps.flatMap(({ key, position, display: { members } }) => {
+			const answered = members.filter((member) => member.status === "ran");
+			const passed = answered.filter((member) => member.verdict === "yes").length;
+			return answered.length ? [{ step: { key, position }, passed, answered: answered.length }] : [];
 		});
-		return [
-			`The package for ${company} is built${results.length ? ": " + results.join(" and ") : ""}.`,
-			...rounds,
-		].join(" ");
+		return { version: 1, kind: status, company, resume: !!resumeId, targetingNote, rounds };
 	}
 	if (status === "failed") {
-		const kept = display.kept.map((position) => position + 1);
-		const retained = kept.length
-			? ` I kept the results of ${kept.length === 1 ? "step" : "steps"} ${kept.join(", ")}.`
-			: "";
-		// Publication can save a diagnostic note on failure, so don't claim that the card is unchanged.
-		return `The ${company} build failed${stopped ? ` at the ${stopped} step` : ""}. ${display.failure} No new package was published.${retained}`;
+		const { failureCode, failureValues, kept } = display;
+		return { ...report, kind: status, failureCode: failureCode ?? "unknown", failureValues, kept };
 	}
-	const pause = display.pause;
-	if (pause?.kind === "provider-limit") {
-		return `The ${company} build is paused${stopped ? " at " + stopped : ""}. ${limitText(pause, timezone)}`;
-	}
-	if (pause?.posting)
-		return `I couldn't start the ${company} build. Reply with the posting or a public HTTPS link, and I'll go on${from}.`;
-	return `I couldn't continue the ${company} build. ${pause?.explanation ?? "This step needs input to continue."}`;
+	const { pause } = display;
+	return pause?.kind === "provider-limit"
+		? { ...report, kind: pause.kind, provider: pause.provider, until: pause.until?.toISOString() ?? null }
+		: { ...report, kind: "needs-input", posting: pause?.posting ?? false };
 }
 
 /** The live conversation a run reports in: its application's, or the one every AI search shares. */
@@ -186,11 +153,11 @@ async function emailReminder(run: Run, threadId: string, key: string) {
 	}
 }
 
-type Event = typeof outbox.$inferSelect;
+type Receipt = typeof outbox.$inferSelect;
 /** One conversation's reports: an application's, or with null the AI search's. */
 type Scope = { userId: string; applicationId: string | null };
 
-// Capture only the safe text while the stopped step and the published result still belong to this event.
+// Capture only the safe text and values while the stopped step and the published result still belong to this event.
 // A failure reading optional display data must not prevent the transition.
 async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
 	const steps = await tx
@@ -204,7 +171,9 @@ async function describeEvent(tx: DbOrTx, run: Run, action?: Action) {
 	if (!subject && run.procedure !== ROLE_SEARCH) return null;
 	const [owner] = await tx.select({ timezone: user.timezone }).from(user).where(eq(user.id, run.userId));
 	const timezone = owner?.timezone ?? "UTC";
-	return subject ? reportText(view, subject.company, timezone, action) : searchText(view, timezone);
+	if (!subject) return { text: searchText(view, timezone), event: null };
+	const event = buildEvent(view, subject.company, action);
+	return { text: reportText(event, timezone), event };
 }
 
 // Call the returned function after commit. It retries a failed outbox insert before draining the queue.
@@ -232,26 +201,29 @@ export async function reportRun(
 	// The form and the conversation resume the same attempt. Only the report wording differs.
 	const key = action === "posting-reply" ? "resume" : (action ?? kind);
 	const id = buildReportId(run, key);
-	const text = await tx
+	const fallback = () => {
+		if (search)
+			return run.status === "completed" ? null : `The AI search ${run.status === "failed" ? "failed" : "is paused"}.`;
+		if (action === "posting-reply") return "You sent the posting. I went on from step 1.";
+		if (action)
+			return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
+		return run.status === "completed"
+			? "The package is built."
+			: run.status === "failed"
+				? "The build failed."
+				: "The build is paused.";
+	};
+	const said = await tx
 		.transaction((inner) => describeEvent(inner, run, action))
 		.catch(() => {
 			console.error("[reports] Could not describe a run. Using its status.");
-			if (search)
-				return run.status === "completed" ? null : `The AI search ${run.status === "failed" ? "failed" : "is paused"}.`;
-			if (action === "posting-reply") return "You sent the posting. I went on from step 1.";
-			if (action)
-				return action === "retry" ? "You pressed Retry on the application." : "You pressed Resume on the application.";
-			return run.status === "completed"
-				? "The package is built."
-				: run.status === "failed"
-					? "The build failed."
-					: "The build is paused.";
+			return { text: fallback(), event: null };
 		});
-	if (!text) return;
+	if (!said?.text) return;
 	// The email about a search goes with its notice in Today.
 	const remind = !search && !action && (run.status === "failed" || run.pauseReason?.kind === "needs-input");
-	const event = { id, userId, applicationId, runId, text, remind };
-	const enqueue = (writer: DbOrTx) => writer.insert(outbox).values(event).onConflictDoNothing();
+	const receipt = { id, userId, applicationId, runId, ...said, remind };
+	const enqueue = (writer: DbOrTx) => writer.insert(outbox).values(receipt).onConflictDoNothing();
 	// Isolate even a broken queue write from the worker. Retry the same key after commit in that case.
 	const queued = await tx
 		.transaction(async (inner) => {
@@ -283,8 +255,8 @@ function pendingTool(message: Record<string, unknown>) {
 // Under the same thread lock as a send, leave the last assistant message in place while it can
 // receive an answer. An unanswered question has no timeout. It remains actionable until answered,
 // superseded by another turn, archived or deleted. The run is immediately visible through attention.
-async function append(tx: DbOrTx, event: Event) {
-	const { userId, applicationId, runId, id, text } = event;
+async function append(tx: DbOrTx, receipt: Receipt) {
+	const { userId, applicationId, runId, id, text, event } = receipt;
 	if (!text) return { delivered: true };
 	const [job] = applicationId
 		? await tx
@@ -317,7 +289,7 @@ async function append(tx: DbOrTx, event: Event) {
 				role: "assistant",
 				parts: [
 					{ type: "text", text },
-					{ type: "data-run", data: { runId } },
+					{ type: "data-run", data: { runId, ...(event && { event }) } },
 				],
 			},
 		})
@@ -374,7 +346,7 @@ async function deliverOne(tx: DbOrTx, scope?: Scope) {
 		.update(outbox)
 		.set(
 			result.delivered
-				? { retryAt: null, text: null, remind: false }
+				? { retryAt: null, text: null, event: null, remind: false }
 				: { retryAt: new Date(Date.now() + REPORT_POLL_MS), remind: false },
 		)
 		.where(owned);

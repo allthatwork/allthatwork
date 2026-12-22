@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, it, vi } from "vite-plus/test";
 import { call } from "@orpc/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { strFromU8, unzipSync } from "fflate";
 import { Pool } from "pg";
 import { db, withDatabasePool } from "@reactive-resume/db/client";
@@ -196,6 +196,20 @@ it.skipIf(!databaseUrl)(
 					sequence: 1,
 					uiMessage: { role: "user", parts: [{ type: "text", text: erased }] },
 				});
+				const report = {
+					id: "report",
+					role: "assistant",
+					parts: [
+						{ type: "text", text: "You pressed Retry on the application. The Halden build is queued." },
+						{
+							type: "data-run",
+							data: { runId: "run", event: { version: 1, kind: "retry", company: "Halden", stopped: null } },
+						},
+					],
+				};
+				await db
+					.insert(tables.agentMessage)
+					.values({ userId: ownerId, threadId: liveThread, role: "assistant", sequence: 2, uiMessage: report });
 				const bytes = new Uint8Array([0, 255, 80, 75]);
 				const storage = getStorageService();
 				for (const key of [photo, oldPhoto, large, attachment, erased])
@@ -304,6 +318,22 @@ it.skipIf(!databaseUrl)(
 				expect(
 					limited.uploads?.files.reduce((size, file) => size + Buffer.from(file.base64, "base64").byteLength, 0),
 				).toBeLessThanOrEqual(accountBackupLimits.uploadBytes);
+				// A build's report goes through the backup and an import as it was stored, with what happened.
+				const { threads, messages } = JSON.parse(strFromU8(unzipSync(archive)["career.json"] ?? new Uint8Array()));
+				const { accountImportService } = await import("../account-import/service");
+				await accountImportService.run(neighborId, {
+					area: "coach",
+					mode: "append",
+					ids: {},
+					threads,
+					messages,
+					transcripts: [],
+				});
+				const imported = await db
+					.select({ message: tables.agentMessage.uiMessage })
+					.from(tables.agentMessage)
+					.where(and(eq(tables.agentMessage.userId, neighborId), eq(tables.agentMessage.role, "assistant")));
+				expect(imported).toEqual([{ message: report }]);
 				await authService.deleteAccount({ userId: ownerId });
 				expect(await storage.read(photo)).toBeNull();
 				expect(await db.select().from(tables.resumeVersion).where(eq(tables.resumeVersion.userId, ownerId))).toEqual(

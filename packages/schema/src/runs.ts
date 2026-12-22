@@ -146,3 +146,42 @@ export const runSummarySchema = z.discriminatedUnion("code", [
 	}),
 ]);
 export type RunSummary = z.infer<typeof runSummarySchema>;
+
+const reportStep = z.object({ key: z.string().min(1), position: count });
+const version = z.literal(1);
+const stopped = reportStep.nullable().describe("The step the build stopped at; null when none is known.");
+const report = { version, company: z.string() };
+const stoppedReport = { ...report, stopped };
+/**
+ * What a build's report says happened, as it was when the report was written: the web writes the sentence from it in
+ * the reader's language. Saved with the report's message, so a version, kind or code a later app changes must still
+ * fail here, and the message then shows its stored English. Never put an error's own text, a prompt, an answer or a
+ * posting in it.
+ */
+export const reportEventSchema = z.discriminatedUnion("kind", [
+	z.object({
+		...report,
+		kind: z.literal("completed"),
+		resume: z.boolean(),
+		targetingNote: z.boolean(),
+		rounds: z.array(z.object({ step: reportStep, passed: count, answered: count })),
+	}),
+	z.object({
+		...stoppedReport,
+		kind: z.literal("failed"),
+		failureCode: z.enum(RUN_FAILURE_CODES),
+		failureValues: runFailureValuesSchema.nullable(),
+		kept: z.array(count).describe("Positions of the steps whose results were kept."),
+	}),
+	z.object({
+		...stoppedReport,
+		kind: z.literal("provider-limit"),
+		provider: z.string().nullable(),
+		until: z.iso.datetime().nullable(),
+	}),
+	z.object({ ...stoppedReport, kind: z.literal("needs-input"), posting: z.boolean() }),
+	z.object({ ...stoppedReport, kind: z.literal("resume") }),
+	z.object({ ...stoppedReport, kind: z.literal("retry") }),
+	z.object({ version, stopped, kind: z.literal("posting-reply") }),
+]);
+export type ReportEvent = z.infer<typeof reportEventSchema>;

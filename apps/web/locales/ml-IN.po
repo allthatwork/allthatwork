@@ -1771,6 +1771,10 @@ msgstr "{count, plural, one {പേജ് {page} ചേർത്ത് # വി�
 msgid "{count, plural, one {Apply # change} other {Apply # changes}}"
 msgstr "{count, plural, one {# മാറ്റം പ്രയോഗിക്കുക} other {# മാറ്റങ്ങൾ പ്രയോഗിക്കുക}}"
 
+#: src/features/runs/words.ts
+msgid "{count, plural, one {I kept the results of step {steps}.} other {I kept the results of steps {steps}.}}"
+msgstr ""
+
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {Move # application to} other {Move # applications to}}"
 msgstr "{count, plural, one {# അപേക്ഷ ഇതിലേക്ക് നീക്കുക} other {# അപേക്ഷകൾ ഇതിലേക്ക് നീക്കുക}}"
@@ -2328,6 +2332,10 @@ msgid "{provider} hit its limit"
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "{provider} hit its limit."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{read} read"
 msgstr ""
 
@@ -2453,6 +2461,10 @@ msgstr "{total}-ൽ {start}–{end}"
 
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{step}: {passed} of {answered} reviewers passed it."
 msgstr ""
 
 #: src/features/career/workspace/saved.tsx
@@ -3099,6 +3111,11 @@ msgstr "{0}-മായി ബന്ധപ്പെടാനുള്ള ഓർമ
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "A reply can call the model several times, with tools in between. One call never runs longer than the whole reply."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "a resume"
 msgstr ""
 
 #: src/features/career/workspace/debrief.tsx
@@ -12060,6 +12077,14 @@ msgstr "ഈ {kind} ഉം {0} പോസ്റ്റിംഗും എനിക�
 msgid "I can see this {kind}. Suggestions come back as edits you can review before accepting."
 msgstr "ഈ {kind} എനിക്ക് കാണാം. നിർദ്ദേശങ്ങൾ സ്വീകരിക്കും മുമ്പ് അവലോകനം ചെയ്യാനാവുന്ന തിരുത്തലുകളായി വരും."
 
+#: src/features/runs/words.ts
+msgid "I couldn't continue the {company} build."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I couldn't start the {company} build."
+msgstr ""
+
 #: src/features/resume/editor/write/improve.tsx
 msgid "I don't have one yet"
 msgstr "എന്റെ പക്കലില്ല"
@@ -12092,6 +12117,14 @@ msgstr "ഈ ഉത്തരവും അതിൻ്റെ തെളിവും
 #: src/features/applications/stages.ts
 msgid "I withdrew"
 msgstr "ഞാൻ പിൻവലിച്ചു"
+
+#: src/features/runs/words.ts
+msgid "I'll go on at {time} when the limit resets."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "I'll go on when the limit resets."
+msgstr ""
 
 #: src/features/dorel/starters.tsx
 msgid "I'm {ASSISTANT_NAME}. When I build a package for a job you queued, I'll open a conversation here to report it. Nothing has run yet. You can ask me anything in the meantime."
@@ -15882,6 +15915,10 @@ msgstr "പൊരുന്നുന്ന സേവ് ചെയ്ത ഉത്
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
 msgstr "ഇതുവരെ പേരില്ല, അതിനാൽ അഭിവാദനം “പ്രിയ നിയമന ടീം” എന്നാണ്."
+
+#: src/features/runs/words.ts
+msgid "No new package was published."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "No new roles. Role discovery runs again at {clock}."
@@ -19945,6 +19982,14 @@ msgstr "ഓഫറിന് മറുപടി നൽകുക · {late}"
 #: src/features/career/workspace/messages.tsx
 msgid "Reply to the offer by {0} · {deadlineRelative}. You send from your own email; nothing is sent from here."
 msgstr "{0}-നകം ഓഫറിന് മറുപടി നൽകുക · {deadlineRelative}. നിങ്ങളുടെ സ്വന്തം ഇമെയിലിൽ നിന്നാണ് അയയ്ക്കുന്നത്; ഇവിടെ നിന്ന് ഒന്നും അയയ്ക്കില്ല."
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Reply with the posting or a public HTTPS link, and I'll go on."
+msgstr ""
 
 #: src/features/settings/project-links.ts
 msgid "Report a bug"
@@ -24151,6 +24196,30 @@ msgstr "{0} പോസ്റ്റിംഗ്, <0>{1}</0>{2}, {factWords} എന
 msgid "The {0} posting, your notes and the documents linked to it"
 msgstr "{0} പോസ്റ്റിംഗ്, നിങ്ങളുടെ കുറിപ്പുകൾ, അതുമായി ലിങ്ക് ചെയ്ത പ്രമാണങ്ങൾ"
 
+#: src/features/runs/words.ts
+msgid "The {company} build failed at the {step} step."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build failed."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is paused."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued to continue at {step}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The {company} build is queued."
+msgstr ""
+
 #: src/features/resume/share/download-tab.tsx
 msgid "The {label} file couldn't be generated. Try again, or download PDF instead."
 msgstr "{label} ഫയൽ സൃഷ്ടിക്കാൻ കഴിഞ്ഞില്ല. വീണ്ടും ശ്രമിക്കുക, അല്ലെങ്കിൽ പകരം PDF ഡൗൺലോഡ് ചെയ്യുക."
@@ -24590,6 +24659,14 @@ msgstr ""
 msgid "The package and earlier results do not fit on this application. Check the targeting note and reviews."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The package for {company} is built: {results}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The package for {company} is built."
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 msgid "The page's PDF couldn't be read. Edit anything to render it again."
 msgstr "പേജിൻ്റെ PDF വായിക്കാൻ കഴിഞ്ഞില്ല. അത് വീണ്ടും റെൻഡർ ചെയ്യുന്നതിന് എന്തെങ്കിലും എഡിറ്റ് ചെയ്യുക."
@@ -24646,6 +24723,10 @@ msgstr "പ്രൊവൈഡർ ഒരു ഇമെയിൽ വിലാസം
 
 #: src/features/dorel/attention.tsx
 msgid "The provider hit its limit"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The provider hit its limit."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -24815,6 +24896,11 @@ msgstr "{0} ആരംഭം"
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "The steps your applications move through. Each one counts as a standard step, so reminders and Insights keep working."
 msgstr "നിങ്ങളുടെ അപേക്ഷകൾ കടന്നുപോകുന്ന ഘട്ടങ്ങൾ. ഓരോന്നും ഒരു സാധാരണ ഘട്ടമായി കണക്കാക്കും, അതിനാൽ ഓർമ്മപ്പെടുത്തലുകളും ഉൾക്കാഴ്ചകളും പ്രവർത്തിക്കും."
+
+#: src/features/runs/words.ts
+msgctxt "What a resume build delivered"
+msgid "the targeting note"
+msgstr ""
 
 #: src/features/settings/ai/providers.tsx
 msgid "The test didn't run. Try again."
@@ -28231,6 +28317,14 @@ msgstr ""
 msgid "You partnered with engineering. How you led the work isn’t described yet."
 msgstr "നിങ്ങൾ എഞ്ചിനീയറിംഗുമായി സഹകരിച്ചു. നിങ്ങൾ ആ ജോലി എങ്ങനെ നയിച്ചു എന്ന് ഇതുവരെ വിവരിച്ചിട്ടില്ല."
 
+#: src/features/runs/words.ts
+msgid "You pressed Resume on the application."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You pressed Retry on the application."
+msgstr ""
+
 #: src/features/career/workspace/messages.tsx
 msgid "You send from your own email; nothing is sent from here."
 msgstr "നിങ്ങളുടെ സ്വന്തം ഇമെയിലിൽ നിന്നാണ് അയയ്ക്കുന്നത്; ഇവിടെ നിന്ന് ഒന്നും അയയ്ക്കില്ല."
@@ -28238,6 +28332,14 @@ msgstr "നിങ്ങളുടെ സ്വന്തം ഇമെയിലി�
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "നിങ്ങളുടെ സ്വന്തം ഇമെയിലിൽ നിന്ന് നിങ്ങൾ തന്നെ ഇത് അയയ്ക്കുക."
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on from step {number}."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "You sent the posting. I went on."
+msgstr ""
 
 #: src/features/settings/account/security.tsx
 msgid "You sign in without one"

@@ -14,7 +14,14 @@ import type {
 } from "@reactive-resume/schema/career";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import type { RoleAssessment } from "@reactive-resume/schema/role-search";
-import type { ModelOverrides, RunPause, RunStatus, RunStepStatus, RunUsage } from "@reactive-resume/schema/runs";
+import type {
+	ModelOverrides,
+	ReportEvent,
+	RunPause,
+	RunStatus,
+	RunStepStatus,
+	RunUsage,
+} from "@reactive-resume/schema/runs";
 import { sql } from "drizzle-orm";
 import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
@@ -491,7 +498,7 @@ export const careerAnswer = pg.pgTable(
 	],
 );
 
-// One durable receipt per reported transition of a run. Delivery clears the text, leaving the key so deleting
+// One durable receipt per reported transition of a run. Delivery clears what it says, leaving the key so deleting
 // a conversation cannot make a retried event recreate it. Never exported with account history.
 export const careerRunReport = pg.pgTable(
 	"career_run_report",
@@ -509,6 +516,8 @@ export const careerRunReport = pg.pgTable(
 			.notNull()
 			.references(() => careerRun.id, { onDelete: "cascade" }),
 		text: pg.text("text"),
+		/** What happened, for the web to say in the user's language. Null when only the English text is known. */
+		event: pg.jsonb("event").$type<ReportEvent>(),
 		remind: pg.boolean("remind").notNull(),
 		failures: pg.integer("failures").notNull().default(0),
 		retryAt: pg.timestamp("retry_at", { withTimezone: true }).defaultNow(),
