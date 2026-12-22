@@ -124,8 +124,7 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 			preferenceChecks: [],
 			recruiterQuestion: null,
 			keywords: [],
-			onPage: "The combat work.",
-			leftOff: "Nothing.",
+			leftOff: [],
 			projects: base.sections.projects.items.map((project) => ({
 				name: project.name,
 				onPage: true,

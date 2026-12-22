@@ -94,8 +94,10 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 	const outputs = Object.fromEntries(saved) as NoteOutputs;
 	const result = saved.get("finish") as ReturnType<typeof prepare> | undefined;
 	const again = prepare(outputs);
-	// A run set up before the timezone was saved can hold a note in the old wording, with raw times and fact ids.
-	if (!outputs.setup.timezone && result) again.targetingNotes = result.targetingNotes;
+	// A run set up before the timezone was saved can hold a note in the old wording, with raw times and fact ids. So can
+	// one drafted before the reasons for leaving facts off were per fact, with the writer's own lists of facts.
+	const oldWording = !outputs.setup.timezone || !Array.isArray(outputs.draft.targeting.leftOff);
+	if (oldWording && result) again.targetingNotes = result.targetingNotes;
 	if (!sameOutput(result, again)) return "The saved package no longer matches its reviews.";
 	if (!targetingSchema.safeParse(merged(saved, job)).success)
 		return "The package and earlier results do not fit on this application. Check the targeting note and reviews.";

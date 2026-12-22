@@ -2216,7 +2216,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			async (mode) => {
 				let prior =
 					mode === "a long history"
-						? "x".repeat(197_800)
+						? "x".repeat(196_800)
 						: "Earlier note\n\n---\n\n## Reviews (round 9)\nFrom another run.";
 				await db().update(tables.application).set({ targetingNotes: prior, jobDescription: "Gameplay" });
 				write([], { classification: "stretch" });

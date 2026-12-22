@@ -53,10 +53,14 @@ export const targetingSchema = z.object({
 	/** One question worth asking the recruiter, or null. */
 	recruiterQuestion: text(500).nullable().default(null),
 	keywords: z.array(z.object({ term: text(200), wording: text(500).default(""), present: z.boolean() })).max(80),
-	/** What went on the page and why. */
-	onPage: text(3000),
-	/** What was left off and why. */
-	leftOff: text(3000),
+	/**
+	 * Why each fact is off the page, one row per fact. Later steps move facts on and off, so the note works out both lists
+	 * itself and shows a reason only while its fact is off. A row that can't be read costs its reason, never the draft.
+	 */
+	leftOff: z
+		.array(z.object({ factId: text(100).catch(""), why: text(300).catch("") }))
+		.max(60)
+		.catch([]),
 	/** One line per project in Knowledge, none skipped. */
 	projects: z.array(z.object({ name: text(300), onPage: z.boolean(), why: text(500) })).max(60),
 	/** Unsupported or stale points, one line each. */

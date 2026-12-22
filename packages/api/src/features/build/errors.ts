@@ -25,7 +25,7 @@ export type LengthFrom = "resume" | "account";
 type LengthFacts = { pages: number; target: number; from: LengthFrom | undefined };
 
 export const percent = new Intl.NumberFormat("en", { style: "percent", maximumFractionDigits: 0 });
-const pageCount = (n: number) => `${n} ${n === 1 ? "page" : "pages"}`;
+export const pageCount = (n: number) => `${n} ${n === 1 ? "page" : "pages"}`;
 /** Where the person changes the length. Runs saved before setup recorded whose it was point at the account's. */
 const place = (from: LengthFrom | undefined) =>
 	from === "resume" ? "the base resume's Design → Page" : "Settings → Preferences";

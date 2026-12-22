@@ -116,7 +116,8 @@ it("writes the note of a run saved before the AI-writing pass and the support ch
 	const text = "Made-up result 0: leveraged a queue.";
 	const inputs = {
 		setup,
-		draft: draftStep,
+		// The writer listed the facts itself then, before the fit steps moved any.
+		draft: { ...draftStep, targeting: { ...draftStep.targeting, leftOff: "The mentoring." } },
 		fit_draft: fit(0),
 		mechanical_draft: checks,
 		editor: {
@@ -213,9 +214,9 @@ it("writes the note of a run saved before the AI-writing pass and the support ch
 
 		## Selection and fit
 
-		**On the page:** The combat work.
+		**On the page:** "Lead gameplay programmer on an unannounced AAA action-adventure…"; "Architected and implemented core combat system including hit…"; "Developed custom editor tools in C++ that reduced…"; "Optimized rendering pipeline and gameplay systems to maintain…"; "Collaborated with designers and QA to resolve gameplay…"; "Made-up result 0: rebuilt the fictional asset pipeline…"; "Made-up result 1: rebuilt the fictional asset pipeline…"; "Made-up result 2: rebuilt the fictional asset pipeline…"; "Solo developer for a narrative-driven 2D platformer built…"; "Created and maintain an open-source dialogue system for…"; "Regular participant in Ludum Dare and Global Game…"
 
-		**Left off:** Nothing.
+		**Left off:** "Mentored two made-up junior developers through their first…"; "Built Harbor Tiles, a made-up level editor plugin,…"
 
 		### Projects
 
@@ -260,14 +261,14 @@ it("writes the note of a run saved before the AI-writing pass and the support ch
 	expect(deliveryError(saved, { targetingReviews: [], targetingNotes: null })).toBeNull();
 });
 
-it("delivers a finished run whose note is in the wording from before the timezone was saved, but not with other reviews", () => {
+it("delivers a finished run whose note is in an older wording, but not with other reviews", () => {
 	const { setup, draftStep } = fixture(3);
 	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
 	const skipped = { skipped: "stretch: one review round" };
-	const deliver = (timezone: string | undefined, change: object) => {
+	const deliver = (timezone: string | undefined, change: object, leftOff: unknown = []) => {
 		const inputs = {
 			setup: { ...setup, timezone },
-			draft: draftStep,
+			draft: { ...draftStep, targeting: { ...draftStep.targeting, leftOff } },
 			review_1: { round: 1, reviewOnly: true, independent: true, reviewers: [{ ...row, independent: true }] },
 			triage_1: skipped,
 			review_2: skipped,
@@ -282,6 +283,9 @@ it("delivers a finished run whose note is in the wording from before the timezon
 	expect(deliver(undefined, { ...old, targetingPrimaryLane: "Tools" })).toBe(refused);
 	expect(deliver("UTC", {})).toBeNull();
 	expect(deliver("UTC", old)).toBe(refused);
+	// So can a run drafted when the writer listed the facts itself.
+	expect(deliver("UTC", old, "The mentoring.")).toBeNull();
+	expect(deliver("UTC", { ...old, targetingReviews: [] }, "The mentoring.")).toBe(refused);
 });
 
 it("names the job in both notifications and explains the failure", () => {
