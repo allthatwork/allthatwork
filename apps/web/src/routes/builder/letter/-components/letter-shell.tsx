@@ -16,6 +16,7 @@ import { LetterWritePanel } from "./write-panel";
 import { LetterAssistant } from "@/features/assistant/dock";
 import { useMarkDocumentOpened } from "@/features/documents/new-documents";
 import { useShortcutSettings } from "@/features/keyboard-shortcuts/settings";
+import { forgetDraftPick } from "@/features/letters/draft-pick";
 import { useLetterEditorStore } from "@/features/letters/store";
 import {
 	useLetterMode,
@@ -39,8 +40,14 @@ export function LetterShell() {
 	const editorLayout = useEditorLayout();
 	const resetEditor = useEditorStore((state) => state.reset);
 
-	// Zoom, open sheets and the History version belong to one document.
-	useEffect(() => resetEditor, [resetEditor]);
+	// Zoom, open sheets, the History version and the draft version picked belong to one document.
+	useEffect(
+		() => () => {
+			resetEditor();
+			forgetDraftPick();
+		},
+		[resetEditor],
+	);
 	useOpenLetterVersionFromUrl();
 	useOpenLetterAssistantFromUrl();
 	useLinkedUpdateNotice();

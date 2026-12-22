@@ -16,6 +16,7 @@ import { templates } from "@/dialogs/resume/template/data";
 import { AiResultUsage } from "@/features/ai/usage";
 import { letterPageData, useLetterWords } from "@/features/letters/compose";
 import { DRAFT_THROTTLE_MS, useThrottledValue } from "@/features/letters/draft-page";
+import { shownDraftVersion, useDraftPick } from "@/features/letters/draft-pick";
 import { useLetterEditorStore } from "@/features/letters/store";
 import { useLetterMode } from "@/features/letters/use-letter-mode";
 import { CanvasStatusPill, usePageScale, ZoomBar } from "@/features/resume/editor/chrome";
@@ -46,6 +47,7 @@ export function LetterPage() {
 	const letter = useLetterEditorStore((state) => state.letter);
 	const applications = useLetterEditorStore((state) => state.proposalApplications);
 	const draft = useLetterEditorStore((state) => state.draft);
+	const pick = useDraftPick((state) => state.pick);
 	const assistantProposals = useEditorStore((state) => (state.assistantOpen ? state.assistantProposals : NONE));
 	const { i18n } = useLingui();
 	const reducedMotion = useReducedMotion();
@@ -72,7 +74,9 @@ export function LetterPage() {
 
 	// Reduced motion puts the whole draft on the page at once.
 	const draftText =
-		draft.phase === "ready" || (draft.phase === "streaming" && !reducedMotion) ? draft.text || null : null;
+		draft.phase === "ready" || (draft.phase === "streaming" && !reducedMotion)
+			? shownDraftVersion(draft, pick).shown.text || null
+			: null;
 	const shownDraft = useThrottledValue(draftText, DRAFT_THROTTLE_MS);
 
 	const pageData = useMemo(() => {
