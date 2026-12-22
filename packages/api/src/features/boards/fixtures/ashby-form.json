@@ -1,0 +1,184 @@
+{
+	"data": {
+		"jobPosting": {
+			"applicationForm": {
+				"sections": [
+					{
+						"fieldEntries": [
+							{
+								"isRequired": true,
+								"field": {
+									"id": "field-name",
+									"title": "Name",
+									"isMany": false,
+									"type": "String"
+								}
+							},
+							{
+								"isRequired": true,
+								"field": {
+									"id": "field-email",
+									"title": "Email",
+									"isMany": false,
+									"type": "Email"
+								}
+							},
+							{
+								"isRequired": true,
+								"field": {
+									"id": "field-resume",
+									"title": "Resume",
+									"isMany": false,
+									"type": "File"
+								}
+							}
+						]
+					},
+					{
+						"fieldEntries": [
+							{
+								"isRequired": true,
+								"field": {
+									"id": "field-what-would-you-build",
+									"title": "What would you build first? ",
+									"isMany": false,
+									"type": "LongText"
+								}
+							},
+							{
+								"isRequired": true,
+								"field": {
+									"id": "field-are-you-able-to-work",
+									"title": "Are you able to work in Tidewater two days a week?",
+									"isMany": false,
+									"type": "Boolean"
+								}
+							},
+							{
+								"isRequired": false,
+								"field": {
+									"id": "field-which-team-interests",
+									"title": "Which team interests you most?",
+									"isMany": false,
+									"type": "ValueSelect",
+									"selectableValues": [
+										{
+											"label": "Buoys",
+											"value": "Buoys",
+											"isArchived": false
+										},
+										{
+											"label": "Charts",
+											"value": "Charts",
+											"isArchived": false
+										},
+										{
+											"label": "Lanterns",
+											"value": "Lanterns",
+											"isArchived": true
+										}
+									]
+								}
+							},
+							{
+								"isRequired": false,
+								"field": {
+									"id": "field-how-did-you-hear-abo",
+									"title": "How did you hear about us?",
+									"isMany": false,
+									"type": "MultiValueSelect",
+									"selectableValues": [
+										{
+											"label": "A friend",
+											"value": "A friend",
+											"isArchived": false
+										},
+										{
+											"label": "A conference",
+											"value": "A conference",
+											"isArchived": false
+										}
+									]
+								}
+							},
+							{
+								"isRequired": false,
+								"field": {
+									"id": "field-earliest-start-date",
+									"title": "Earliest start date",
+									"isMany": false,
+									"type": "Date"
+								}
+							}
+						]
+					}
+				]
+			},
+			"surveyForms": [
+				{
+					"sections": [
+						{
+							"fieldEntries": [
+								{
+									"isRequired": false,
+									"field": {
+										"id": "field-gender",
+										"title": "Gender",
+										"isMany": false,
+										"type": "ValueSelect",
+										"selectableValues": [
+											{
+												"label": "Female",
+												"value": "Female",
+												"isArchived": false
+											},
+											{
+												"label": "Male",
+												"value": "Male",
+												"isArchived": false
+											},
+											{
+												"label": "Decline to self-identify",
+												"value": "Decline to self-identify",
+												"isArchived": false
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				},
+				{
+					"sections": [
+						{
+							"fieldEntries": [
+								{
+									"isRequired": false,
+									"field": {
+										"id": "field-veteran-status",
+										"title": "Veteran Status",
+										"isMany": false,
+										"type": "ValueSelect",
+										"selectableValues": [
+											{
+												"label": "I am a protected veteran",
+												"value": "I am a protected veteran",
+												"isArchived": false
+											},
+											{
+												"label": "Decline to self-identify",
+												"value": "Decline to self-identify",
+												"isArchived": false
+											}
+										]
+									}
+								}
+							]
+						}
+					]
+				}
+			]
+		}
+	}
+}

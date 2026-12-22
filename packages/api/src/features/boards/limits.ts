@@ -37,3 +37,8 @@ export const SAMPLE_TITLES = 3;
 export const LINKED_BOARDS_TRIED = 5;
 /** Companies with the most contacts offered as boards to watch. */
 export const SUGGESTED_COMPANIES = 12;
+
+/** Fields read from one application form. The real ones checked have 8 to 22, so this only stops a runaway answer. */
+export const FORM_FIELDS_MAX = 100;
+/** Options kept for one field. A country list has about 200, too many to put in front of a model. */
+export const FORM_OPTIONS_MAX = 100;
