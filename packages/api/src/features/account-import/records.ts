@@ -1,5 +1,6 @@
 import z from "zod";
 import { COVER_LETTER_VERSION_KINDS, RESUME_VERSION_KINDS } from "@reactive-resume/db/schema";
+import { applicationProfileDataSchema } from "@reactive-resume/schema/application-profile";
 import {
 	aiMetadataSchema,
 	applicationClosedReasonSchema,
@@ -12,10 +13,16 @@ import {
 	targetingReviewSchema,
 } from "@reactive-resume/schema/applications/data";
 import {
+	applicationLaneColorSchema,
+	applicationLaneLabelSchema,
+	createDefaultApplicationLanes,
+} from "@reactive-resume/schema/applications/lanes";
+import {
 	APPLICATION_VIEW_NAME_MAX,
 	readApplicationViewFilters,
 	readApplicationViewLayout,
 } from "@reactive-resume/schema/applications/views";
+import { boardRefSchema, boardSourceSchema } from "@reactive-resume/schema/boards";
 import {
 	careerSourceSchema,
 	careerStoryInputSchema,
@@ -96,6 +103,9 @@ export const letterRecord = coverLetterContentSchema.extend({
 const UNSTORABLE = /(?<!\\)(?:\\\\)*\\u(?:0000|d[89a-f][0-9a-f]{2})/;
 const isStorable = (value: unknown) => !UNSTORABLE.test(JSON.stringify(value));
 
+const defaultColor = (category: z.infer<typeof applicationStatusSchema>) =>
+	createDefaultApplicationLanes().find((lane) => lane.category === category)?.color ?? "#8D8C80";
+
 const versionFields = {
 	id,
 	// The user's name for a named version, or the company a sent one went to.
@@ -117,8 +127,34 @@ export const letterVersionRecord = z
 	})
 	.refine(isStorable);
 
+/** One stage of `application-stages.json`. A built-in one may go by its default name; an added one needs its own. */
+export const stageRecord = z
+	.object({
+		id,
+		category: applicationStatusSchema,
+		label: applicationLaneLabelSchema.nullable().default(null),
+		color: applicationLaneColorSchema.nullable().catch(null).default(null),
+		position: z.number().catch(0).default(0),
+		systemKey: applicationStatusSchema.nullable().default(null),
+		closedReason: applicationClosedReasonSchema.nullable().catch(null).default(null),
+		// A damaged date still says the stage was removed.
+		retiredAt: exactStamp
+			.nullable()
+			.catch(() => new Date())
+			.default(null),
+	})
+	.refine(({ systemKey, category, label }) => (systemKey ? systemKey === category : label !== null))
+	.refine(isStorable)
+	.transform((stage) => ({
+		...stage,
+		color: stage.color ?? defaultColor(stage.category),
+		closedReason: stage.category === "closed" && !stage.systemKey ? stage.closedReason : null,
+		retiredAt: stage.systemKey ? null : stage.retiredAt,
+	}));
+
 export const applicationRecord = z.object({
 	companyId: z.string().nullable().optional(),
+	laneId: optionalId,
 	id,
 	company: z.string().trim().min(1).max(500),
 	role: z.string().trim().min(1).max(500),
@@ -174,6 +210,17 @@ export const applicationRecord = z.object({
 	submittedAt: nullableStamp,
 	trashedAt: nullableStamp,
 });
+
+export const boardRecord = boardRefSchema.extend({
+	companyId: id,
+	source: boardSourceSchema.catch("link").default("link"),
+	// Roles first seen after it are the new ones, so a date to come would hide them.
+	confirmedAt: exactStamp.catch(() => new Date()).transform((at) => (at.getTime() < Date.now() ? at : new Date())),
+});
+
+export const applicationProfileRecord = z
+	.object({ data: applicationProfileDataSchema, reviewedAt: exactStamp.catch(() => new Date()) })
+	.refine(isStorable);
 
 export const workspaceRecord = z.object({ applicationId: id, data: careerWorkspaceSchema, updatedAt: stamp });
 

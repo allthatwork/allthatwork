@@ -312,6 +312,12 @@ msgstr "{0, plural, one {# conversation attachment stays out: attachments aren't
 msgid "{0, plural, one {# conversation} other {# conversations}}"
 msgstr "{0, plural, one {# conversation} other {# conversations}}"
 
+#. placeholder {0}: counts.applications.stages
+#. placeholder {0}: current.applications.stages
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "{0, plural, one {# custom stage} other {# custom stages}}"
+msgstr "{0, plural, one {# custom stage} other {# custom stages}}"
+
 #. placeholder {0}: item.daysLeft
 #: src/features/trash/trash-page.tsx
 msgid "{0, plural, one {# day left} other {# days left}}"
@@ -401,6 +407,12 @@ msgstr "{0, plural, one {# hidden} other {# hidden}}"
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{0, plural, one {# issue is ignored} other {# issues are ignored}}"
 msgstr "{0, plural, one {# issue is ignored} other {# issues are ignored}}"
+
+#. placeholder {0}: counts.directory.boards
+#. placeholder {0}: current.directory.boards
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "{0, plural, one {# job board} other {# job boards}}"
+msgstr "{0, plural, one {# job board} other {# job boards}}"
 
 #. placeholder {0}: counts.documents.letters
 #. placeholder {0}: current.documents.letters
@@ -4306,6 +4318,7 @@ msgid "Application preview"
 msgstr "Application preview"
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/profile.tsx
@@ -12564,6 +12577,10 @@ msgstr "Job"
 #: src/routes/dashboard/applications/$applicationId.{-$tab}.tsx
 msgid "Job application workspace"
 msgstr "Job application workspace"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Job boards"
+msgstr "Job boards"
 
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -22622,6 +22639,7 @@ msgstr "Stage: {0}. Open stage and details"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Stages"
 msgstr "Stages"
 
@@ -23327,6 +23345,10 @@ msgstr "Target roles"
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Target roles, locations, pay and what matters to you. Off keeps yours."
 msgstr "Target roles, locations, pay and what matters to you. Off keeps yours."
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Target roles, locations, pay, what matters to you, and your application profile if you have none. Off keeps yours."
+msgstr "Target roles, locations, pay, what matters to you, and your application profile if you have none. Off keeps yours."
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/career/workspace/assessments.tsx
@@ -26595,8 +26617,8 @@ msgid "were already in your account"
 msgstr "were already in your account"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
-msgid "were over the limit of 50"
-msgstr "were over the limit of 50"
+msgid "were over the limit"
+msgstr "were over the limit"
 
 #. placeholder {0}: lane.label
 #: src/features/applications/components/import-applications-sheet.tsx

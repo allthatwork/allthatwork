@@ -252,6 +252,7 @@ suite("Directory migration and account boundaries", () => {
 			otherId,
 			accountImportDto.run.input.parse({
 				area: "applications",
+				stages: [],
 				ids: { contact: { forged: oldContact.id } },
 				applications: [
 					{
@@ -637,6 +638,7 @@ suite("Directory migration and account boundaries", () => {
 			otherId,
 			accountImportDto.run.input.parse({
 				area: "directory",
+				boards: [],
 				mode: "append",
 				companies: [],
 				contacts: [exported, { ...older, id: "older-export", name: "Old Style Name" }],

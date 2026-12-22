@@ -19,7 +19,10 @@ export type AccountArchive = {
 	versions: { resumes: Rows; letters: Rows };
 	applications: Rows;
 	applicationViews: Rows;
-	directory?: { companies: Rows; contacts: Rows; employment: Rows; notes: Rows };
+	applicationStages: Rows;
+	/** The saved answers for application forms, with when they were last looked over. */
+	applicationProfile: Record<string, unknown> | null;
+	directory?: { companies: Rows; contacts: Rows; employment: Rows; notes: Rows; boards: Rows };
 	career: {
 		profile: Record<string, unknown> | null;
 		aiLimits: Record<string, unknown> | null;
@@ -46,6 +49,8 @@ const wanted = (name: string) =>
 	name === "account.json" ||
 	name === "applications.json" ||
 	name === "application-views.json" ||
+	name === "application-stages.json" ||
+	name === "application-profile.json" ||
 	name === "career.json" ||
 	name === "directory.json" ||
 	name === "document-versions.json" ||
@@ -149,6 +154,8 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 	const career = json("career.json");
 	const directory = json("directory.json");
 	const versions = json("document-versions.json");
+	const stages = json("application-stages.json");
+	const applicationProfile = json("application-profile.json");
 	if (!isRecord(account) || !isRecord(career)) {
 		throw new ArchiveError(
 			t`This zip isn't an account export. Use the zip from Settings, Your data, Export everything, in Reactive Resume or ${APP_NAME}.`,
@@ -177,11 +184,14 @@ export function readAccountArchive(bytes: Uint8Array): AccountArchive {
 		},
 		applications: rows(json("applications.json")),
 		applicationViews: rows(json("application-views.json")),
+		applicationStages: rows(isRecord(stages) ? stages.lanes : []),
+		applicationProfile: isRecord(applicationProfile) ? applicationProfile : null,
 		directory: {
 			companies: rows(isRecord(directory) ? directory.companies : []),
 			contacts: rows(isRecord(directory) ? directory.contacts : []),
 			employment: rows(isRecord(directory) ? directory.employment : []),
 			notes: rows(isRecord(directory) ? directory.notes : []),
+			boards: rows(isRecord(directory) ? directory.boards : []),
 		},
 		career: {
 			profile: isRecord(career.profile) ? career.profile : null,
@@ -214,9 +224,15 @@ export function archiveCounts(archive: AccountArchive) {
 		directory: {
 			companies: archive.directory?.companies.length ?? 0,
 			contacts: archive.directory?.contacts.length ?? 0,
+			boards: archive.directory?.boards.length ?? 0,
 		},
 		documents: { resumes: archive.resumes.length, letters: archive.letters.length },
-		applications: { applications: archive.applications.length, views: archive.applicationViews.length },
+		applications: {
+			applications: archive.applications.length,
+			views: archive.applicationViews.length,
+			// The ones the person added; the built-in stages are in every account.
+			stages: archive.applicationStages.filter((stage) => !stage.systemKey && !stage.retiredAt).length,
+		},
 		knowledge: {
 			facts: career.facts.filter((fact) => fact.status !== "forgotten").length,
 			stories: career.stories.length,
@@ -240,7 +256,7 @@ export function archiveSettings(archive: AccountArchive) {
 		preferences: PREFERENCE_KEYS.some((key) => key in archive.user) || archivePicture(archive) !== null,
 		aiLimits: archive.career.aiLimits !== null,
 		resumeRules: archive.career.resumeRules !== null,
-		profile: archive.career.profile !== null,
+		profile: archive.career.profile !== null || archive.applicationProfile !== null,
 	};
 }
 

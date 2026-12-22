@@ -6,7 +6,7 @@ import type {
 } from "@reactive-resume/schema/applications/data";
 import type { ApplicationLane, ApplicationPipeline } from "@reactive-resume/schema/applications/lanes";
 import { ORPCError } from "@orpc/client";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDefaultOwnedApplicationLanes, MAX_APPLICATION_LANES } from "@reactive-resume/db/application-lanes";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
@@ -29,6 +29,13 @@ export async function ensureApplicationPipeline(tx: DbOrTx, userId: string): Pro
 		.orderBy(schema.applicationLane.position, schema.applicationLane.id);
 	return { revision: pipeline?.revision ?? 0, lanes: rows.map(({ userId: _userId, ...lane }) => lane) };
 }
+
+/** Call with every change of the stages, so an open tab sees that its own are out of date. */
+export const nextPipelineRevision = (tx: DbOrTx, userId: string) =>
+	tx
+		.update(schema.applicationPipeline)
+		.set({ revision: sql`${schema.applicationPipeline.revision} + 1` })
+		.where(eq(schema.applicationPipeline.userId, userId));
 
 type TransitionInput = {
 	status?: ApplicationStatus | undefined;
@@ -164,10 +171,7 @@ export const applicationLaneService = {
 			if (pipeline.revision !== expectedRevision)
 				throw new ORPCError("CONFLICT", { message: "The pipeline changed elsewhere. Refresh before editing." });
 			await change(tx, pipeline);
-			await tx
-				.update(schema.applicationPipeline)
-				.set({ revision: pipeline.revision + 1 })
-				.where(eq(schema.applicationPipeline.userId, userId));
+			await nextPipelineRevision(tx, userId);
 			return ensureApplicationPipeline(tx, userId);
 		}),
 	create: (

@@ -130,8 +130,8 @@ describe("readAccountArchive", () => {
 		expect(archive.resumes).toHaveLength(1);
 		expect(archiveCounts(archive)).toEqual({
 			documents: { resumes: 1, letters: 0 },
-			directory: { companies: 0, contacts: 0 },
-			applications: { applications: 1, views: 1 },
+			directory: { companies: 0, contacts: 0, boards: 0 },
+			applications: { applications: 1, views: 1, stages: 0 },
 			knowledge: { facts: 1, stories: 0, groups: 1 },
 			jobSearch: { opportunities: 0, schedules: 0 },
 			coach: { threads: 1 },
@@ -146,6 +146,41 @@ describe("readAccountArchive", () => {
 			zipSync({ "account.json": strToU8("{}"), "career.json": strToU8("{}"), "applications.json": strToU8("[]") }),
 		);
 		expect(old.applicationViews).toEqual([]);
+	});
+
+	it("reads the stages, the application profile and the watched boards, and has none in an older zip", () => {
+		const lanes = [
+			{ id: "s1", category: "interview", label: null, systemKey: "interview" },
+			{ id: "s2", category: "interview", label: "Second interview", systemKey: null, retiredAt: null },
+			{ id: "s3", category: "interview", label: "Old round", retiredAt: "2026-10-01T00:00:00.000Z" },
+		];
+		const applicationProfile = { data: { givenName: "Sam" }, reviewedAt: "2026-11-01T00:00:00.000Z", revision: "r1" };
+		const boards = [{ companyId: "c1", ats: "lever", region: "eu", slug: "lumen", source: "guess" }];
+		const archive = readAccountArchive(
+			buildAccountZip({
+				exportedAt: "2026-10-20T00:00:00.000Z",
+				user: {},
+				resumes: [],
+				coverLetters: [],
+				applications: [],
+				applicationPipeline: { revision: 3, lanes },
+				applicationProfile,
+				directory: { companies: [], contacts: [], employment: [], notes: [], boards },
+				career: { ...career, profile: null },
+				aiContentReports: [],
+			} as never),
+		);
+		expect(archive.applicationStages).toEqual(lanes);
+		expect(archive.applicationProfile).toEqual(applicationProfile);
+		expect(archive.directory?.boards).toEqual(boards);
+		// Only the stages the person added and still uses count.
+		expect(archiveCounts(archive)).toMatchObject({ applications: { stages: 1 }, directory: { boards: 1 } });
+		// The profile alone is enough to offer Career preferences.
+		expect(archiveSettings(archive).profile).toBe(true);
+
+		const old = readAccountArchive(zipSync({ "account.json": strToU8("{}"), "career.json": strToU8("{}") }));
+		expect(old).toMatchObject({ applicationStages: [], applicationProfile: null, directory: { boards: [] } });
+		expect(archiveSettings(old).profile).toBe(false);
 	});
 
 	it("reads the version history, and has none when the file is missing", () => {

@@ -10,7 +10,9 @@ export const accountImportKinds = [
 	"contacts",
 	"employment",
 	"contactNotes",
+	"boards",
 	"applications",
+	"stages",
 	"workspaces",
 	"letterLinks",
 	"resumeLinks",
@@ -29,6 +31,7 @@ export const accountImportKinds = [
 	"aiLimits",
 	"resumeRules",
 	"profile",
+	"applicationProfile",
 ] as const;
 export type AccountImportKind = (typeof accountImportKinds)[number];
 

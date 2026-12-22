@@ -312,6 +312,12 @@ msgstr ""
 msgid "{0, plural, one {# conversation} other {# conversations}}"
 msgstr ""
 
+#. placeholder {0}: counts.applications.stages
+#. placeholder {0}: current.applications.stages
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "{0, plural, one {# custom stage} other {# custom stages}}"
+msgstr ""
+
 #. placeholder {0}: item.daysLeft
 #: src/features/trash/trash-page.tsx
 msgid "{0, plural, one {# day left} other {# days left}}"
@@ -401,6 +407,12 @@ msgstr "{0, plural, other {# disembunyikan}}"
 #: src/features/resume/editor/check/check-panel.tsx
 msgid "{0, plural, one {# issue is ignored} other {# issues are ignored}}"
 msgstr "{0, plural, other {# isu diabaikan}}"
+
+#. placeholder {0}: counts.directory.boards
+#. placeholder {0}: current.directory.boards
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "{0, plural, one {# job board} other {# job boards}}"
+msgstr ""
 
 #. placeholder {0}: counts.documents.letters
 #. placeholder {0}: current.documents.letters
@@ -4306,6 +4318,7 @@ msgid "Application preview"
 msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 #: src/features/settings/profile.tsx
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/profile.tsx
@@ -12564,6 +12577,10 @@ msgstr "Ayub"
 #: src/routes/dashboard/applications/$applicationId.{-$tab}.tsx
 msgid "Job application workspace"
 msgstr "Ruang kerja permohonan kerja"
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Job boards"
+msgstr ""
 
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
@@ -22622,6 +22639,7 @@ msgstr "Peringkat: {0}. Buka peringkat dan butiran"
 
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Stages"
 msgstr "peringkat"
 
@@ -23326,6 +23344,10 @@ msgstr "Peranan sasaran"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Target roles, locations, pay and what matters to you. Off keeps yours."
+msgstr ""
+
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "Target roles, locations, pay, what matters to you, and your application profile if you have none. Off keeps yours."
 msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
@@ -26595,7 +26617,7 @@ msgid "were already in your account"
 msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
-msgid "were over the limit of 50"
+msgid "were over the limit"
 msgstr ""
 
 #. placeholder {0}: lane.label

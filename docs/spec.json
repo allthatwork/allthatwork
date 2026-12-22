@@ -72673,11 +72673,15 @@
 												},
 												"contacts": {
 													"type": "number"
+												},
+												"boards": {
+													"type": "number"
 												}
 											},
 											"required": [
 												"companies",
-												"contacts"
+												"contacts",
+												"boards"
 											]
 										},
 										"documents": {
@@ -72712,12 +72716,17 @@
 												"views": {
 													"type": "number",
 													"description": "Saved views of the Applications screen."
+												},
+												"stages": {
+													"type": "number",
+													"description": "Stages the user added, without the removed ones."
 												}
 											},
 											"required": [
 												"applications",
 												"linked",
-												"views"
+												"views",
+												"stages"
 											]
 										},
 										"knowledge": {
@@ -72953,6 +72962,18 @@
 															"maxLength": 64
 														}
 													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
+													},
 													"fact": {
 														"type": "object",
 														"propertyNames": {
@@ -73143,6 +73164,19 @@
 												},
 												"default": [],
 												"description": "directory.json notes."
+											},
+											"boards": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string"
+													},
+													"additionalProperties": {}
+												},
+												"default": [],
+												"description": "directory.json boards: the job boards watched for each company. None is read during the import."
 											}
 										},
 										"required": [
@@ -73221,6 +73255,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
 													},
 													"fact": {
 														"type": "object",
@@ -73327,6 +73373,19 @@
 												},
 												"default": [],
 												"description": "applications.json."
+											},
+											"stages": {
+												"type": "array",
+												"maxItems": 50000,
+												"items": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string"
+													},
+													"additionalProperties": {}
+												},
+												"default": [],
+												"description": "application-stages.json lanes. Replacing also replaces the stages the user added."
 											},
 											"views": {
 												"type": "array",
@@ -73468,6 +73527,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
 													},
 													"fact": {
 														"type": "object",
@@ -73708,6 +73779,18 @@
 															"maxLength": 64
 														}
 													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
+													},
 													"fact": {
 														"type": "object",
 														"propertyNames": {
@@ -73944,6 +74027,18 @@
 															"maxLength": 64
 														}
 													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
+													},
 													"fact": {
 														"type": "object",
 														"propertyNames": {
@@ -74140,6 +74235,18 @@
 															"type": "string",
 															"maxLength": 64
 														}
+													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
 													},
 													"fact": {
 														"type": "object",
@@ -74342,6 +74449,18 @@
 															"maxLength": 64
 														}
 													},
+													"lane": {
+														"type": "object",
+														"propertyNames": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"additionalProperties": {
+															"type": "string",
+															"maxLength": 64
+														},
+														"description": "Application stages."
+													},
 													"fact": {
 														"type": "object",
 														"propertyNames": {
@@ -74498,6 +74617,22 @@
 												],
 												"default": null,
 												"description": "career.json profile."
+											},
+											"applicationProfile": {
+												"anyOf": [
+													{
+														"type": "object",
+														"propertyNames": {
+															"type": "string"
+														},
+														"additionalProperties": {}
+													},
+													{
+														"type": "null"
+													}
+												],
+												"default": null,
+												"description": "application-profile.json. It never replaces a profile the account has."
 											}
 										},
 										"required": [
@@ -74574,6 +74709,18 @@
 														"type": "string",
 														"maxLength": 64
 													}
+												},
+												"lane": {
+													"type": "object",
+													"propertyNames": {
+														"type": "string",
+														"maxLength": 64
+													},
+													"additionalProperties": {
+														"type": "string",
+														"maxLength": 64
+													},
+													"description": "Application stages."
 												},
 												"fact": {
 													"type": "object",
@@ -74682,7 +74829,9 @@
 													"contacts",
 													"employment",
 													"contactNotes",
+													"boards",
 													"applications",
+													"stages",
 													"workspaces",
 													"letterLinks",
 													"resumeLinks",
@@ -74700,7 +74849,8 @@
 													"preferences",
 													"aiLimits",
 													"resumeRules",
-													"profile"
+													"profile",
+													"applicationProfile"
 												],
 												"type": "string"
 											},
@@ -74728,7 +74878,9 @@
 															"contacts",
 															"employment",
 															"contactNotes",
+															"boards",
 															"applications",
+															"stages",
 															"workspaces",
 															"letterLinks",
 															"resumeLinks",
@@ -74746,7 +74898,8 @@
 															"preferences",
 															"aiLimits",
 															"resumeRules",
-															"profile"
+															"profile",
+															"applicationProfile"
 														],
 														"type": "string"
 													},
@@ -74759,7 +74912,7 @@
 															"limit"
 														],
 														"type": "string",
-														"description": "unreadable: not valid; unlinked: tied to something not imported; exists: already in the account; files: the file isn't in the export; limit: over the account's limit (50 saved views)."
+														"description": "unreadable: not valid; unlinked: tied to something not imported; exists: already in the account; files: the file isn't in the export; limit: over the account's limit (50 saved views, 40 stages)."
 													},
 													"count": {
 														"type": "integer",
@@ -74799,7 +74952,9 @@
 															"contacts",
 															"employment",
 															"contactNotes",
+															"boards",
 															"applications",
+															"stages",
 															"workspaces",
 															"letterLinks",
 															"resumeLinks",
@@ -74817,7 +74972,8 @@
 															"preferences",
 															"aiLimits",
 															"resumeRules",
-															"profile"
+															"profile",
+															"applicationProfile"
 														],
 														"type": "string"
 													},

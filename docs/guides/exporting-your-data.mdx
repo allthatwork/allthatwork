@@ -79,11 +79,11 @@ You can bring a whole export back in, into this account or another one. It works
     Each area has a switch: **Documents**, **Directory**, **Applications**, **Knowledge**, **Job search** and **Career conversations with Dorel**. For each one you choose:
 
     - **Add to mine**: everything comes in as new records next to what you have. Tidy up duplicates afterwards in **Knowledge**, **Curate**. A fact you already have from the same source is skipped.
-    - **Replace mine**: everything you have in that area is deleted first. You confirm this, and the confirmation lists what will be deleted. Replacing **Applications** also deletes the facts, stories, saved items, schedules and conversations tied to them.
+    - **Replace mine**: everything you have in that area is deleted first. You confirm this, and the confirmation lists what will be deleted. Replacing **Applications** also deletes the stages you added, and the facts, stories, saved items, schedules and conversations tied to them.
 
-    **Directory** imports before applications so their company and contact links can be restored. Existing companies with the same normalized name are reused; contacts are added as new records. Replacing Directory deletes its people and their details from existing applications and interviews, while keeping those applications.
+    **Directory** imports before applications so their company and contact links can be restored. Existing companies with the same normalized name are reused; contacts are added as new records. Replacing Directory deletes its people and their details from existing applications and interviews, and stops watching its companies' jobs pages, while keeping those applications.
 
-    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. **Preferences** also brings in the account picture when your account has none. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
+    **Preferences**, **AI limits**, **Resume rules** and **Career preferences** keep yours unless you switch them on. **Preferences** also brings in the account picture when your account has none, and **Career preferences** your application profile when you have none. With **Documents** also on, the base resume in your resume rules follows to its imported copy.
 
   </Step>
 
@@ -98,6 +98,9 @@ Some things don't come back the way they were:
 - Resumes and letters that were in Trash or Archive come back there. Trash keeps the date they were deleted, so a document deleted more than 30 days ago is removed for good at the next cleanup.
 - A resume made for a job is linked to it again when you import **Documents** and **Applications** together. Without its job, it comes in unlinked. Exports made before this was saved have no such link, and their documents all come in outside Trash and Archive.
 - Schedules come in switched off.
+- The [stages you added](/guides/customizing-application-stages) come in with **Applications**, and each application returns to its own. **Add to mine** never changes the stages you have: a stage with the same name that counts the same is used, and the others are added after the last one that counts the same. **Replace mine** also gives the standard stages the names, colors and order from the zip. You can have up to 40 stages; past that, the application goes to the standard stage for its status, and the result says how many stages were left out.
+- The jobs pages you watched come in with **Directory**. The import doesn't open them, so their new roles appear after the next check. On a company you already have, a watched page replaces the jobs link you saved.
+- Your application profile keeps its last-updated date. One you already have is never changed.
 - Applications that were in the trash come back in the trash, with the date they were deleted, and stay out of the Directory until you restore them.
 - Uploaded files come back with the areas that use them: the pictures on resumes and letters and in their version history, and the resume, letter and posting files of applications. Each is stored in your account with the same bytes, so it keeps working after the old account is deleted. PNG, JPEG, WebP, GIF and PDF files come in, up to 8 MiB each, within the export's limits of 500 files and 128 MiB.
 - A file that isn't in the zip or can't be read never holds back its resume, letter or application: that one comes in without the picture or the file, and the result says how many files were left out. Exports made before uploaded files were saved have none, so pictures and files stored by the app stay behind. A picture or file on another website keeps its address, unless the path starts with `/uploads/` like the app's own.
