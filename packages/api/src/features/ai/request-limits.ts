@@ -32,7 +32,7 @@ export const isTimeLimit = (signal: AbortSignal) =>
 
 export const requestTimeoutError = (seconds: number) =>
 	new ORPCError("GATEWAY_TIMEOUT", {
-		message: `The AI didn't finish within the ${seconds}-second time limit. Raise "Time limit for other AI requests" in Settings → AI & developer → AI limits, or set a lower reasoning effort on the AI connection.`,
+		message: `The AI didn't finish within the ${seconds}-second time limit. Raise "Time limit for other AI requests" in Settings → AI → AI limits, or set a lower reasoning effort on the AI connection.`,
 	});
 
 export async function withRequestLimits<T>(

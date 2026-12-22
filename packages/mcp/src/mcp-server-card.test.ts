@@ -15,6 +15,10 @@ describe("buildMcpServerCard", () => {
 		}
 	});
 
+	it("says where to create an API key", () => {
+		expect(JSON.stringify(card)).toContain("Create a key under Settings → Developer → API keys.");
+	});
+
 	it("tells agents which application fields hold the user's notes and which hold search and targeting output", () => {
 		for (const name of ["create_application", "update_application"]) {
 			const properties = card.tools.find((tool) => tool.name === name)?.inputSchema.properties as

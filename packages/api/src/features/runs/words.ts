@@ -183,6 +183,8 @@ function classify(error: string | null): { code: RunFailureCode; values?: RunFai
 	if (length) return length;
 	const budgetDay = budgetDayIn(error);
 	if (budgetDay) return { code: "ai-budget", values: budgetDay };
+	// A search's own message names no number of seconds. Older runs saved it with the settings page's old name.
+	if (error.startsWith(`${CALL_TIMEOUT_PREFIX}time limit.`)) return { code: "search-timed-out" };
 	const few = error.startsWith("Fewer reviewers answered");
 	// A short round lists why each reviewer failed, so a reviewer that ran out of time names the limit too.
 	if (error.startsWith(CALL_TIMEOUT_PREFIX) || (few && error.includes(CALL_TIMEOUT_PREFIX)))
@@ -213,6 +215,10 @@ export function failure(error: string | null) {
 	const { code, values = null } = classify(error);
 	return { code, values, text: failureText(code, values ?? undefined) };
 }
+
+/** A saved error in today's words: a search that timed out before the settings page was renamed saved the old name. */
+export const savedError = (error: string | null) =>
+	classify(error).code === "search-timed-out" ? SEARCH_TIMED_OUT : error;
 
 const roles = (count: number) => `${count} ${count === 1 ? "role" : "roles"}`;
 /** A count of zero is left out, except the first. */

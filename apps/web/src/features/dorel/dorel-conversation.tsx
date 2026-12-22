@@ -312,7 +312,7 @@ function ConversationSession({
 					pressed={chips.application}
 					onPressedChange={(application) => setChips({ ...chips, application })}
 					label={t`Applications`}
-					tooltip={t`Summaries of your open applications`}
+					tooltip={t`Summaries of your applications, and the saved postings ${ASSISTANT_NAME} reads to compare them`}
 				/>
 			)}
 			<ContextChip

@@ -431,7 +431,7 @@ export const authRouter = {
 						)
 						.optional(),
 					profile: careerProfileDataSchema,
-					aiLimits: aiLimitsSchema.partial().nullable().describe("Settings → AI limits; null uses the defaults."),
+					aiLimits: aiLimitsSchema.partial().nullable().describe("Settings → AI → AI limits; null uses the defaults."),
 					resumeRules: resumeRulesSchema
 						.partial()
 						.nullable()

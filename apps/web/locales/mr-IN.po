@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "कट सुचवतो, स्वतःहून कधीही हटवत नाही"
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "तुमच्या खुल्या अर्जांचे सारांश"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,7 +24245,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "सेव्ह केलेली की नवीन बेस URL वर पाठवली जात नाही. पुन्हा की प्रविष्ट करा."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "सेव्ह केलेली प्रदाता की डिक्रिप्ट केली जाऊ शकत नाही. सेटिंग्ज → AI आणि डेव्हलपरमध्ये पुन्हा की एंटर करा."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "सेव्ह केलेली प्रदाता की डिक्रिप्ट केली जाऊ शकत नाही. सेटिंग्ज → AI मध्ये पुन्हा की एंटर करा."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

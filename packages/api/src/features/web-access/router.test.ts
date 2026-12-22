@@ -100,7 +100,10 @@ describe("web connection probe transport", () => {
 		const client = createRouterClient(webAccessRouter, {
 			context: { user: { id: "alice" }, reqHeaders: new Headers() } as never,
 		});
-		await expect(client.test()).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+		await expect(client.test()).rejects.toMatchObject({
+			code: "PRECONDITION_FAILED",
+			message: "Set up web access in Settings → AI first.",
+		});
 		expect(probeWebAccess).not.toHaveBeenCalled();
 	});
 });

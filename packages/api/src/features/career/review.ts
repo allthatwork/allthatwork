@@ -127,7 +127,7 @@ export const knowledgeReview = {
 			).catch((error: unknown) => {
 				if (!(error instanceof DOMException) || error.name !== "TimeoutError") throw error;
 				throw new ORPCError("GATEWAY_TIMEOUT", {
-					message: `The AI didn't finish within the ${limits.actionTimeoutSeconds}-second time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or lower "Facts in each action" so each request is smaller.`,
+					message: `The AI didn't finish within the ${limits.actionTimeoutSeconds}-second time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits, or lower "Facts in each action" so each request is smaller.`,
 				});
 			});
 			const known = new Set(batch.map((fact) => fact.id));

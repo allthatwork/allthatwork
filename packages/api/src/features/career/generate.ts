@@ -391,7 +391,7 @@ export async function generateCareer(input: GenerateInput) {
 			// aborts with an AbortError, so only the time limit raises a TimeoutError here.
 			if (!(error instanceof DOMException) || error.name !== "TimeoutError") throw error;
 			throw new ORPCError("GATEWAY_TIMEOUT", {
-				message: `The AI didn't finish within the ${limits.actionTimeoutSeconds}-second time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or set a lower reasoning effort on the AI connection.`,
+				message: `The AI didn't finish within the ${limits.actionTimeoutSeconds}-second time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits, or set a lower reasoning effort on the AI connection.`,
 			});
 		});
 	let output = await ask();

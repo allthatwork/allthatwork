@@ -23775,9 +23775,10 @@ msgstr ""
 msgid "Suggests cuts, never deletes on its own"
 msgstr "Schlägt Kürzungen vor, löscht niemals von alleine"
 
+# machine-translated
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "Zusammenfassungen Ihrer offenen Bewerbungen"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr "Zusammenfassungen Ihrer Bewerbungen und die gespeicherten Stellenanzeigen, die {ASSISTANT_NAME} liest, um sie zu vergleichen"
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24417,7 +24418,7 @@ msgstr "Die KI-Verbindung hat sich seit dem Start dieser Suche geändert. Starte
 
 # machine-translated
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr "Die KI war nicht innerhalb des Zeitlimits fertig. Erhöhen Sie „Zeitlimit für Passung, Bewerben und andere Aktionen“ unter Einstellungen → KI → KI-Limits oder nutzen Sie ein schnelleres Modell und starten Sie dann eine neue Suche."
 
 #: src/libs/error-message.ts
@@ -25068,8 +25069,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "Der gespeicherte Schlüssel wird nicht an eine neue Basis-URL gesendet. Geben Sie ihn erneut ein."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "Der gespeicherte Anbieterschlüssel kann nicht entschlüsselt werden. Geben Sie den Schlüssel erneut unter Einstellungen → KI & Entwickler ein."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "Der gespeicherte Anbieterschlüssel kann nicht entschlüsselt werden. Geben Sie den Schlüssel erneut unter Einstellungen → KI ein."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

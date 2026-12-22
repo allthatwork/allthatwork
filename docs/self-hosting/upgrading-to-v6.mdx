@@ -178,15 +178,16 @@ Deleting a resume or letter now moves it to Trash. Trashed documents stop being 
 
 These v5 addresses redirect to their v6 place, so bookmarks and old links keep working through the 6.0 releases. Update any links you control.
 
-| v5 address                                                                                           | Now goes to                                                                                               |
-| ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `/dashboard/resumes`                                                                                 | `/dashboard/documents?type=resume` (tags, sort, and list view carry over)                                 |
-| `/dashboard/cover-letters`                                                                           | `/dashboard/documents?type=letter`                                                                        |
-| `/dashboard/settings/authentication`                                                                 | `/dashboard/settings/account`                                                                             |
-| `/dashboard/settings/integrations`, `/dashboard/settings/api-keys`, `/dashboard/settings/job-search` | `/dashboard/settings/ai`                                                                                  |
-| `/agent`                                                                                             | `/dashboard/documents`                                                                                    |
-| `/agent/new?resumeId=<id>`                                                                           | `/builder/<id>?assistant=new` (or `/dashboard` without a resume)                                          |
-| `/agent/<threadId>`                                                                                  | The conversation's document in the editor, with the assistant open. `/dashboard` if the document is gone. |
+| v5 address                                                           | Now goes to                                                                                               |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `/dashboard/resumes`                                                 | `/dashboard/documents?type=resume` (tags, sort, and list view carry over)                                 |
+| `/dashboard/cover-letters`                                           | `/dashboard/documents?type=letter`                                                                        |
+| `/dashboard/settings/authentication`                                 | `/dashboard/settings/account`                                                                             |
+| `/dashboard/settings/integrations`, `/dashboard/settings/job-search` | `/dashboard/settings/ai`                                                                                  |
+| `/dashboard/settings/api-keys`                                       | `/dashboard/settings/developer`                                                                           |
+| `/agent`                                                             | `/dashboard/documents`                                                                                    |
+| `/agent/new?resumeId=<id>`                                           | `/builder/<id>?assistant=new` (or `/dashboard` without a resume)                                          |
+| `/agent/<threadId>`                                                  | The conversation's document in the editor, with the assistant open. `/dashboard` if the document is gone. |
 
 Cover letters now open in their own editor at `/builder/letter/<id>`. API, MCP, auth, and public resume addresses (`/<username>/<slug>`) are unchanged.
 

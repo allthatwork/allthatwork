@@ -113,9 +113,9 @@ function buildIntegrations() {
 			"api-key": {
 				type: "api_key",
 				label: `${APP_NAME} API key`,
-				generateUrl: `${baseUrl}/dashboard/settings/ai`,
+				generateUrl: `${baseUrl}/dashboard/settings/developer`,
 				setup: [
-					"Open **Settings → AI & developer**, select **New key** in the **API keys** section and name it. Under **Access**, choose **Read only** unless the tool needs to change your documents. Choose when it expires, then copy it.",
+					"Open **Settings → Developer**, select **New key** in the **API keys** section and name it. Under **Access**, choose **Read only** unless the tool needs to change your documents. Choose when it expires, then copy it.",
 					"The key is shown only once and acts as you with the access you chose: anyone holding a read-only key can read your account, and a full-access key can also change and delete it. Revoke it from the same table when you no longer need it.",
 					"Send it in the `x-api-key` header.",
 				].join("\n\n"),

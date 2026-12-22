@@ -92,6 +92,18 @@ it("shows each error an AI search can end with as it was saved, a bare status as
 	}
 });
 
+it("gives an AI search that timed out before the settings page was renamed the code and words of one that times out now", () => {
+	const old =
+		'The AI didn\'t finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or use a faster model, then start a new search.';
+	expect(why(old)).toEqual({
+		code: "search-timed-out",
+		values: null,
+		text: 'The AI didn\'t finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits, or use a faster model, then start a new search.',
+	});
+	expect(why(old)).toEqual(why(searchErrors.searchError(new CallTimedOut(120))));
+	expect(why(new CallTimedOut(120).message).code).toBe("timed-out");
+});
+
 it("names the build's own time limit when a build call timed out", () => {
 	expect(failure(new CallTimedOut(120).message)).toContain("the time limit for one build call");
 });

@@ -23611,7 +23611,7 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
 msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
@@ -24242,7 +24242,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24861,7 +24861,7 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr ""
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
 msgstr ""
 
 #. placeholder {0}: getPdfFindingMessage(cap).title

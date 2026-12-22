@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "잘라내기를 제안하고 자체적으로 삭제하지 않습니다."
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "진행 중인 지원 요약"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,7 +24245,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "저장된 키는 새 기본 URL로 전송되지 않습니다. 키를 다시 입력하세요."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "저장된 공급자 키는 해독할 수 없습니다. 설정 → AI 및 개발자에서 키를 다시 입력하세요."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "저장된 공급자 키는 해독할 수 없습니다. 설정 → AI에서 키를 다시 입력하세요."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

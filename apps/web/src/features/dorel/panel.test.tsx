@@ -6,6 +6,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { domAnimation, LazyMotion } from "motion/react";
+import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { ReportAttention } from "./attention";
 import { useRead } from "./use-read";
 import { useWindowStatus } from "./window-state";
@@ -629,7 +630,13 @@ describe("one look", () => {
 		expect(knowledge()).toHaveAccessibleName("Knowledge");
 		expect(knowledge().className).toBe(chip.className);
 		// A career chat keeps its own chips.
-		expect(within(chat()).getByRole("button", { name: "Applications" })).toBeInTheDocument();
+		const applications = within(chat()).getByRole("button", { name: "Applications" });
+		fireEvent.focus(applications);
+		expect(
+			await screen.findByText(
+				`Summaries of your applications, and the saved postings ${ASSISTANT_NAME} reads to compare them`,
+			),
+		).toBeInTheDocument();
 	});
 
 	it.each([

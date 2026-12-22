@@ -3587,7 +3587,9 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			generateCareer({ userId: "alice", applicationId: "alice-app", locale: "en-US", task: { task: "fit" } }),
 		).rejects.toMatchObject({
 			code: "GATEWAY_TIMEOUT",
-			message: expect.stringContaining("within the 120-second time limit"),
+			message: expect.stringContaining(
+				'within the 120-second time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits',
+			),
 		});
 	});
 

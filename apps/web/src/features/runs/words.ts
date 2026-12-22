@@ -317,7 +317,7 @@ export function failureText({ failure, failureCode, failureValues }: Failed) {
 		case "search-replies-unreadable":
 			return t`The AI's replies couldn't be read. Choose another model, then start a new search.`;
 		case "search-timed-out":
-			return t`The AI didn't finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI & developer → AI limits, or use a faster model, then start a new search.`;
+			return t`The AI didn't finish within the time limit. Raise "Time limit for Fit, Apply and other actions" in Settings → AI → AI limits, or use a faster model, then start a new search.`;
 		case "search-changed":
 			return t`The AI search changed since this one started. Start a new search.`;
 		case "search-failed":

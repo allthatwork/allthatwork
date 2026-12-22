@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "建議剪切，切勿自行刪除"
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "您進行中應徵的摘要"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,7 +24245,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "儲存的密鑰不會傳送到新的基本 URL。再次輸入密鑰。"
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "儲存的提供者密鑰無法解密。在「設定」→「AI 和開發者」中再次輸入金鑰。"
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "儲存的提供者密鑰無法解密。在「設定」→「AI」中再次輸入金鑰。"
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

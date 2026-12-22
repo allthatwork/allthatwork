@@ -186,7 +186,7 @@ export function requiredPermission(route: { method?: string | undefined; operati
  */
 export function missingPermissionMessage(method: string | undefined, permission: string) {
 	if (method === "apiKey")
-		return "This API key is read-only. Create a key with read, write and delete access in Settings → AI & developer.";
+		return "This API key is read-only. Create a key with read, write and delete access in Settings → Developer.";
 	return `This credential needs the api:${permission} permission. Use a credential that includes it.`;
 }
 

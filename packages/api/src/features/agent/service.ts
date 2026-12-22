@@ -1552,7 +1552,7 @@ export const agentService = {
 					const provider = await given();
 					if (!provider)
 						throw new ORPCError("BAD_REQUEST", {
-							message: "Test and turn on an AI provider in Settings → AI & developer first.",
+							message: "Test and turn on an AI provider in Settings → AI first.",
 						});
 
 					const [thread] = await db

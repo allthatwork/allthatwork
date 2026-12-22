@@ -23614,8 +23614,8 @@ msgid "Suggests cuts, never deletes on its own"
 msgstr "வெட்டுக்களை பரிந்துரைக்கிறது, சொந்தமாக நீக்குவதில்லை"
 
 #: src/features/dorel/dorel-conversation.tsx
-msgid "Summaries of your open applications"
-msgstr "உங்கள் திறந்த விண்ணப்பங்களின் சுருக்கங்கள்"
+msgid "Summaries of your applications, and the saved postings {ASSISTANT_NAME} reads to compare them"
+msgstr ""
 
 #: src/features/career/knowledge/import-fact-row.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
@@ -24245,7 +24245,7 @@ msgid "The AI connection changed since this search started. Start a new search."
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI & developer → AI limits, or use a faster model, then start a new search."
+msgid "The AI didn't finish within the time limit. Raise \"Time limit for Fit, Apply and other actions\" in Settings → AI → AI limits, or use a faster model, then start a new search."
 msgstr ""
 
 #: src/libs/error-message.ts
@@ -24864,8 +24864,8 @@ msgid "The saved key isn't sent to a new base URL. Enter it again."
 msgstr "சேமித்த விசை புதிய அடிப்படை URL க்கு அனுப்பப்படவில்லை. விசையை மீண்டும் உள்ளிடவும்."
 
 #: src/libs/error-message.ts
-msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI & developer."
-msgstr "சேமித்த வழங்குநர் விசையை மறைகுறியாக்க முடியாது. அமைப்புகள் → AI & டெவலப்பர் என்பதில் மீண்டும் விசையை உள்ளிடவும்."
+msgid "The saved provider key can't be decrypted. Enter the key again in Settings → AI."
+msgstr "சேமித்த வழங்குநர் விசையை மறைகுறியாக்க முடியாது. அமைப்புகள் → AI என்பதில் மீண்டும் விசையை உள்ளிடவும்."
 
 #. placeholder {0}: getPdfFindingMessage(cap).title
 #: src/features/ats-checker/report/score-header.tsx

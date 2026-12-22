@@ -69687,7 +69687,7 @@
 															"type": "null"
 														}
 													],
-													"description": "Settings → AI limits; null uses the defaults."
+													"description": "Settings → AI → AI limits; null uses the defaults."
 												},
 												"resumeRules": {
 													"anyOf": [
@@ -184212,7 +184212,7 @@
 												},
 												"message": {
 													"type": "string",
-													"default": "Set up web access in Settings → AI & developer first."
+													"default": "Set up web access in Settings → AI first."
 												},
 												"data": {}
 											},
@@ -215592,7 +215592,7 @@
 												},
 												"message": {
 													"type": "string",
-													"default": "Set up web access in Settings → AI & developer first."
+													"default": "Set up web access in Settings → AI first."
 												},
 												"data": {}
 											},

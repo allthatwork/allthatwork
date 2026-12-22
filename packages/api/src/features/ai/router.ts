@@ -59,7 +59,7 @@ async function getRunnableProvider(userId: string, aiProviderId?: string) {
 
 	if (!provider)
 		throw new ORPCError("BAD_REQUEST", {
-			message: "Test and turn on an AI provider in Settings → AI & developer first.",
+			message: "Test and turn on an AI provider in Settings → AI first.",
 		});
 
 	return provider;
