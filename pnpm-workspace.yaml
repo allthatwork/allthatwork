@@ -88,6 +88,10 @@ overrides:
   css-select@5>css-what: ^8.1.0
   # CVE-2026-133245: two unpaired low surrogates make the parser throw. Forme only calls parseFragment, same in 8.
   "@formepdf/shared>parse5": ^8.1.1
+  # CVE-2026-145164 and CVE-2026-145165 in domutils 3: the emails' plain text converter still asks for the parser that
+  # needs it. 12 is the one sanitize-html uses.
+  "html-to-text>htmlparser2": ^12.0.0
+  "html-to-text>dom-serializer": ^3.0.0
   # Keep Better Auth and its plugins on one core peer graph after infra's utils update.
   "@better-auth/utils": 0.5.1
   next@<16.3.8: 16.3.8
