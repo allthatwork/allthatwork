@@ -386,6 +386,8 @@ export function describeNextStepBrief(
 				? step.respondBy
 				: null;
 	if (!at) return title;
+	// "Posting closes today" already names the day.
+	if (step.kind === "closing" && step.days <= 0) return title;
 	const day = dayKey(at, timeZone) === dayKey(now, timeZone) ? t`Today` : stepDate(at, locale, timeZone);
 	return step.kind === "interview" ? `${title} · ${day}, ${stepTime(at, locale, timeZone)}` : `${title} · ${day}`;
 }

@@ -51,6 +51,7 @@ import { List, ListRow } from "@/components/calm/list-row";
 import { Page, PageBody, RootHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
 import { StageDot } from "@/components/calm/stage-dot";
+import { PhoneHeaderActions } from "@/components/layout/phone-header-actions";
 import { useCareerTime } from "@/features/career/shared";
 import { client, orpc } from "@/libs/orpc/client";
 
@@ -84,15 +85,32 @@ export function DirectoryPage({ accountId, tab, company, contact }: DirectoryPag
 	);
 }
 
+type AddButtonProps = { label: string; onClick: () => void };
+/** On phones only the plus shows, between search and the account, as on Documents. */
+function AddButton({ label, onClick }: AddButtonProps) {
+	return (
+		<Button aria-label={label} className="max-sm:size-11 max-sm:p-0" onClick={onClick}>
+			<Icon name="plus" />
+			<span className="max-sm:hidden">{label}</span>
+		</Button>
+	);
+}
+
 type DirectoryHeaderProps = { section: DirectorySection; actions: ReactNode };
 function DirectoryHeader({ section, actions }: DirectoryHeaderProps) {
 	const navigate = useNavigate();
+	const phone = useBreakpoint() === "mobile";
 	return (
 		<div>
 			<RootHeader
 				title={<Trans>Directory</Trans>}
 				subtitle={<Trans>Your companies and contacts, across every application.</Trans>}
-				actions={actions}
+				actions={
+					<>
+						{!phone && actions}
+						<PhoneHeaderActions>{phone && actions}</PhoneHeaderActions>
+					</>
+				}
 			/>
 			<Tabs
 				value={section}
@@ -169,9 +187,17 @@ function ListSearch({ search, onSearch, label, placeholder, count, onPane = fals
 
 type SectionProps = { accountId: string; urlId: string | undefined };
 
+/** Opens a record just added. The address names it, so a search that would hide it clears. */
+function useOpenRecord() {
+	const navigate = useNavigate();
+	return (search: { tab: DirectorySection; company?: string; contact?: string }) =>
+		void navigate({ to: "/dashboard/directory", search, resetScroll: false });
+}
+
 function CompaniesSection({ accountId, urlId }: SectionProps) {
 	const { i18n } = useLingui();
 	const phone = useBreakpoint() === "mobile";
+	const openRecord = useOpenRecord();
 	const memory = useDirectoryMemory(accountId, "companies");
 	const { search } = memory;
 	const [adding, setAdding] = useState(false);
@@ -183,12 +209,7 @@ function CompaniesSection({ accountId, urlId }: SectionProps) {
 		<>
 			<DirectoryHeader
 				section="companies"
-				actions={
-					<Button onClick={() => setAdding(true)}>
-						<Icon name="plus" />
-						<Trans>Add company</Trans>
-					</Button>
-				}
+				actions={<AddButton label={t`Add company`} onClick={() => setAdding(true)} />}
 			/>
 			<DirectorySplit
 				accountId={accountId}
@@ -230,13 +251,18 @@ function CompaniesSection({ accountId, urlId }: SectionProps) {
 				)}
 				detail={(id, onDeleted) => <CompanyPage key={id} id={id} onDeleted={onDeleted} />}
 			/>
-			<CompanyEditor open={adding} onClose={() => setAdding(false)} />
+			<CompanyEditor
+				open={adding}
+				onClose={() => setAdding(false)}
+				onCreated={(id) => openRecord({ tab: "companies", company: id })}
+			/>
 		</>
 	);
 }
 
 function ContactsSection({ accountId, urlId }: SectionProps) {
 	const { i18n } = useLingui();
+	const openRecord = useOpenRecord();
 	const memory = useDirectoryMemory(accountId, "contacts");
 	const { search } = memory;
 	const [adding, setAdding] = useState(false);
@@ -272,10 +298,7 @@ function ContactsSection({ accountId, urlId }: SectionProps) {
 								</DropdownMenuContent>
 							</DropdownMenu>
 						)}
-						<Button onClick={() => setAdding(true)}>
-							<Icon name="plus" />
-							<Trans>Add contact</Trans>
-						</Button>
+						<AddButton label={t`Add contact`} onClick={() => setAdding(true)} />
 					</div>
 				}
 			/>
@@ -325,7 +348,11 @@ function ContactsSection({ accountId, urlId }: SectionProps) {
 				)}
 				detail={(id, onDeleted) => <ContactPage key={id} id={id} onDeleted={onDeleted} />}
 			/>
-			<ContactEditor open={adding} onClose={() => setAdding(false)} />
+			<ContactEditor
+				open={adding}
+				onClose={() => setAdding(false)}
+				onCreated={(id) => openRecord({ tab: "contacts", contact: id })}
+			/>
 			<DeleteAllContacts open={erasing} total={total} onClose={() => setErasing(false)} />
 		</>
 	);
@@ -708,8 +735,14 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 	);
 }
 
-type CompanyEditorProps = { open: boolean; company?: Company | undefined; onClose: () => void };
-function CompanyEditor({ open, company, onClose }: CompanyEditorProps) {
+type CompanyEditorProps = {
+	open: boolean;
+	company?: Company | undefined;
+	onClose: () => void;
+	/** Called with the new company's id once it's saved. */
+	onCreated?: ((id: string) => void) | undefined;
+};
+function CompanyEditor({ open, company, onClose, onCreated }: CompanyEditorProps) {
 	return (
 		<Dialog
 			open={open}
@@ -721,13 +754,13 @@ function CompanyEditor({ open, company, onClose }: CompanyEditorProps) {
 				<DialogHeader>
 					<DialogTitle>{company ? t`Edit company` : t`Add company`}</DialogTitle>
 				</DialogHeader>
-				{open && <CompanyForm company={company} onClose={onClose} />}
+				{open && <CompanyForm company={company} onClose={onClose} onCreated={onCreated} />}
 			</DialogContent>
 		</Dialog>
 	);
 }
-type CompanyFormProps = { company: Company | undefined; onClose: () => void };
-function CompanyForm({ company, onClose }: CompanyFormProps) {
+type CompanyFormProps = Pick<CompanyEditorProps, "company" | "onClose" | "onCreated">;
+function CompanyForm({ company, onClose, onCreated }: CompanyFormProps) {
 	const [name, setName] = useState(company?.name ?? "");
 	const [website, setWebsite] = useState(company?.website ?? "");
 	const [notes, setNotes] = useState(company?.notes ?? "");
@@ -744,9 +777,10 @@ function CompanyForm({ company, onClose }: CompanyFormProps) {
 				? client.directory.updateCompany({ id: company.id, ...fields })
 				: client.directory.createCompany(fields);
 		},
-		onSuccess: async () => {
+		onSuccess: async (saved) => {
 			await refresh();
 			onClose();
+			if (!company) onCreated?.(saved.id);
 		},
 	});
 	return (
@@ -791,8 +825,10 @@ type ContactEditorProps = {
 	contact?: Contact | undefined;
 	companyId?: string | undefined;
 	onClose: () => void;
+	/** Called with the new contact's id once it's saved. */
+	onCreated?: ((id: string) => void) | undefined;
 };
-function ContactEditor({ open, contact, companyId, onClose }: ContactEditorProps) {
+function ContactEditor({ open, contact, companyId, onClose, onCreated }: ContactEditorProps) {
 	return (
 		<Dialog
 			open={open}
@@ -804,7 +840,7 @@ function ContactEditor({ open, contact, companyId, onClose }: ContactEditorProps
 				<DialogHeader>
 					<DialogTitle>{contact ? t`Edit contact` : t`Add contact`}</DialogTitle>
 				</DialogHeader>
-				{open && <ContactForm contact={contact} companyId={companyId} onClose={onClose} />}
+				{open && <ContactForm contact={contact} companyId={companyId} onClose={onClose} onCreated={onCreated} />}
 			</DialogContent>
 		</Dialog>
 	);
@@ -817,8 +853,8 @@ const lines = (value: string) => [
 			.filter(Boolean),
 	),
 ];
-type ContactFormProps = { contact: Contact | undefined; companyId: string | undefined; onClose: () => void };
-function ContactForm({ contact, companyId, onClose }: ContactFormProps) {
+type ContactFormProps = Omit<ContactEditorProps, "open">;
+function ContactForm({ contact, companyId, onClose, onCreated }: ContactFormProps) {
 	const { i18n } = useLingui();
 	const companies = useQuery(orpc.directory.companies.queryOptions({ input: {} }));
 	const [draft, setDraft] = useState({
@@ -857,9 +893,10 @@ function ContactForm({ contact, companyId, onClose }: ContactFormProps) {
 				? client.directory.updateContact({ id: contact.id, ...fields })
 				: client.directory.createContact(fields);
 		},
-		onSuccess: async () => {
+		onSuccess: async (saved) => {
 			await refresh();
 			onClose();
+			if (!contact) onCreated?.(saved.id);
 		},
 	});
 	const multi = (key: "profileLinks" | "emails" | "phones" | "tags", label: string) => (

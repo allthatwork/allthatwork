@@ -269,6 +269,8 @@ it("on a phone, Calendar keeps its search and filters even with a role left open
 	mountPage();
 	await waitFor(() => expect(search()).toBeTruthy());
 	expect(screen.getByRole("button", { name: /^Filters/ })).toBeTruthy();
+	// The Calendar is in date order: Sort belongs to the Board and the List.
+	expect(screen.queryByRole("button", { name: /^Sort/ })).toBeNull();
 	expect(screen.queryByRole("heading", { level: 2, name: "Proseware" })).toBeNull();
 });
 
@@ -276,6 +278,7 @@ it("on a phone, the list keeps every control, and so does Table", async () => {
 	mountPage();
 	await waitFor(() => expect(row("Proseware")).toBeTruthy());
 	expectHidden(false);
+	expect(screen.getByRole("button", { name: /^Sort/ })).toBeTruthy();
 	fireEvent.click(screen.getByRole("radio", { name: "Table" }));
 	await waitFor(() => expect(screen.getByRole("radio", { name: "Table" }).getAttribute("aria-checked")).toBe("true"));
 	expectHidden(false);

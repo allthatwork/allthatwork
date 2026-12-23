@@ -165,7 +165,8 @@ export function DirectorySplit({
 	const holdPlace = useRef(false);
 	const restorePage = () => {
 		const { anchor, anchorTop, pageTop } = kept.current;
-		const row = rowLink(anchor)?.closest("li");
+		// A page left at its top returns to its top: its first row can sit elsewhere now (the phone turned, another width).
+		const row = pageTop > 0 ? rowLink(anchor)?.closest("li") : null;
 		window.scrollTo(0, row ? window.scrollY + row.getBoundingClientRect().top - anchorTop : pageTop);
 		holdPlace.current = true;
 	};

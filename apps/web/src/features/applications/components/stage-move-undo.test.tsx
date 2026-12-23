@@ -138,6 +138,32 @@ afterEach(() => {
 	client.clear();
 });
 
+it("fades the Board's edge only while its columns don't fit, as their width changes", () => {
+	vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(1000);
+	let content = 1000;
+	vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockImplementation(() => content);
+	const board = (columnWidth: number | undefined) => (
+		<ApplicationBoard
+			applications={[job]}
+			stages={OPEN_STAGES}
+			sort={DEFAULT_APPLICATION_SORT}
+			columnWidth={columnWidth}
+			onColumnWidthChange={vi.fn()}
+			onOpen={vi.fn()}
+		/>
+	);
+	const { container, rerender } = mount(board(undefined));
+	const faded = () => container.querySelector<HTMLElement>(".overflow-x-auto")?.style.maskImage !== "";
+	expect(faded()).toBe(false);
+	content = 1600;
+	rerender(board(400));
+	expect(faded()).toBe(true);
+	content = 1000;
+	rerender(board(undefined));
+	expect(faded()).toBe(false);
+	vi.restoreAllMocks();
+});
+
 it("takes a Board drag to Applied back on Undo without sending anything", async () => {
 	mount(
 		<ApplicationBoard

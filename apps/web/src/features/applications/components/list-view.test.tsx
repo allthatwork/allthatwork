@@ -1,6 +1,6 @@
 import type { ApplicationSummary } from "../types";
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -409,6 +409,24 @@ it("marks a row held in place after it stopped matching, so a return to the page
 	expect(container.querySelector('tr[data-application-id="app-2"]')?.hasAttribute("data-stale")).toBe(true);
 });
 
+it("counts a tag that doesn't fit beside the company in the table, rather than wrapping the company's line", () => {
+	const room = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(70);
+	const chip = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+		this: HTMLElement,
+	) {
+		return { width: "tagsRest" in this.dataset ? 14 : 50, top: 0, bottom: 0 } as DOMRect;
+	});
+	try {
+		renderList([application({ company: "Quill Systems", tags: ["remote", "nonprofit"] })]);
+		expect(screen.getByRole("button", { name: "Filter by remote" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Filter by nonprofit" })).toBeNull();
+		expect(screen.getByTitle("nonprofit").textContent).toBe("+1");
+	} finally {
+		room.mockRestore();
+		chip.mockRestore();
+	}
+});
+
 it.each(["desktop", "mobile"])("lets a long role and company wrap instead of cutting them (%s)", (breakpoint) => {
 	const long = application({
 		role: "Principal Platform Reliability Engineer, Developer Experience and Infrastructure",
@@ -416,9 +434,10 @@ it.each(["desktop", "mobile"])("lets a long role and company wrap instead of cut
 	});
 	renderList([long], breakpoint);
 	const open = screen.getByRole("button", { name: /Principal Platform Reliability Engineer/ });
-	for (const line of open.querySelectorAll(":scope > span")) {
-		expect(line.className).not.toContain("truncate");
-		expect(line.className).toContain("[overflow-wrap:anywhere]");
+	for (const text of [/^Principal Platform/, /^Northwind International/]) {
+		const line = within(open).getByText(text).closest("span");
+		expect(line?.className).not.toContain("truncate");
+		expect(line?.className).toContain("[overflow-wrap:anywhere]");
 	}
 });
 

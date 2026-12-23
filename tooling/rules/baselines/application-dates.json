@@ -7,7 +7,6 @@
 	"apps/web/src/features/career/schedule-sheet.tsx": 2,
 	"apps/web/src/features/career/today-brief.ts": 1,
 	"apps/web/src/features/career/workspace/debrief.tsx": 1,
-	"apps/web/src/features/directory/details.tsx": 1,
 	"apps/web/src/features/directory/page.tsx": 1,
 	"apps/web/src/features/feedback/review-page.tsx": 3,
 	"apps/web/src/routes/builder/letter/-components/write-panel.tsx": 2,

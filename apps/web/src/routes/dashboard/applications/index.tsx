@@ -693,11 +693,14 @@ function RouteComponent() {
 			{...(fill ? { [FILL_SCREEN_ATTRIBUTE]: "" } : {})}
 			className={cn("gap-5 outline-none", fill ? "basis-0 pb-6" : split && !phone ? "pb-6" : "pb-24")}
 		>
-			{/* On a page under 768px wide (a tablet, or beside Dorel's docked panel) the actions wrap under the title and
-			    tabs rather than run over them. Its own query container, so nothing fixed inside the page is affected. */}
+			{/* On a page under 768px wide the view's name gives way first, down to a few letters; under that (a tablet, or
+			    beside Dorel's docked panel) the actions wrap under the title and tabs rather than run over them. Its own
+			    query container, so nothing fixed inside the page is affected. */}
 			<div className="@container">
 				<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 @3xl:flex-nowrap">
-					<div className="flex min-w-0 items-center gap-5">
+					<div
+						className={cn("flex min-h-11 min-w-0 items-center gap-5", withViews && !phone && "flex-1 basis-[464px]")}
+					>
 						<h1 ref={titleRef} className="shrink-0 t-root-title whitespace-nowrap">
 							<Trans>Applications</Trans>
 						</h1>
@@ -842,7 +845,9 @@ function RouteComponent() {
 										{phone ? (
 											<PhoneFilters
 												{...filterProps}
-												trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
+												trailing={
+													shown !== "calendar" && <PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />
+												}
 											/>
 										) : (
 											<>

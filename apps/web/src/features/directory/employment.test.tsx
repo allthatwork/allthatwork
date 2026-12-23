@@ -175,11 +175,14 @@ describe("the dialog", () => {
 		expect(field("End").getAttribute("aria-invalid")).toBe("true");
 		expect(saveButton().disabled).toBe(true);
 
+		// Nothing else is wrong now: a date it can't read is enough to hold Save back.
+		type("Start", "");
 		type("End", "soon");
 		expect(screen.getByRole("alert").textContent).toBe("Use a month and year, like Mar 2025, or just a year.");
 		expect(saveButton().disabled).toBe(true);
 
 		// The year of the start: nothing says it ended before March.
+		type("Start", "Mar 2021");
 		type("End", "2021");
 		expect(screen.getByRole("alert").textContent).toBe("");
 		expect(saveButton().disabled).toBe(false);

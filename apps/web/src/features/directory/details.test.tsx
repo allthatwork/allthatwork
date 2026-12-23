@@ -135,8 +135,8 @@ describe("ContactDetails", () => {
 			["Tags", "Recruiter · Fintech"],
 			["How you know them", "Met at a meetup"],
 			["Notes", "Prefers email"],
-			["Connected on", "2024-03-01"],
-			["Last contacted", "2026-10-02"],
+			["Connected on", "Mar 1, 2024"],
+			["Last contacted", "Oct 2, 2026"],
 		]);
 		expect(screen.getByRole("link", { name: "avery.morgan@example.org" }).getAttribute("href")).toBe(
 			"mailto:avery.morgan@example.org",

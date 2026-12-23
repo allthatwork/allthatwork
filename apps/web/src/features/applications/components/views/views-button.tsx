@@ -149,12 +149,14 @@ export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 
 	const label = active ? (
 		<span {...{ [VIEWS_LABEL_ATTRIBUTE]: "" }} className="min-w-0 truncate">
-			{phone ? (
-				<span className="font-semibold">{name}</span>
-			) : (
-				<Trans>
-					View: <span className="font-semibold">{name}</span>
-				</Trans>
+			{/* A narrow title row has room for the name alone, as on a phone. */}
+			<span className={cn("font-semibold", !phone && "@min-[860px]:hidden")}>{name}</span>
+			{!phone && (
+				<span className="@max-[860px]:hidden">
+					<Trans>
+						View: <span className="font-semibold">{name}</span>
+					</Trans>
+				</span>
 			)}
 			{edited && (
 				<span className="opacity-85">
@@ -164,7 +166,10 @@ export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 			)}
 		</span>
 	) : (
-		<Trans>Views</Trans>
+		// Measured like a view's name, so the title row knows when it would be cut.
+		<span {...{ [VIEWS_LABEL_ATTRIBUTE]: "" }} className="min-w-0 truncate">
+			<Trans>Views</Trans>
+		</span>
 	);
 
 	const boxClass = cn(
@@ -237,7 +242,11 @@ export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<span ref={ref} className={boxClass}>
-				<PopoverTrigger className={triggerClass} title={active ? name : undefined}>
+				<PopoverTrigger
+					className={triggerClass}
+					title={active ? name : undefined}
+					aria-label={active ? [t`View: ${name}`, edited && t`(edited)`].filter(Boolean).join(" ") : undefined}
+				>
 					{triggerContent}
 				</PopoverTrigger>
 				{active && (

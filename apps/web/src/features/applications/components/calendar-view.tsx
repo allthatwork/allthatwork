@@ -341,14 +341,15 @@ function GridEntry({ entry }: { entry: CalendarEntry }) {
 function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
 	const { locale, timeZone, format } = useCareerTime();
 	const { application } = entry;
-	const time = stepTime(entry.at, locale, timeZone);
+	const clock = (at: Date) => stepTime(at, locale, timeZone).replace(/\s/g, "\u00a0");
+	const time = clock(entry.at);
 	const lateDays = daysBetween(entry.at, now, timeZone);
 	const late = plural(lateDays, { one: "# day overdue", other: "# days overdue" });
 
 	let what: string;
 	let detail = "";
 	if (entry.kind === "interview") {
-		what = `${interviewStepTitle(entry.interview.kind)} · ${time}–${stepTime(entry.end, locale, timeZone)}`;
+		what = `${interviewStepTitle(entry.interview.kind)} · ${time}–${clock(entry.end)}`;
 		const people = entry.interview.participants.map((person) => person.name).filter(Boolean);
 		detail =
 			people.length > 0

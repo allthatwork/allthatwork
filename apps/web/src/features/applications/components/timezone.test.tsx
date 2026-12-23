@@ -190,7 +190,9 @@ it.each([
 		const entry = container.querySelector('[data-day="2026-10-30"] a span');
 		expect(entry?.textContent).toBe(`Interview ${time.replaceAll(" ", "\u00a0")}`);
 		expect(entry?.className).not.toContain("truncate");
-		expect(container.querySelector("[data-upcoming-interview]")?.textContent).toContain(`${time}–`);
+		expect(container.querySelector("[data-upcoming-interview]")?.textContent).toContain(
+			`${time.replaceAll(" ", "\u00a0")}–`,
+		);
 		if (locale === "en-US") expect(container.textContent).not.toContain("17:30");
 	},
 );

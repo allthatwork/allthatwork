@@ -129,7 +129,7 @@ export function ApplicationBoard({
 	const active = activeId ? applications.find((application) => application.id === activeId) : null;
 
 	const scrollerRef = useRef<HTMLDivElement>(null);
-	const edges = useScrollEdges(scrollerRef, stages.length);
+	const edges = useScrollEdges(scrollerRef, `${stages.length} ${width ?? "even"}`);
 
 	const onDragStart = (event: DragStartEvent) => setActiveId(String(event.active.id));
 
@@ -170,6 +170,7 @@ export function ApplicationBoard({
 						handle={
 							<BoardResizeHandle
 								index={index}
+								last={index === stages.length - 1}
 								scroller={scrollerRef}
 								width={width}
 								resizing={dragWidth !== null}
@@ -358,6 +359,8 @@ function DraggableCard({ application, stale, selected, onOpen, onTagSelect }: Dr
 
 type BoardResizeHandleProps = {
 	index: number;
+	/** No gap follows the last column: its handle stays inside, or the board would scroll with every column in view. */
+	last: boolean;
 	scroller: RefObject<HTMLDivElement | null>;
 	width: number | undefined;
 	resizing: boolean;
@@ -369,6 +372,7 @@ type BoardResizeHandleProps = {
 
 function BoardResizeHandle({
 	index,
+	last,
 	scroller,
 	width,
 	resizing,
@@ -436,7 +440,8 @@ function BoardResizeHandle({
 				onCommit(clampBoardColumnWidth(current + outward * (event.shiftKey ? 32 : 8)));
 			}}
 			className={cn(
-				"absolute inset-y-0 -end-[9px] z-10 w-1.5 cursor-col-resize touch-none outline-none",
+				"absolute inset-y-0 z-10 w-1.5 cursor-col-resize touch-none outline-none",
+				last ? "end-0" : "-end-[9px]",
 				"after:absolute after:inset-y-3 after:start-0.5 after:w-0.5 after:rounded-full after:transition-colors after:duration-quick",
 				"hover:after:bg-line-2 focus-visible:after:inset-y-0 focus-visible:after:bg-accent",
 				resizing && "after:inset-y-0 after:bg-accent hover:after:bg-accent",

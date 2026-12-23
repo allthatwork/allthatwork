@@ -171,7 +171,7 @@ export function TodayHero({ now }: TodayHeroProps) {
 /**
  * Today, the home page, under the brief. Resting (T1): Next up (the next interview), Needs you and New roles on the
  * left; Coming up and Recent documents on the right. When schedules have produced something unread (C11), those
- * results lead instead, with Needs you and the schedules beside them. A new account (E1) gets the first-run hero.
+ * results lead instead, with Needs you, Coming up and the schedules beside them. A new account (E1) gets the first-run hero.
  * Two columns, about 63/37, once the page is 1024px wide; one under that, left then right.
  */
 export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
@@ -345,6 +345,7 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 					resultsLead ? (
 						<>
 							<NeedsYou now={now} compact first="aside" />
+							<ComingUp now={now} first={false} besideResults />
 							<SchedulesPanel deleted={deleted} onOpenSchedule={onScheduleChange} />
 						</>
 					) : (
@@ -1568,9 +1569,11 @@ type ComingUpProps = {
 	 * than the placeholder, while nothing is coming.
 	 */
 	quiet?: boolean;
+	/** Beside unread schedule results, where Next up doesn't show: the placeholder stays out while nothing is coming. */
+	besideResults?: boolean;
 };
 
-function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
+function ComingUp({ now, omit, first = true, quiet = false, besideResults = false }: ComingUpProps) {
 	const { format, plainTime, timeZone } = useCareerTime();
 	const agenda = useUpcomingEvents(now)
 		.events
@@ -1578,7 +1581,7 @@ function ComingUp({ now, omit, first = true, quiet = false }: ComingUpProps) {
 		.filter((event) => quiet || event.kind !== "follow-up");
 	// The interview in Next up isn't listed twice; with nothing else coming, the heading and Calendar stay, no list.
 	const events = agenda.filter((event) => event.key !== omit).slice(0, 4);
-	if (quiet && events.length === 0) return null;
+	if ((quiet || besideResults) && events.length === 0) return null;
 
 	return (
 		<section aria-labelledby="coming-up">

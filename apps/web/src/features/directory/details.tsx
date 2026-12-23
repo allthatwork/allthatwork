@@ -1,9 +1,11 @@
 import type { RouterOutput } from "@/libs/orpc/client";
 import type { ReactNode } from "react";
 import { t } from "@lingui/core/macro";
+import { useLingui } from "@lingui/react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@reactive-resume/ui/components/button";
 import { cn } from "@reactive-resume/utils/style";
+import { formatDateOnly } from "@reactive-resume/utils/timezone";
 import { factLabelClassName, factRowClassName } from "@/features/applications/components/detail/sheet-parts";
 import { useConfirm } from "@/hooks/use-confirm";
 
@@ -52,6 +54,7 @@ const linkClassName = "max-w-full text-accent-text underline-offset-2 hover:unde
 
 type ContactDetailsProps = { contact: Contact };
 export function ContactDetails({ contact }: ContactDetailsProps) {
+	const { i18n } = useLingui();
 	return (
 		<dl className="grid pt-6">
 			{contact.profileLinks.length > 0 && (
@@ -92,9 +95,11 @@ export function ContactDetails({ contact }: ContactDetailsProps) {
 					<p className="whitespace-pre-wrap">{contact.notes}</p>
 				</Fact>
 			)}
-			{contact.connectedOn && <Fact label={t`Connected on`}>{contact.connectedOn}</Fact>}
+			{contact.connectedOn && <Fact label={t`Connected on`}>{formatDateOnly(contact.connectedOn, i18n.locale)}</Fact>}
 			<Fact label={t`Last contacted`}>
-				{contact.lastContactedAt ? new Date(contact.lastContactedAt).toISOString().slice(0, 10) : t`Not recorded`}
+				{contact.lastContactedAt
+					? formatDateOnly(new Date(contact.lastContactedAt).toISOString(), i18n.locale)
+					: t`Not recorded`}
 			</Fact>
 		</dl>
 	);
