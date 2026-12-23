@@ -42,6 +42,9 @@ const PARITY_PROCEDURES: Record<string, [AnyProcedure, BehaviorAnnotations]> = {
 	"directory.deleteAllContacts": [router.directory.deleteAllContacts, WRITE_DESTRUCTIVE],
 	"directory.addNote": [router.directory.addNote, WRITE_NON_IDEMPOTENT],
 	"directory.deleteNote": [router.directory.deleteNote, WRITE_DESTRUCTIVE],
+	"directory.addEmployment": [router.directory.addEmployment, WRITE_NON_IDEMPOTENT],
+	"directory.updateEmployment": [router.directory.updateEmployment, WRITE_DESTRUCTIVE],
+	"directory.deleteEmployment": [router.directory.deleteEmployment, WRITE_DESTRUCTIVE],
 
 	"resume.listVersions": [router.resume.listVersions, READ_IDEMPOTENT],
 	"resume.getVersion": [router.resume.getVersion, READ_IDEMPOTENT],

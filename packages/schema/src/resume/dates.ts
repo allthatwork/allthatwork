@@ -13,6 +13,10 @@ export const yearMonthSchema = z
 
 export type YearMonth = z.infer<typeof yearMonthSchema>;
 
+/** Whether an end is before its start. A year alone covers its months, so 2024 isn't before Mar 2024. */
+export const endsBeforeStart = (start: YearMonth, end: YearMonth) =>
+	end.localeCompare(start) < 0 && !start.startsWith(end);
+
 export const resumeDatesSchema = z
 	.object({
 		start: yearMonthSchema

@@ -1,0 +1,65 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5e652b0f-7ae4-4368-b038-75ec7165f27b",
+  "prevIds": [
+    "55651f53-932b-4357-9806-386baf1299b1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contact_employment",
+        "started_on"
+      ],
+      "writes": [
+        "s|colprop|public.contact_employment.started_on.type",
+        "s|colprop|public.contact_employment.started_on.default"
+      ],
+      "reads": [
+        "n|tbl|public.contact_employment",
+        "n|sch|public",
+        "n|col|public.contact_employment.started_on"
+      ],
+      "sqlHash": "84b4a324e41da9d7"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "contact_employment",
+        "ended_on"
+      ],
+      "writes": [
+        "s|colprop|public.contact_employment.ended_on.type",
+        "s|colprop|public.contact_employment.ended_on.default"
+      ],
+      "reads": [
+        "n|tbl|public.contact_employment",
+        "n|sch|public",
+        "n|col|public.contact_employment.ended_on"
+      ],
+      "sqlHash": "6c92f51b5ae5bd7c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"contact_employment\",\"started_on\"]",
+      "set": {
+        "type": "text"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"contact_employment\",\"ended_on\"]",
+      "set": {
+        "type": "text"
+      }
+    }
+  ]
+}

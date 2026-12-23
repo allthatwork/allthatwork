@@ -2,13 +2,22 @@ import { createSelectSchema } from "drizzle-zod";
 import z from "zod";
 import * as schema from "@reactive-resume/db/schema";
 import { boardAtsSchema, boardRegionSchema, boardSourceSchema } from "@reactive-resume/schema/boards";
-import { companyFieldsSchema, contactFieldsSchema, directorySourceSchema } from "@reactive-resume/schema/directory";
+import {
+	companyFieldsSchema,
+	contactFieldsSchema,
+	directorySourceSchema,
+	employmentFieldsSchema,
+} from "@reactive-resume/schema/directory";
 import { linkedInImportSchema } from "@reactive-resume/schema/directory-import";
+import { yearMonthSchema } from "@reactive-resume/schema/resume/dates";
 
 const id = z.object({ id: z.string().min(1) });
 const company = createSelectSchema(schema.company, { sources: z.array(directorySourceSchema) }).omit({ userId: true });
 const contact = createSelectSchema(schema.contact, { sources: z.array(directorySourceSchema) }).omit({ userId: true });
-const employment = createSelectSchema(schema.contactEmployment).omit({ userId: true });
+const employment = createSelectSchema(schema.contactEmployment, {
+	startedOn: yearMonthSchema.nullable(),
+	endedOn: yearMonthSchema.nullable(),
+}).omit({ userId: true });
 const note = createSelectSchema(schema.contactNote).omit({ userId: true });
 const query = z.object({ query: z.string().max(300).optional(), companyId: z.string().optional() }).default({});
 const applicationSummary = z.object({
@@ -122,4 +131,19 @@ export const directoryDto = {
 		output: note,
 	},
 	deleteNote: { input: id, output: z.void() },
+	addEmployment: {
+		input: z.object({
+			id: z.string().min(1).describe("The contact."),
+			companyName: employmentFieldsSchema.shape.companyName.default(""),
+			position: employmentFieldsSchema.shape.position.default(""),
+			startedOn: employmentFieldsSchema.shape.startedOn.default(null),
+			endedOn: employmentFieldsSchema.shape.endedOn.default(null),
+		}),
+		output: employment,
+	},
+	updateEmployment: {
+		input: employmentFieldsSchema.partial().extend({ id: z.string().min(1).describe("The past position.") }),
+		output: employment,
+	},
+	deleteEmployment: { input: id, output: z.void() },
 };

@@ -15,6 +15,7 @@ import { coverLetterSchema } from "@reactive-resume/schema/cover-letter/data";
 import { companyFieldsSchema, contactFieldsSchema, directoryKey } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
+import { yearMonthSchema } from "@reactive-resume/schema/resume/dates";
 import { replaceUploadAddress, replaceUploadAddresses } from "@reactive-resume/utils/account-import";
 import { accountBackupLimits, isAccountUploadKey } from "@reactive-resume/utils/account-zip";
 import { noReplyDaysSchema, stalledDaysSchema } from "@reactive-resume/utils/reminders";
@@ -329,6 +330,12 @@ async function importDocuments(userId: string, input: AreaInput<"documents">) {
 	return report.result();
 }
 
+/** A past position's date: a year or a year and month. Older exports carry a full day, kept as its year and month. */
+const employmentDate = z
+	.union([yearMonthSchema, z.iso.date().transform((value) => value.slice(0, 7))])
+	.nullable()
+	.default(null);
+
 async function importDirectory(userId: string, input: AreaInput<"directory">) {
 	const report = new Report();
 	const idFields = {
@@ -424,8 +431,8 @@ async function importDirectory(userId: string, input: AreaInput<"directory">) {
 				companyId: z.string().nullable().optional(),
 				companyName: z.string().max(300),
 				position: z.string().max(300).default(""),
-				startedOn: z.iso.date().nullable().default(null),
-				endedOn: z.iso.date().nullable().default(null),
+				startedOn: employmentDate,
+				endedOn: employmentDate,
 			}),
 			input.employment,
 		);

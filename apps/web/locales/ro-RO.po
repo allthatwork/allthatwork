@@ -2456,6 +2456,10 @@ msgstr "{percent} din salariul de bază ({value})"
 msgid "{picked} picked"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "{position} at {companyName} is removed from {contactName}'s history."
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
@@ -2822,6 +2826,10 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "{waiting} waiting for the next search"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "{what} is removed from {contactName}'s history."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3933,6 +3941,10 @@ msgstr "Adăugați pagina {next}"
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Add photo"
 msgstr "Adăugați o fotografie"
+
+#: src/features/directory/employment.tsx
+msgid "Add position"
+msgstr ""
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -6928,6 +6940,7 @@ msgstr "închidere"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -7164,6 +7177,7 @@ msgstr "Companii"
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/sort.ts
 #: src/features/assistant/save-posting.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -7187,7 +7201,7 @@ msgid "Company first"
 msgstr "Compania întâi"
 
 # machine-translated
-#: src/features/directory/page.tsx
+#: src/features/directory/employment.tsx
 msgid "Company history"
 msgstr "Istoricul companiei"
 
@@ -9426,6 +9440,7 @@ msgstr "Diplomă"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/directory/employment.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
@@ -9563,6 +9578,10 @@ msgstr "Ștergeți acest răspuns din bibliotecă? Ciornele candidaturilor și c
 #: src/features/directory/page.tsx
 msgid "Delete this note?"
 msgstr "Ștergeți această notă?"
+
+#: src/features/directory/employment.tsx
+msgid "Delete this position?"
+msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
 msgid "Delete version"
@@ -10282,6 +10301,7 @@ msgstr "Tonuri naturale"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -10423,6 +10443,10 @@ msgstr "Editați nota…"
 #: src/features/career/offer-entry.tsx
 msgid "Edit offer terms"
 msgstr "Editați condițiile ofertei"
+
+#: src/features/directory/employment.tsx
+msgid "Edit position"
+msgstr ""
 
 #: src/features/career/workspace/preparation.tsx
 msgid "Edit posting"
@@ -10672,6 +10696,7 @@ msgstr "Goliți Coșul de gunoi?"
 msgid "Empty Trash…"
 msgstr "Goliți Coșul de gunoi…"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "End"
 msgstr "Sfârşit"
@@ -12040,6 +12065,10 @@ msgstr ""
 
 #: src/features/resume/share/format.ts
 msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "From {dates}"
 msgstr ""
 
 # machine-translated
@@ -13900,6 +13929,10 @@ msgstr "Păstrați cheia de acces"
 msgid "Keep password"
 msgstr "Păstrați parola"
 
+#: src/features/directory/employment.tsx
+msgid "Keep position"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "Keep profile"
 msgstr "Păstrați profilul"
@@ -15332,7 +15365,7 @@ msgstr ""
 msgid "Many bullets start with the same phrase."
 msgstr "Multe puncte încep cu aceeași expresie."
 
-#: src/features/resume/editor/write/dates-field.tsx
+#: src/components/input/month-year-input.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Mar 2022"
@@ -15687,6 +15720,7 @@ msgid "More"
 msgstr "Mai mult"
 
 # machine-translated
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 msgid "More actions"
 msgstr "Mai multe acțiuni"
@@ -16937,6 +16971,10 @@ msgstr "Nicio altă etapă nu este considerată {0}. Adăugați mai întâi una,
 #: src/features/resume/share/share-panel.tsx
 msgid "no password"
 msgstr "fără parolă"
+
+#: src/features/directory/employment.tsx
+msgid "No past positions yet."
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "No phone number"
@@ -19156,6 +19194,10 @@ msgstr "Setări fotografie"
 msgid "Pick a color from the screen"
 msgstr "Alegeți o culoare de pe ecran"
 
+#: src/features/directory/employment.tsx
+msgid "Pick a company from your Directory, or type any name."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Pick a time after now."
 msgstr "Alegeți o oră ulterioară momentului actual."
@@ -19287,6 +19329,7 @@ msgstr "portugheză (nativ)"
 msgid "Portuguese (Portugal)"
 msgstr "Portugheză (Portugalia)"
 
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/resume/editor/write/entries.tsx
@@ -22260,6 +22303,7 @@ msgstr "Exemplele arată 3 din 5"
 #: src/features/applications/components/detail/contacts.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/knowledge/budget.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/profile.tsx
 #: src/features/settings/ai/ai-limits.tsx
@@ -24614,6 +24658,7 @@ msgstr "Titluri de secțiuni standard"
 msgid "Stars on GitHub"
 msgstr "Stele pe GitHub"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Start"
 msgstr "Început"
@@ -25917,6 +25962,10 @@ msgstr "Verificările sunt mecanice. Aceasta întreabă un model lingvistic cum 
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "Verificările măsoară cât de fiabil citește software-ul CV-ul dvs. Nu prezic dacă veți fi selectat."
 
+#: src/features/directory/employment.tsx
+msgid "The company stays in your Directory."
+msgstr ""
+
 # machine-translated
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
@@ -25987,6 +26036,7 @@ msgstr "Angajatorul poate să fi modificat anunțul între timp."
 msgid "The employer's own page for this role wasn't found."
 msgstr ""
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
 msgstr "Data de încheiere este înainte de data de început. Verificați ambele date."
@@ -28129,6 +28179,10 @@ msgstr ""
 msgid "Unpin {name}"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "Until {dates}"
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."
 msgstr "Până atunci, Pregătire pentru interviu are planul dvs., introducerea și întrebările de pus."
@@ -28327,6 +28381,10 @@ msgstr "Folosiți alt cont de furnizor."
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Use a hex color such as #2F5A8A."
 msgstr "Folosiți o culoare hex, de exemplu #2F5A8A."
+
+#: src/features/directory/employment.tsx
+msgid "Use a month and year, like Mar 2025, or just a year."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Use a plain international form, such as +1 555 010 1234."

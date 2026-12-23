@@ -1,4 +1,5 @@
 import z from "zod";
+import { endsBeforeStart, yearMonthSchema } from "./resume/dates";
 
 export const directorySourceSchema = z.object({
 	kind: z.enum(["manual", "application", "interview", "linkedin", "import"]),
@@ -36,3 +37,20 @@ export const contactFieldsSchema = z.object({
 	lastImportedAt: z.coerce.date().nullable().default(null),
 	lastContactedAt: z.coerce.date().nullable().default(null),
 });
+
+/** One past position of a contact, in their company history. No defaults: an update that leaves a part out keeps it. */
+export const employmentFieldsSchema = z.object({
+	companyName: text(300).describe(
+		"Where they worked. A name that matches a Directory company links to it; any other name stays text.",
+	),
+	position: text(300),
+	startedOn: yearMonthSchema.nullable(),
+	endedOn: yearMonthSchema.nullable(),
+});
+export type EmploymentFields = z.infer<typeof employmentFieldsSchema>;
+
+/** What keeps a past position from being saved: neither a company nor a position, or an end before the start. */
+export function employmentProblem({ companyName, position, startedOn, endedOn }: EmploymentFields) {
+	if (!companyName.trim() && !position.trim()) return "empty";
+	return startedOn && endedOn && endsBeforeStart(startedOn, endedOn) ? "dates" : null;
+}

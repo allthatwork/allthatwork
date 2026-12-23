@@ -2395,6 +2395,10 @@ msgstr "அடிப்படைச் சம்பளத்தின் {percen
 msgid "{picked} picked"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "{position} at {companyName} is removed from {contactName}'s history."
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
@@ -2752,6 +2756,10 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "{waiting} waiting for the next search"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "{what} is removed from {contactName}'s history."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3833,6 +3841,10 @@ msgstr "பக்கம் {next} சேர்"
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Add photo"
 msgstr "புகைப்படம் சேர்"
+
+#: src/features/directory/employment.tsx
+msgid "Add position"
+msgstr ""
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -6752,6 +6764,7 @@ msgstr "மூடு"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -6982,6 +6995,7 @@ msgstr ""
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/sort.ts
 #: src/features/assistant/save-posting.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -7004,7 +7018,7 @@ msgstr "நிறுவனம் முதலில்"
 msgid "Company first"
 msgstr "நிறுவனம் முதலில்"
 
-#: src/features/directory/page.tsx
+#: src/features/directory/employment.tsx
 msgid "Company history"
 msgstr ""
 
@@ -9187,6 +9201,7 @@ msgstr "பட்டம்"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/directory/employment.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
@@ -9317,6 +9332,10 @@ msgstr "இந்த நூலகப் பதிலை நீக்கவா? �
 
 #: src/features/directory/page.tsx
 msgid "Delete this note?"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "Delete this position?"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -10027,6 +10046,7 @@ msgstr "மண் நிறங்கள்"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -10163,6 +10183,10 @@ msgstr "குறிப்பைத் திருத்து…"
 #: src/features/career/offer-entry.tsx
 msgid "Edit offer terms"
 msgstr "ஆஃபர் விதிமுறைகளைத் திருத்து"
+
+#: src/features/directory/employment.tsx
+msgid "Edit position"
+msgstr ""
 
 #: src/features/career/workspace/preparation.tsx
 msgid "Edit posting"
@@ -10408,6 +10432,7 @@ msgstr "குப்பையைக் காலியாக்கவா?"
 msgid "Empty Trash…"
 msgstr "குப்பையைக் காலியாக்கு…"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "End"
 msgstr "முடிவு"
@@ -11738,6 +11763,10 @@ msgstr ""
 
 #: src/features/resume/share/format.ts
 msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "From {dates}"
 msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13529,6 +13558,10 @@ msgstr "பாஸ் கீயை வைத்திரு"
 msgid "Keep password"
 msgstr "கடவுச்சொல்லை வைத்திரு"
 
+#: src/features/directory/employment.tsx
+msgid "Keep position"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "Keep profile"
 msgstr "சுயவிவரத்தை வைத்திரு"
@@ -14921,7 +14954,7 @@ msgstr ""
 msgid "Many bullets start with the same phrase."
 msgstr "பல புல்லட் புள்ளிகள் ஒரே சொற்றொடரில் தொடங்குகின்றன."
 
-#: src/features/resume/editor/write/dates-field.tsx
+#: src/components/input/month-year-input.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Mar 2022"
@@ -15266,6 +15299,7 @@ msgstr "மாதம்"
 msgid "More"
 msgstr "மேலும்"
 
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 msgid "More actions"
 msgstr ""
@@ -16472,6 +16506,10 @@ msgstr "{0} எனக் கணக்கிடப்படும் வேறு
 #: src/features/resume/share/share-panel.tsx
 msgid "no password"
 msgstr "கடவுச்சொல் இல்லை"
+
+#: src/features/directory/employment.tsx
+msgid "No past positions yet."
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "No phone number"
@@ -18642,6 +18680,10 @@ msgstr "புகைப்பட அமைப்புகள்"
 msgid "Pick a color from the screen"
 msgstr "திரையிலிருந்து ஒரு நிறத்தைத் தேர்ந்தெடு"
 
+#: src/features/directory/employment.tsx
+msgid "Pick a company from your Directory, or type any name."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Pick a time after now."
 msgstr "இப்போதைக்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்."
@@ -18773,6 +18815,7 @@ msgstr "போர்த்துகீசியம் (பூர்வீகம�
 msgid "Portuguese (Portugal)"
 msgstr "போர்ச்சுகீஸ் (போர்ச்சுகல்)"
 
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/resume/editor/write/entries.tsx
@@ -21670,6 +21713,7 @@ msgstr "மாதிரிகள் 5-இல் 3 காட்டுகின்
 #: src/features/applications/components/detail/contacts.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/knowledge/budget.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/profile.tsx
 #: src/features/settings/ai/ai-limits.tsx
@@ -23967,6 +24011,7 @@ msgstr "நிலையான பிரிவு தலைப்புகள்"
 msgid "Stars on GitHub"
 msgstr "GitHub இல் நட்சத்திரங்கள்"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Start"
 msgstr "தொடங்கு"
@@ -25240,6 +25285,10 @@ msgstr "சரிபார்ப்புகள் இயந்திரத்�
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "மென்பொருள் உங்கள் ரெஸ்யூமை எவ்வளவு நம்பகமாகப் படிக்கிறது என்பதைச் சரிபார்ப்புகள் கணக்கிடுகின்றன. நீங்கள் தேர்வுப் பட்டியலில் இடம்பெறுவீர்களா என்பதை அவை கணிப்பதில்லை."
 
+#: src/features/directory/employment.tsx
+msgid "The company stays in your Directory."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
 msgstr ""
@@ -25308,6 +25357,7 @@ msgstr "அதன் பிறகு வேலைவழங்குநர் இ
 msgid "The employer's own page for this role wasn't found."
 msgstr ""
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
 msgstr "முடிவுத் தேதி தொடக்கத் தேதிக்கு முன் உள்ளது. இரு தேதிகளையும் சரிபார்க்கவும்."
@@ -27409,6 +27459,10 @@ msgstr ""
 msgid "Unpin {name}"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "Until {dates}"
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."
 msgstr "அதுவரை, நேர்காணல் தயாரிப்பில் உங்கள் திட்டம், உங்கள் தொடக்க வார்த்தைகள் மற்றும் கேட்க வேண்டிய கேள்விகள் இருக்கும்."
@@ -27599,6 +27653,10 @@ msgstr "வேறு வழங்குநர் கணக்கைப் பய
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Use a hex color such as #2F5A8A."
 msgstr "#2F5A8A போன்ற hex நிறத்தைப் பயன்படுத்தவும்."
+
+#: src/features/directory/employment.tsx
+msgid "Use a month and year, like Mar 2025, or just a year."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Use a plain international form, such as +1 555 010 1234."

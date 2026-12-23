@@ -184,4 +184,45 @@ export const directoryRouter = {
 		.output(directoryDto.deleteNote.output)
 		.use(resumeMutationRateLimit)
 		.handler(({ input, context }) => directoryService.deleteNote({ ...input, userId: context.user.id })),
+	addEmployment: protectedProcedure
+		.route({
+			method: "POST",
+			path: "/directory/contacts/{id}/employment",
+			tags: ["Directory"],
+			operationId: "directoryAddEmployment",
+			summary: "Add past position",
+			description:
+				"Add a past position to a contact's company history. It needs a company or a position; each date is a year (2021) or a year and month (2021-03), and optional. A company name that matches a Directory company links to it; any other name stays text and adds no company.",
+		})
+		.input(directoryDto.addEmployment.input)
+		.output(directoryDto.addEmployment.output)
+		.use(resumeMutationRateLimit)
+		.handler(({ input, context }) => directoryService.addEmployment({ ...input, userId: context.user.id })),
+	updateEmployment: protectedProcedure
+		.route({
+			method: "PUT",
+			path: "/directory/employment/{id}",
+			tags: ["Directory"],
+			operationId: "directoryUpdateEmployment",
+			summary: "Update past position",
+			description:
+				"Change a past position in a contact's company history. Parts left out stay as they are; a null date clears it.",
+		})
+		.input(directoryDto.updateEmployment.input)
+		.output(directoryDto.updateEmployment.output)
+		.use(resumeMutationRateLimit)
+		.handler(({ input, context }) => directoryService.updateEmployment({ ...input, userId: context.user.id })),
+	deleteEmployment: protectedProcedure
+		.route({
+			method: "DELETE",
+			path: "/directory/employment/{id}",
+			tags: ["Directory"],
+			operationId: "directoryDeleteEmployment",
+			summary: "Delete past position",
+			description: "Delete a past position from a contact's company history. Its company stays in the Directory.",
+		})
+		.input(directoryDto.deleteEmployment.input)
+		.output(directoryDto.deleteEmployment.output)
+		.use(resumeMutationRateLimit)
+		.handler(({ input, context }) => directoryService.deleteEmployment({ ...input, userId: context.user.id })),
 };

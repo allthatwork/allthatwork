@@ -2,6 +2,7 @@ import type { ResumeData } from "./data";
 import { describe, expect, it } from "vite-plus/test";
 import { parseResumeData } from "./data";
 import {
+	endsBeforeStart,
 	formatEditableYearMonth,
 	formatResumeDates,
 	formatYearMonth,
@@ -357,5 +358,23 @@ describe("resumeDatesToPeriod", () => {
 			year: 2025,
 			month: 1,
 		});
+	});
+});
+
+describe("endsBeforeStart", () => {
+	it("compares years and months, and lets a year alone cover its months", () => {
+		for (const [start, end] of [
+			["2021-03", "2020"],
+			["2021-03", "2021-02"],
+			["2021", "2020-12"],
+		] as const)
+			expect(endsBeforeStart(start, end), `${start} to ${end}`).toBe(true);
+		for (const [start, end] of [
+			["2021-03", "2021"],
+			["2021", "2021-01"],
+			["2021-03", "2021-03"],
+			["2018", "2021-02"],
+		] as const)
+			expect(endsBeforeStart(start, end), `${start} to ${end}`).toBe(false);
 	});
 });

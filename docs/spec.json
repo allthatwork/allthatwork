@@ -69414,7 +69414,9 @@
 															"startedOn": {
 																"anyOf": [
 																	{
-																		"type": "string"
+																		"type": "string",
+																		"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+																		"description": "A year (\"2022\") or a year and month (\"2022-03\")."
 																	},
 																	{
 																		"type": "null"
@@ -69424,7 +69426,9 @@
 															"endedOn": {
 																"anyOf": [
 																	{
-																		"type": "string"
+																		"type": "string",
+																		"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+																		"description": "A year (\"2022\") or a year and month (\"2022-03\")."
 																	},
 																	{
 																		"type": "null"
@@ -126053,7 +126057,9 @@
 													"startedOn": {
 														"anyOf": [
 															{
-																"type": "string"
+																"type": "string",
+																"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+																"description": "A year (\"2022\") or a year and month (\"2022-03\")."
 															},
 															{
 																"type": "null"
@@ -126063,7 +126069,9 @@
 													"endedOn": {
 														"anyOf": [
 															{
-																"type": "string"
+																"type": "string",
+																"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+																"description": "A year (\"2022\") or a year and month (\"2022-03\")."
 															},
 															{
 																"type": "null"
@@ -127004,6 +127012,453 @@
 						"lang": "bash",
 						"label": "cURL",
 						"source": "curl --request DELETE \"https://allthat.work/api/openapi/directory/notes/<id>\" --header \"x-api-key: <api-key>\""
+					}
+				]
+			}
+		},
+		"/directory/contacts/{id}/employment": {
+			"post": {
+				"operationId": "directoryAddEmployment",
+				"summary": "Add past position",
+				"description": "Add a past position to a contact's company history. It needs a company or a position; each date is a year (2021) or a year and month (2021-03), and optional. A company name that matches a Directory company links to it; any other name stays text and adds no company.",
+				"tags": [
+					"Directory"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The contact."
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"companyName": {
+										"type": "string",
+										"maxLength": 300,
+										"description": "Where they worked. A name that matches a Directory company links to it; any other name stays text.",
+										"default": ""
+									},
+									"position": {
+										"type": "string",
+										"maxLength": 300,
+										"default": ""
+									},
+									"startedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+												"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+											},
+											{
+												"type": "null"
+											}
+										],
+										"default": null
+									},
+									"endedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+												"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+											},
+											{
+												"type": "null"
+											}
+										],
+										"default": null
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"contactId": {
+											"type": "string"
+										},
+										"companyId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"companyName": {
+											"type": "string"
+										},
+										"position": {
+											"type": "string"
+										},
+										"startedOn": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+													"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"endedOn": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+													"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"id",
+										"contactId",
+										"companyId",
+										"companyName",
+										"position",
+										"startedOn",
+										"endedOn"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request POST \"https://allthat.work/api/openapi/directory/contacts/<id>/employment\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			}
+		},
+		"/directory/employment/{id}": {
+			"put": {
+				"operationId": "directoryUpdateEmployment",
+				"summary": "Update past position",
+				"description": "Change a past position in a contact's company history. Parts left out stay as they are; a null date clears it.",
+				"tags": [
+					"Directory"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1,
+							"description": "The past position."
+						}
+					}
+				],
+				"requestBody": {
+					"required": false,
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"companyName": {
+										"type": "string",
+										"maxLength": 300,
+										"description": "Where they worked. A name that matches a Directory company links to it; any other name stays text."
+									},
+									"position": {
+										"type": "string",
+										"maxLength": 300
+									},
+									"startedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+												"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"endedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+												"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								}
+							}
+						}
+					}
+				},
+				"responses": {
+					"200": {
+						"description": "OK",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string"
+										},
+										"contactId": {
+											"type": "string"
+										},
+										"companyId": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"companyName": {
+											"type": "string"
+										},
+										"position": {
+											"type": "string"
+										},
+										"startedOn": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+													"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"endedOn": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]))?$",
+													"description": "A year (\"2022\") or a year and month (\"2022-03\")."
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"id",
+										"contactId",
+										"companyId",
+										"companyName",
+										"position",
+										"startedOn",
+										"endedOn"
+									]
+								}
+							}
+						}
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request PUT \"https://allthat.work/api/openapi/directory/employment/<id>\" --header \"x-api-key: <api-key>\" --header \"Content-Type: application/json\" --data '{}'"
+					}
+				]
+			},
+			"delete": {
+				"operationId": "directoryDeleteEmployment",
+				"summary": "Delete past position",
+				"description": "Delete a past position from a contact's company history. Its company stays in the Directory.",
+				"tags": [
+					"Directory"
+				],
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string",
+							"minLength": 1
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					},
+					"default": {
+						"description": "Structured API error. See status and code; do not branch on message text.",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"required": [
+										"defined",
+										"code",
+										"status",
+										"message"
+									],
+									"properties": {
+										"defined": {
+											"type": "boolean"
+										},
+										"code": {
+											"type": "string"
+										},
+										"status": {
+											"type": "integer"
+										},
+										"message": {
+											"type": "string"
+										},
+										"data": {}
+									}
+								}
+							}
+						}
+					}
+				},
+				"security": [
+					{
+						"apiKey": []
+					},
+					{
+						"bearerAuth": []
+					},
+					{
+						"cookieAuth": []
+					}
+				],
+				"x-codeSamples": [
+					{
+						"lang": "bash",
+						"label": "cURL",
+						"source": "curl --request DELETE \"https://allthat.work/api/openapi/directory/employment/<id>\" --header \"x-api-key: <api-key>\""
 					}
 				]
 			}

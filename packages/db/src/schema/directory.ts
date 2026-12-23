@@ -1,4 +1,5 @@
 import type { DirectorySource } from "@reactive-resume/schema/directory";
+import type { YearMonth } from "@reactive-resume/schema/resume/dates";
 import * as pg from "drizzle-orm/pg-core";
 import { generateId } from "@reactive-resume/utils/string";
 import { user } from "./auth";
@@ -89,8 +90,9 @@ export const contactEmployment = pg.pgTable(
 		companyId: pg.text("company_id").references(() => company.id, { onDelete: "set null" }),
 		companyName: pg.text("company_name").notNull(),
 		position: pg.text("position").notNull().default(""),
-		startedOn: pg.date("started_on"),
-		endedOn: pg.date("ended_on"),
+		/** "2021" or "2021-03": a `date` column can't hold a year alone. */
+		startedOn: pg.text("started_on").$type<YearMonth>(),
+		endedOn: pg.text("ended_on").$type<YearMonth>(),
 	},
 	(t) => [pg.index().on(t.userId, t.contactId), pg.index().on(t.contactId), pg.index().on(t.companyId)],
 );
