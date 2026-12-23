@@ -71,6 +71,23 @@ function findImpossibleRequestSchemas(spec: GeneratedSpecView) {
 	return impossibleRequests;
 }
 
+/** Top-level body fields that carry a default, in every update. Nested ones belong to a value that's sent whole. */
+function findUpdatesWithDefaults(spec: GeneratedSpecView) {
+	const defaults = (schema: unknown): string[] => {
+		if (typeof schema !== "object" || schema === null) return [];
+		const { properties, allOf, anyOf, oneOf } = schema as Record<string, unknown>;
+		return [
+			...Object.entries(properties ?? {}).flatMap(([name, field]) => (field && "default" in field ? [name] : [])),
+			...[allOf, anyOf, oneOf].flatMap((parts) => (Array.isArray(parts) ? parts.flatMap(defaults) : [])),
+		];
+	};
+	return Object.keys(spec.paths ?? {}).flatMap((path) =>
+		["put", "patch"]
+			.filter((method) => defaults(getRequestSchema(spec, path, method)).length)
+			.map((method) => `${method.toUpperCase()} ${path}`),
+	);
+}
+
 describe("generateOpenApiSpec", () => {
 	it("describes every published HTTP operation", async () => {
 		const spec = (await generateSpec()) as GeneratedSpecView;
@@ -183,6 +200,17 @@ describe("generateOpenApiSpec", () => {
 				data: { $ref: "#/components/schemas/ResumeData" },
 			},
 		});
+	}, 15_000);
+
+	it("fills in what an update leaves out only where the save replaces the whole record", async () => {
+		const spec = (await generateSpec()) as GeneratedSpecView;
+
+		// A default in an update blanks the stored value of a field nobody sent. These three say they replace everything.
+		expect(findUpdatesWithDefaults(spec).sort()).toEqual([
+			"PUT /career/ai-limits",
+			"PUT /career/profile",
+			"PUT /career/resume-rules",
+		]);
 	}, 15_000);
 
 	it("does not publish impossible request schemas", async () => {

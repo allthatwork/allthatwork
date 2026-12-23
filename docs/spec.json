@@ -124804,7 +124804,7 @@
 			"put": {
 				"operationId": "directoryUpdateCompany",
 				"summary": "Update company",
-				"description": "Update company in the authenticated account's private directory.",
+				"description": "Update company in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
 				"tags": [
 					"Directory"
 				],
@@ -124841,13 +124841,11 @@
 											{
 												"type": "null"
 											}
-										],
-										"default": null
+										]
 									},
 									"notes": {
 										"type": "string",
-										"maxLength": 20000,
-										"default": ""
+										"maxLength": 20000
 									},
 									"sources": {
 										"type": "array",
@@ -124875,8 +124873,7 @@
 												"kind",
 												"id"
 											]
-										},
-										"default": []
+										}
 									}
 								}
 							}
@@ -126261,7 +126258,7 @@
 			"put": {
 				"operationId": "directoryUpdateContact",
 				"summary": "Update contact",
-				"description": "Update contact in the authenticated account's private directory.",
+				"description": "Update contact in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
 				"tags": [
 					"Directory"
 				],
@@ -126292,8 +126289,7 @@
 											{
 												"type": "null"
 											}
-										],
-										"default": null
+										]
 									},
 									"name": {
 										"type": "string",
@@ -126309,8 +126305,7 @@
 									},
 									"position": {
 										"type": "string",
-										"maxLength": 300,
-										"default": ""
+										"maxLength": 300
 									},
 									"profileLinks": {
 										"type": "array",
@@ -126319,8 +126314,7 @@
 											"type": "string",
 											"maxLength": 2048,
 											"format": "uri"
-										},
-										"default": []
+										}
 									},
 									"emails": {
 										"type": "array",
@@ -126329,8 +126323,7 @@
 											"type": "string",
 											"maxLength": 320,
 											"format": "email"
-										},
-										"default": []
+										}
 									},
 									"phones": {
 										"type": "array",
@@ -126339,13 +126332,11 @@
 											"type": "string",
 											"minLength": 1,
 											"maxLength": 100
-										},
-										"default": []
+										}
 									},
 									"notes": {
 										"type": "string",
-										"maxLength": 20000,
-										"default": ""
+										"maxLength": 20000
 									},
 									"tags": {
 										"type": "array",
@@ -126354,17 +126345,14 @@
 											"type": "string",
 											"minLength": 1,
 											"maxLength": 100
-										},
-										"default": []
+										}
 									},
 									"relationship": {
 										"type": "string",
-										"maxLength": 2000,
-										"default": ""
+										"maxLength": 2000
 									},
 									"lookingForWork": {
-										"type": "boolean",
-										"default": false
+										"type": "boolean"
 									},
 									"connectedOn": {
 										"anyOf": [
@@ -126375,8 +126363,7 @@
 											{
 												"type": "null"
 											}
-										],
-										"default": null
+										]
 									},
 									"sources": {
 										"type": "array",
@@ -126404,8 +126391,7 @@
 												"kind",
 												"id"
 											]
-										},
-										"default": []
+										}
 									},
 									"lastImportedAt": {
 										"anyOf": [
@@ -126417,8 +126403,7 @@
 											{
 												"type": "null"
 											}
-										],
-										"default": null
+										]
 									},
 									"lastContactedAt": {
 										"anyOf": [
@@ -126430,8 +126415,7 @@
 											{
 												"type": "null"
 											}
-										],
-										"default": null
+										]
 									}
 								}
 							}
