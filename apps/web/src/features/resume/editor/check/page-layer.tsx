@@ -278,7 +278,8 @@ export function PageViewToggle() {
 					className={cn(
 						"absolute end-[calc(50%-310px)] top-3 z-10 h-5 gap-1.5 p-0 text-[13px]/5 text-accent-text max-sm:end-4",
 						view === "parser" && "end-[calc(50%-350px)]",
-						tab === "writing" && view === "page" && "top-10",
+						// Beside the caption at the canvas's end when there's room, under it when there isn't.
+						writing && "top-10 xl:end-4 xl:top-3",
 					)}
 					onClick={() => useEditorStore.setState({ pageView: view === "page" ? "parser" : "page" })}
 				>

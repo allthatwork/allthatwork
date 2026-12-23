@@ -80,7 +80,7 @@ export const laneSwatchLabel = (swatch: LaneSwatch) =>
 /** A lane's name as it reads beside its mark: the lane itself, or "No lane". */
 const laneMarkName = (mark: LaneMark) => (mark.kind === "lane" ? mark.name : t`No lane`);
 
-const LANE_MARK_SIZES = { 24: "size-6", 32: "size-8", 44: "size-11" } as const;
+const LANE_MARK_SIZES = { 24: "size-6", 32: "size-8", 40: "size-10", 44: "size-11" } as const;
 type LaneMarkSize = keyof typeof LANE_MARK_SIZES;
 
 type LaneMarkTileProps = {

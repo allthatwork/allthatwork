@@ -752,7 +752,7 @@ export const careerRouter = {
 			operationId: "saveCareerStory",
 			summary: "Save a career story",
 			description:
-				"Creates a story, or changes the one whose id you send. With an id, a part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story with every application. A new story without an applicationId is shared.",
+				"Creates a story, or changes the one whose id you send. Title, situation, task and action are always required. With an id, any other part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story with every application. A new story without an applicationId is shared.",
 		})
 		.input(careerStorySaveSchema)
 		.output(careerStorySchema)

@@ -383,6 +383,68 @@ describe.skipIf(!databaseUrl)("durable career scheduling", () => {
 		expect(notices).toHaveLength(1);
 		expect(afterJobs.map((row) => row.id)).toContain(beforeJobs[0]?.id);
 	});
+	it("clears a due follow-up and its reminder when contact is logged, and keeps a later one", async () => {
+		const { applicationService } = await import("../applications/service");
+		const hours = (count: number) => new Date(Date.now() + count * 3_600_000);
+		const create = (followUp: { followUpAt?: Date; followUpNote?: string; status?: "saved" | "applied" }) =>
+			applicationService.create({
+				userId: "alice",
+				company: "Harbor Labs",
+				role: "Engineer",
+				status: "applied",
+				followUpDateOnly: false,
+				...followUp,
+			});
+		const logged = async (id: string) => {
+			const { followUpAt, followUpNote, activity } = await applicationService.logFollowUp({ userId: "alice", id });
+			const entry = activity.find((item) => item.type === "note" && item.followedUp);
+			return { followUpAt, followUpNote, text: entry?.type === "note" ? entry.text : null };
+		};
+		const reminders = async (id: string) =>
+			(await jobs.list("alice")).filter((row) => row.applicationId === id && row.kind === "follow-up").length;
+
+		// Overdue, and due within a day as Needs you shows it: done, with the note kept on the timeline.
+		const overdue = await create({ followUpAt: hours(-72), followUpNote: "Ask about the team" });
+		expect(await reminders(overdue)).toBe(1);
+		expect(await logged(overdue)).toEqual({ followUpAt: null, followUpNote: null, text: "Ask about the team" });
+		expect(await reminders(overdue)).toBe(0);
+		const soon = await create({ followUpAt: hours(20) });
+		expect(await logged(soon)).toEqual({ followUpAt: null, followUpNote: null, text: "Followed up" });
+
+		// Further ahead: contact is logged and the plan stays.
+		const later = await create({ followUpAt: hours(72), followUpNote: "Call Dana" });
+		expect(await logged(later)).toMatchObject({ followUpNote: "Call Dana", text: "Followed up" });
+		expect(await reminders(later)).toBe(1);
+
+		// A saved job has no contact to log, except the follow-up it owes.
+		const saved = await create({ status: "saved", followUpAt: hours(-1), followUpNote: "Ask Dana for a referral" });
+		expect(await logged(saved)).toMatchObject({ followUpAt: null, text: "Ask Dana for a referral" });
+		await expect(applicationService.logFollowUp({ userId: "alice", id: saved })).rejects.toMatchObject({
+			code: "BAD_REQUEST",
+		});
+	});
+
+	it("reads when a whole-day follow-up is due in the account's timezone", async () => {
+		const { applicationService } = await import("../applications/service");
+		const followUp = {
+			userId: "alice",
+			company: "Harbor Labs",
+			role: "Engineer",
+			status: "applied" as const,
+			followUpAt: new Date("2030-01-12T00:00:00Z"),
+			followUpDateOnly: true,
+		};
+		const [here, there] = [await applicationService.create(followUp), await applicationService.create(followUp)];
+		vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-10T20:00:00Z") });
+		try {
+			// 09:00 on January 12 is 37 hours away in UTC and 23 hours away at UTC+14.
+			expect((await applicationService.logFollowUp({ userId: "alice", id: here })).followUpAt).not.toBeNull();
+			await getDb().update(tables.user).set({ timezone: "Pacific/Kiritimati" }).where(eq(tables.user.id, "alice"));
+			expect((await applicationService.logFollowUp({ userId: "alice", id: there })).followUpAt).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 	it("old-client unchanged exact-midnight echo preserves discriminator", async () => {
 		const { applicationService } = await import("../applications/service");
 		await getDb().update(tables.user).set({ timezone: "Pacific/Honolulu" }).where(eq(tables.user.id, "alice"));

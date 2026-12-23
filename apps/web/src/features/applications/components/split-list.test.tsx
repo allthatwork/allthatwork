@@ -133,6 +133,23 @@ it("moves a focused row's stage with 1 to 5 and logs a follow-up with F, as the 
 	expect(mocks.logFollowUp).toHaveBeenCalledWith({ id: "one" });
 });
 
+it("logs a follow-up with F on a saved job only while its follow-up is due", () => {
+	const saved: Partial<ApplicationSummary> = { status: "saved", activity: [] };
+	list({
+		applications: [
+			summary({ ...saved, id: "due", company: "Dune", followUpAt: new Date(Date.now() - 86_400_000) }),
+			summary({ ...saved, id: "later", company: "Elm", followUpAt: new Date(Date.now() + 5 * 86_400_000) }),
+			summary({ ...saved, id: "unset", company: "Fjord" }),
+		],
+		selectedId: "due",
+	});
+	for (const company of ["Elm", "Fjord", "Dune"]) {
+		row(company).focus();
+		fireEvent.keyDown(row(company), { key: "f", code: "KeyF" });
+	}
+	expect(mocks.logFollowUp.mock.calls).toEqual([[{ id: "due" }]]);
+});
+
 it("keeps the selected row in view when the order changes beside the details, but doesn't scroll a phone's page", () => {
 	const intoView = vi.fn();
 	HTMLElement.prototype.scrollIntoView = intoView;

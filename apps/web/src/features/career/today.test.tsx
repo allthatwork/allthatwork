@@ -30,6 +30,7 @@ const api = vi.hoisted(() => ({
 	schedules: [] as unknown[],
 	saveSchedule: vi.fn(),
 	runSchedule: vi.fn(),
+	logFollowUp: vi.fn(),
 	readRoles: vi.fn(),
 	track: vi.fn(),
 	dismiss: vi.fn(),
@@ -111,7 +112,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@/features/applications/use-application-actions", () => ({
-	useApplicationActions: () => ({ logFollowUp: { isPending: false, mutate: vi.fn() } }),
+	useApplicationActions: () => ({ logFollowUp: { isPending: false, mutate: api.logFollowUp } }),
 }));
 vi.mock("@/features/applications/calendar", () => ({ interviewCalendarAction: () => ({ onClick: vi.fn() }) }));
 vi.mock("@/features/documents/documents-page", () => ({ DropToImport: () => null }));
@@ -213,6 +214,7 @@ beforeEach(() => {
 	api.schedules = [];
 	api.saveSchedule.mockReset().mockResolvedValue({});
 	api.runSchedule.mockReset().mockResolvedValue(undefined);
+	api.logFollowUp.mockReset();
 	api.readRoles.mockReset().mockImplementation(async () => api.opportunities);
 	api.track.mockReset();
 	api.dismiss.mockReset();
@@ -685,6 +687,16 @@ describe("Reviewing roles from schedule results", () => {
 		expect(await screen.findByText("Board role")).toBeVisible();
 		expect(screen.getByText("Earlier role")).toBeVisible();
 		expect(screen.getByRole("checkbox", { name: "Select Designer" })).not.toBeChecked();
+	});
+
+	it("keeps a role's mark at full size beside its checkbox", async () => {
+		api.notifications = [notice("Design")];
+		api.opportunities = [match("Designer", "Design")];
+		open();
+		const checkbox = await screen.findByRole("checkbox", { name: "Select Designer" });
+		const mark = checkbox.parentElement?.querySelector("[class~=bg-sunken]");
+		expect(mark).toHaveClass("size-10");
+		expect(mark?.className).not.toContain("size-8");
 	});
 
 	it("shows an AI search like the watched companies' row, and its Review opens the whole list while a read role waits", async () => {
@@ -1219,6 +1231,44 @@ describe("Today on a quiet day", () => {
 			expect(row.textContent).toContain("Stalled · No reply in 30 days");
 			expect(screen.queryAllByRole("button", { name: "Done" })).toHaveLength(noReplyDays ? 1 : 0);
 			unmount();
+		}
+	});
+
+	it("finishes one follow-up for a double click on Done, never the one that takes its place", async () => {
+		const due = (id: string, company: string) => ({
+			...application(id, company, []),
+			status: "applied",
+			followUpAt: new Date("2026-12-10T12:00:00Z"),
+		});
+		const waiting = [due("harbor", "Harbor Labs"), due("kiln", "Kiln Studio"), due("tide", "Tide Press")];
+		api.applications = waiting;
+		const clock = vi.spyOn(performance, "now").mockReturnValue(10_000);
+		try {
+			const { client } = show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+			const done = () => screen.findAllByRole("button", { name: "Done" });
+			const drop = async (left: number) => {
+				api.applications = waiting.slice(-left);
+				await act(() => client.invalidateQueries({ queryKey: ["applications"] }));
+				await waitFor(async () => expect(await done()).toHaveLength(left));
+			};
+			// The second press lands before the list has refreshed: the same follow-up, logged once.
+			fireEvent.click(found((await done())[0]));
+			fireEvent.click(found((await done())[0]));
+			expect(api.logFollowUp.mock.calls.map(([input]) => input)).toEqual([{ id: "harbor" }]);
+			// Or right after, on the row that moved up under the pointer.
+			await drop(2);
+			clock.mockReturnValue(10_350);
+			fireEvent.click(found((await done())[0]));
+			expect(api.logFollowUp).toHaveBeenCalledTimes(1);
+			// A new press is for the row it's on; one that failed can be pressed again.
+			clock.mockReturnValue(10_600);
+			fireEvent.click(found((await done())[0]));
+			expect(api.logFollowUp.mock.calls.map(([input]) => input)).toEqual([{ id: "harbor" }, { id: "kiln" }]);
+			act(() => api.logFollowUp.mock.calls[1]?.[1].onError());
+			fireEvent.click(found((await done())[0]));
+			expect(api.logFollowUp).toHaveBeenCalledTimes(3);
+		} finally {
+			clock.mockRestore();
 		}
 	});
 

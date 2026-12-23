@@ -7,6 +7,16 @@ import { isCareerSchedulingEnabled } from "../career/runner";
 import { assertScheduleCapacity } from "../career/schedule-limit";
 
 type Application = typeof tables.application.$inferSelect;
+
+/** The account's timezone, which decides the instant of a follow-up saved as a day only. */
+export async function accountTimezone(tx: DbOrTx, userId: string) {
+	const [user] = await tx
+		.select({ timezone: tables.user.timezone })
+		.from(tables.user)
+		.where(eq(tables.user.id, userId));
+	return user?.timezone ?? "UTC";
+}
+
 /** Caller holds user → application locks. Application fields own the follow-up; schedule is its delivery index. */
 export async function syncFollowUp(
 	tx: DbOrTx,
@@ -27,13 +37,7 @@ export async function syncFollowUp(
 		.for("update");
 	const [current, ...duplicates] = rows;
 	let timezone = application.followUpDateOnly ? undefined : (options?.timezone ?? rows[0]?.timezone);
-	if (!timezone) {
-		const [user] = await tx
-			.select({ timezone: tables.user.timezone })
-			.from(tables.user)
-			.where(eq(tables.user.id, application.userId));
-		timezone = user?.timezone ?? "UTC";
-	}
+	timezone ||= await accountTimezone(tx, application.userId);
 	const at = followUpInstant(application, timezone);
 	if (application.followUpAt && !at)
 		throw new ORPCError("BAD_REQUEST", { message: "This follow-up date does not exist in your timezone." });

@@ -230,6 +230,24 @@ export function needsAttention(step: NextStep, now = new Date()): boolean {
 	}
 }
 
+/** Whether a set follow-up is overdue or due within a day, read in the account's timezone: logging contact finishes it. */
+export function isFollowUpDue(
+	application: { followUpAt: Date | string | null; followUpDateOnly?: boolean | undefined },
+	timeZone: string,
+	now = new Date(),
+) {
+	if (!application.followUpAt) return false;
+	const at = followUpInstant(application, timeZone) ?? new Date(application.followUpAt);
+	return needsAttention({ kind: "follow-up", at, note: "", overdue: false }, now);
+}
+
+/** Whether Followed up can be logged: on any open application, and on a saved one only to finish a due follow-up. */
+export const canLogFollowUp = (
+	application: Parameters<typeof isFollowUpDue>[0] & { status: ApplicationStatus },
+	timeZone: string,
+	now = new Date(),
+) => application.status !== "closed" && (application.status !== "saved" || isFollowUpDue(application, timeZone, now));
+
 /** A follow-up the user owes: one that is due, or a reply that's late by the account's no-reply days. */
 export const needsFollowUp = (step: NextStep, now = new Date()) =>
 	(step.kind === "follow-up" || step.kind === "no-reply") && needsAttention(step, now);
