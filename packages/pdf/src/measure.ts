@@ -350,10 +350,18 @@ function emDashes(
 	// lines the renderer drew, so text a reader dropped without an error (pdf.js can lose the rest of a page that way)
 	// still counts too.
 	const drawn = layoutLines(layout);
+	const dashed = (lines: readonly string[]) => [
+		...new Set(lines.filter((line) => line.includes("\u2014")).map((line) => line.replace(/\s+/g, " ").trim())),
+	];
 	const lines = Array.from({ length: Math.max(pages.length, drawn.length) }, (_, index) => {
-		const candidates = [...(pages[index]?.text.split("\n") ?? []), ...(drawn[index] ?? [])];
-		const found = new Set(candidates.filter((line) => line.includes("\u2014")).map((line) => line.trim()));
-		return [...found].map((text) => ({ page: index + 1, text }));
+		const own = dashed(drawn[index] ?? []);
+		const longestFirst = own.toSorted((a, b) => b.length - a.length);
+		// One dash is named once, by the line drawn: the PDF's text can spell its spaces another way, and join it to
+		// what stands beside it. A line of the PDF's text stays when it has a dash no drawn line has.
+		const read = dashed(pages[index]?.text.split("\n") ?? []).filter((line) =>
+			longestFirst.reduce((rest, text) => rest.replaceAll(text, " "), line).includes("\u2014"),
+		);
+		return [...read, ...own].map((text) => ({ page: index + 1, text }));
 	}).flat();
 	return { pass: lines.length === 0 && unreadPages.length === 0, lines, unreadPages };
 }

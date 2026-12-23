@@ -766,11 +766,14 @@ describe("the base resume's own em dash and bold bullet", () => {
 		const [school] = base.sections.education.items;
 		if (!school) throw new Error("The fixture has a school");
 		school.school = "Made-up University \u2014 Fictional Campus";
-		school.description += "<ul><li><p><strong>Made-up honours</strong></p></li></ul>";
+		// The no-break space a paste leaves: the PDF's text gives it back as a plain one.
+		school.description +=
+			"<p>Graduated with honours&nbsp;\u2014 top of the class</p><ul><li><p><strong>Made-up honours</strong></p></li></ul>";
 		return base;
 	};
 	const left = [
 		'an em dash on page 2 ("Made-up University \u2014 Fictional Campus")',
+		'an em dash on page 2 ("Graduated with honours \u2014 top of the class")',
 		'a bold bullet under "education" ("Made-up honours")',
 	];
 

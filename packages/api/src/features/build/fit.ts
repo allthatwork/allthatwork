@@ -127,13 +127,7 @@ const squash = (text: string) => text.replace(/\s+/g, " ").trim();
  */
 function apartFromBase({ checks }: ResumeMeasure, data: ResumeData) {
 	const headline = squash(data.basics.headline);
-	const lines = checks.emDash.lines
-		.map(({ page, text }) => ({ page, text: squash(text) }))
-		.filter(({ text }) => !headline.includes(text));
-	// The PDF's text can hold a drawn line and what stands beside it: the drawn line alone names it.
-	const dashes = lines.filter(
-		(line) => !lines.some((other) => other !== line && other.page === line.page && line.text.includes(other.text)),
-	);
+	const dashes = checks.emDash.lines.filter(({ text }) => !headline.includes(text));
 	const own: ResumeMeasure["checks"] = {
 		...checks,
 		boldBullets: { pass: true, items: [] },
