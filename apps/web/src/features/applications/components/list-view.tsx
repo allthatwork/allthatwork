@@ -584,9 +584,15 @@ const ApplicationRow = memo(function ApplicationRow({
 			}}
 			data-application-open
 			aria-keyshortcuts="j k Enter 1 2 3 4 5 x f"
-			className="focus-visible:outline-focus grid min-w-0 cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-4"
+			className={cn(
+				"focus-visible:outline-focus grid min-w-0 cursor-pointer rounded-sm text-start focus-visible:outline-2 focus-visible:outline-offset-4",
+				!phone && "col-span-2 col-start-1 row-span-2 row-start-1 grid-cols-subgrid grid-rows-subgrid",
+			)}
 		>
-			<span dir="auto" className={cn("text-[15px]/[22px] font-medium [overflow-wrap:anywhere] text-ink", fade)}>
+			<span
+				dir="auto"
+				className={cn("text-[15px]/[22px] font-medium [overflow-wrap:anywhere] text-ink", !phone && "col-span-2", fade)}
+			>
 				{application.role}
 			</span>
 			{phone ? (
@@ -594,11 +600,14 @@ const ApplicationRow = memo(function ApplicationRow({
 					<bdi>{application.company}</bdi> · {next.title}
 				</span>
 			) : (
-				<span dir="auto" className={cn("text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3", fade)}>
-					{[application.company, application.location].filter(Boolean).join(" · ")}
+				<span className="grid min-w-0">
+					<span dir="auto" className={cn("text-[13px]/[18px] [overflow-wrap:anywhere] text-ink-3", fade)}>
+						{[application.company, application.location].filter(Boolean).join(" · ")}
+					</span>
+					{stale && <StaleNote />}
 				</span>
 			)}
-			{stale && <StaleNote />}
+			{phone && stale && <StaleNote />}
 		</button>
 	);
 
@@ -646,16 +655,15 @@ const ApplicationRow = memo(function ApplicationRow({
 			<td className="py-2 pe-2">
 				<div className="flex min-w-0 items-center gap-3">
 					{mark}
-					{/* The tags sit beside the company, or under it when more columns leave the role little room. */}
-					<div className="@container min-w-0 flex-1">
-						<div className="grid min-w-0 items-center gap-x-1.5 gap-y-0.5 @[280px]:grid-cols-[minmax(0,1fr)_auto] @[280px]:gap-y-0">
-							<div className="min-w-0 @[280px]:col-start-1 @[280px]:row-span-2">{openButton}</div>
-							<TagChips
-								tags={application.tags}
-								onSelect={onTagSelect}
-								className="ms-0 self-center @[280px]:col-start-2 @[280px]:row-start-2"
-							/>
-						</div>
+					{/* The role has the whole width, so a long one stays readable beside more columns; the tags sit at the end of
+					    the company's line. */}
+					<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5">
+						{openButton}
+						<TagChips
+							tags={application.tags}
+							onSelect={onTagSelect}
+							className="col-start-2 row-start-2 ms-0 self-center"
+						/>
 					</div>
 				</div>
 			</td>

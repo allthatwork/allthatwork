@@ -11,7 +11,7 @@ import { useWindowStatus } from "./window-state";
 type DorelButtonProps = {
 	className?: string;
 	/**
-	 * A crowded header (Applications): the icon alone below 1024px too, and while its container is under 740px (a small
+	 * A crowded header (Applications): the icon alone below 1024px too, and while its container is under 860px (a small
 	 * laptop with the sidebar open), as the view tabs there go to icons.
 	 */
 	compact?: boolean;
@@ -40,15 +40,15 @@ export function DorelButton({ className, compact = false }: DorelButtonProps) {
 			onClick={() => toggleDorelPanel()}
 			className={cn(
 				"relative overflow-visible aria-expanded:bg-accent-soft aria-expanded:text-accent-text aria-expanded:shadow-none",
-				compact && "max-lg:size-9 max-lg:p-0 @max-[740px]:size-9 @max-[740px]:p-0",
+				compact && "max-lg:size-9 max-lg:p-0 sm:@max-[860px]:size-9 sm:@max-[860px]:p-0",
 				"max-sm:size-11 max-sm:p-0",
 				className,
 			)}
 		>
 			<Icon name="sparkle" className="text-accent-text" />
-			<span className={compact ? "max-lg:hidden @max-[740px]:hidden" : "max-sm:hidden"}>{ASSISTANT_NAME}</span>
+			<span className={compact ? "max-lg:hidden @max-[860px]:hidden" : "max-sm:hidden"}>{ASSISTANT_NAME}</span>
 			{away ? (
-				<span className={cn("contents", compact && "@max-[740px]:hidden")}>
+				<span className={cn("contents", compact && "@max-[860px]:hidden")}>
 					<WindowTag />
 				</span>
 			) : (
@@ -57,7 +57,7 @@ export function DorelButton({ className, compact = false }: DorelButtonProps) {
 						<span
 							className={cn(
 								"rounded-sm px-1.5 py-0.5 text-xs font-semibold",
-								compact ? "max-lg:hidden @max-[740px]:hidden" : "max-sm:hidden",
+								compact ? "max-lg:hidden @max-[860px]:hidden" : "max-sm:hidden",
 								waiting ? "bg-warn-soft text-warn-text" : "bg-accent-soft text-accent-text",
 							)}
 						>
@@ -66,7 +66,7 @@ export function DorelButton({ className, compact = false }: DorelButtonProps) {
 						<span
 							className={cn(
 								"absolute -end-1 -top-1 min-w-4 rounded-full px-1 text-xs font-semibold",
-								compact ? "lg:@min-[740px]:hidden" : "sm:hidden",
+								compact ? "lg:@min-[860px]:hidden" : "sm:hidden",
 								waiting ? "bg-warn text-warn-ink" : "bg-accent text-on-accent",
 							)}
 						>

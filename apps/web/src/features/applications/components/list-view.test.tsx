@@ -1,6 +1,6 @@
 import type { ApplicationSummary } from "../types";
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -416,9 +416,10 @@ it.each(["desktop", "mobile"])("lets a long role and company wrap instead of cut
 	});
 	renderList([long], breakpoint);
 	const open = screen.getByRole("button", { name: /Principal Platform Reliability Engineer/ });
-	for (const line of open.querySelectorAll(":scope > span")) {
-		expect(line.className).not.toContain("truncate");
-		expect(line.className).toContain("[overflow-wrap:anywhere]");
+	for (const text of [/^Principal Platform/, /^Northwind International/]) {
+		const line = within(open).getByText(text).closest("span");
+		expect(line?.className).not.toContain("truncate");
+		expect(line?.className).toContain("[overflow-wrap:anywhere]");
 	}
 });
 
