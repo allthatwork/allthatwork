@@ -10,7 +10,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useRouteContext, useRouter } from "@tanstack/react-router";
 import { AnimatePresence } from "motion/react";
-import { useId, useState } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
 import { latestOfferHints } from "@reactive-resume/schema/applications/next-step";
 import { applicationSentAt } from "@reactive-resume/schema/applications/outcomes";
 import { upcomingApplicationEvents } from "@reactive-resume/schema/applications/upcoming";
@@ -363,6 +363,8 @@ export function TodayPage({ schedule, onScheduleChange }: TodayPageProps) {
 
 /** The aside's first heading sits at the top once the columns are side by side, and after the main column before. */
 const ASIDE_FIRST = "@min-[1024px]/today:pt-2";
+/** The aside's smaller mark; once the aside stacks under the main column, its text lines up with the rows above. */
+const ASIDE_ICON = "@min-[1024px]/today:size-8";
 
 type BriefProps = { main: ReactNode; aside: ReactNode };
 
@@ -534,12 +536,40 @@ type NeedsYouProps = {
 	onShowRead?: () => void;
 };
 
+/** Two presses closer than this are one double click. */
+const DOUBLE_CLICK_MS = 500;
+const keyOf = ({ application, step }: { application: { id: string }; step: ShownStep }) =>
+	`${application.id} ${step.kind} ${"at" in step ? step.at.getTime() : ""}`;
+
+/**
+ * Done takes its row away and the next one slides under the pointer. Each step is finished once, and a press right
+ * after a row left is the end of a double click on it, never meant for the row that took its place.
+ */
+function useFinishFollowUp(shown: string[]) {
+	const { logFollowUp } = useApplicationActions();
+	const finished = useRef(new Set<string>());
+	const movedAt = useRef(-Infinity);
+	useLayoutEffect(() => {
+		for (const key of finished.current) {
+			if (shown.includes(key)) continue;
+			finished.current.delete(key);
+			movedAt.current = performance.now();
+		}
+	});
+	const finish = (id: string, key: string) => {
+		if (finished.current.has(key) || performance.now() - movedAt.current < DOUBLE_CLICK_MS) return;
+		finished.current.add(key);
+		logFollowUp.mutate({ id }, { onError: () => finished.current.delete(key) });
+	};
+	return { finish, isPending: logFollowUp.isPending };
+}
+
 /** The steps you owe on your applications: replies to offers and follow-ups. Interviews are in Coming up. */
 function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRead }: NeedsYouProps) {
 	const { attention: owed } = useApplicationsNeedingAttention(now);
 	// Offers lead: they carry a deadline the other side set. The rest keep Applications' order.
 	const attention = owed.toSorted((a, b) => Number(b.step.kind === "offer") - Number(a.step.kind === "offer"));
-	const actions = useApplicationActions();
+	const { finish, isPending } = useFinishFollowUp(attention.map(keyOf));
 	const line = useNeedLine();
 	// Phones keep the whole title and its line, one caret: the row opens Messages to draft a note, and Done stays on the application's row in Applications.
 	const phone = useBreakpoint() === "mobile";
@@ -575,7 +605,9 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
 						// The primary lane's mark, as in the Applications List; in the main column its text lines up with New roles.
-						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={compact ? 32 : 40} />;
+						const leading = (
+							<LaneIcon lane={application.targetingPrimaryLane} size={40} className={cn(compact && ASIDE_ICON)} />
+						);
 						if (step.kind === "offer" || step.kind === "closing" || step.stalled || compact || phone)
 							return (
 								<ListRow
@@ -621,8 +653,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 									<Button
 										size="sm"
 										variant="ghost"
-										disabled={actions.logFollowUp.isPending}
-										onClick={() => actions.logFollowUp.mutate({ id: application.id })}
+										disabled={isPending}
+										onClick={() => finish(application.id, keyOf({ application, step }))}
 									>
 										<Trans>Done</Trans>
 									</Button>

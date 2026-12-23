@@ -2,6 +2,7 @@ import type { ApplicationStatus, ApplicationTimelineEntry } from "./data";
 import { describe, expect, it } from "vite-plus/test";
 import {
 	applicationStageSince,
+	canLogFollowUp,
 	compareNextStepSortKeys,
 	getNextStep,
 	needsAttention,
@@ -400,6 +401,32 @@ describe("a saved job whose posting closes soon", () => {
 	it("stops needing attention once the deadline passes", () => {
 		const step = getNextStep(saved("2026-10-31T23:59:59Z"), now, zone);
 		expect(needsAttention(step, new Date("2026-11-01T00:00:00Z"))).toBe(false);
+	});
+});
+
+describe("logging contact", () => {
+	const at = (status: ApplicationStatus, followUpAt: string | null, followUpDateOnly = false) => ({
+		status,
+		followUpAt: followUpAt && new Date(followUpAt),
+		followUpDateOnly,
+	});
+
+	it("is for every open application, and for a saved one only once its follow-up is due", () => {
+		for (const status of ["applied", "screening", "interview", "offer"] as const)
+			expect(canLogFollowUp(at(status, null), "UTC", now), status).toBe(true);
+		expect(canLogFollowUp(at("closed", "2026-10-30T12:00:00Z"), "UTC", now)).toBe(false);
+		expect(canLogFollowUp(at("saved", null), "UTC", now)).toBe(false);
+		expect(canLogFollowUp(at("saved", "2026-10-20T12:00:00Z"), "UTC", now)).toBe(true);
+		expect(canLogFollowUp(at("saved", "2026-11-01T11:00:00Z"), "UTC", now)).toBe(true);
+		expect(canLogFollowUp(at("saved", "2026-11-05T12:00:00Z"), "UTC", now)).toBe(false);
+	});
+
+	it("reads a follow-up saved as a day in the account's timezone, as Needs you does", () => {
+		const day = at("saved", "2026-11-01T00:00:00Z", true);
+		for (const zone of ["Pacific/Auckland", "UTC", "America/Los_Angeles"]) {
+			const step = getNextStep({ ...day, activity: [], appliedAt: now, followUpNote: "" }, now, zone);
+			expect(canLogFollowUp(day, zone, now), zone).toBe(needsAttention(step, now));
+		}
 	});
 });
 

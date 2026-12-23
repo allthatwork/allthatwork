@@ -27,7 +27,7 @@ import { cn } from "@reactive-resume/utils/style";
 import { isInterview, interviewKindOf } from "../interviews";
 import { distinctSecondaryLane } from "../lane-marks";
 import { getCategoryLane, getDisplayLane, getLaneLabel, getNextLane, getStageDisplay, laneDotColor } from "../lanes";
-import { daysInLane, deadlineDate } from "../next-step";
+import { canLogFollowUp, daysInLane, deadlineDate } from "../next-step";
 import { applicationDetailQueryOptions, applicationsListQueryOptions, getInitialApplicationDetail } from "../queries";
 import { getClosedReasonLabel } from "../stages";
 import { foundBySuggestions, foundOnSuggestions } from "../suggestions";
@@ -544,11 +544,14 @@ function Detail({
 		/>
 	);
 
-	const followedUp = !closed && application.status !== "saved" && (
+	const followedUp = canLogFollowUp(application, time.timeZone, now) && (
 		<TextButton
 			className="text-xs"
 			disabled={logFollowUp.isPending}
-			onClick={() => logFollowUp.mutate({ id: application.id })}
+			onClick={(event) => {
+				// The second press of a double click would log contact twice.
+				if (event.detail < 2) logFollowUp.mutate({ id: application.id });
+			}}
 		>
 			<Trans>Followed up</Trans>
 		</TextButton>

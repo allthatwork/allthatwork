@@ -27,7 +27,7 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { getInitials } from "@reactive-resume/utils/string";
 import { cn } from "@reactive-resume/utils/style";
 import { getCategoryLane, getDisplayLane, getLaneLabel } from "../lanes";
-import { describeNextStep, useShownStep } from "../next-step";
+import { canLogFollowUp, describeNextStep, useShownStep } from "../next-step";
 import { offerHintFor, useOfferHints } from "../queries";
 import { sortApplications } from "../sort";
 import { getStageLabel, LIST_ORDER, PIPELINE } from "../stages";
@@ -370,6 +370,7 @@ export function useRowTriage() {
 	const { lanes, isPending, error } = useApplicationLanes();
 	const moveWithUndo = useMoveWithUndo();
 	const { logFollowUp } = useApplicationActions();
+	const { timeZone } = useCareerTime();
 	return {
 		move: (application: ApplicationSummary | undefined, status: ApplicationStatus) => {
 			if (!application || isPending || error) return;
@@ -378,8 +379,7 @@ export function useRowTriage() {
 			moveWithUndo({ applications: [application], lane, description: t`Moved to ${getLaneLabel(lane)}` });
 		},
 		followedUp: (application: ApplicationSummary | undefined) => {
-			if (!application || application.status === "saved" || application.status === "closed" || logFollowUp.isPending)
-				return;
+			if (!application || !canLogFollowUp(application, timeZone) || logFollowUp.isPending) return;
 			logFollowUp.mutate({ id: application.id });
 		},
 	};

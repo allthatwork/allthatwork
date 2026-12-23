@@ -3,21 +3,18 @@ import { ORPCError } from "@orpc/client";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import * as tables from "@reactive-resume/db/schema";
 import { followUpInstant } from "@reactive-resume/schema/applications/follow-up";
-import { needsAttention } from "@reactive-resume/schema/applications/next-step";
 import { isCareerSchedulingEnabled } from "../career/runner";
 import { assertScheduleCapacity } from "../career/schedule-limit";
 
 type Application = typeof tables.application.$inferSelect;
 
-/** Overdue or due within a day: the rule that puts a follow-up under Needs you, read in the account's timezone. */
-export async function isFollowUpDue(tx: DbOrTx, application: Application) {
-	if (!application.followUpAt) return false;
+/** The account's timezone, which decides the instant of a follow-up saved as a day only. */
+export async function accountTimezone(tx: DbOrTx, userId: string) {
 	const [user] = await tx
 		.select({ timezone: tables.user.timezone })
 		.from(tables.user)
-		.where(eq(tables.user.id, application.userId));
-	const at = followUpInstant(application, user?.timezone ?? "UTC") ?? application.followUpAt;
-	return needsAttention({ kind: "follow-up", at, note: "", overdue: false });
+		.where(eq(tables.user.id, userId));
+	return user?.timezone ?? "UTC";
 }
 
 /** Caller holds user → application locks. Application fields own the follow-up; schedule is its delivery index. */
@@ -40,13 +37,7 @@ export async function syncFollowUp(
 		.for("update");
 	const [current, ...duplicates] = rows;
 	let timezone = application.followUpDateOnly ? undefined : (options?.timezone ?? rows[0]?.timezone);
-	if (!timezone) {
-		const [user] = await tx
-			.select({ timezone: tables.user.timezone })
-			.from(tables.user)
-			.where(eq(tables.user.id, application.userId));
-		timezone = user?.timezone ?? "UTC";
-	}
+	timezone ||= await accountTimezone(tx, application.userId);
 	const at = followUpInstant(application, timezone);
 	if (application.followUpAt && !at)
 		throw new ORPCError("BAD_REQUEST", { message: "This follow-up date does not exist in your timezone." });

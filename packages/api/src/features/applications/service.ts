@@ -19,6 +19,7 @@ import { copyCoverLetterStyle } from "@reactive-resume/resume/cover-letter";
 import { latestStageEntryId, targetingFitOf } from "@reactive-resume/schema/applications/data";
 import { SUBMITTED_DOCUMENT_LOCKED } from "@reactive-resume/schema/applications/errors";
 import { isDateOnlyFollowUp } from "@reactive-resume/schema/applications/follow-up";
+import { canLogFollowUp, isFollowUpDue } from "@reactive-resume/schema/applications/next-step";
 import { canonicalOpportunityUrl } from "@reactive-resume/schema/applications/posting-url";
 import { dayKey, recordedDay } from "@reactive-resume/schema/applications/recorded-day";
 import { careerWorkspaceDataSchema, EMPTY_WORKSPACE } from "@reactive-resume/schema/career";
@@ -40,7 +41,7 @@ import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
 import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
 import { entryAtOnLocalDay } from "./entry-date";
-import { isFollowUpDue, syncFollowUp } from "./follow-up";
+import { accountTimezone, syncFollowUp } from "./follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
 import { referralContact } from "./referral";
 
@@ -1602,8 +1603,10 @@ export const applicationService = {
 				.where(and(eq(schema.application.id, input.id), activeApplications(input.userId)))
 				.for("update");
 			if (!existing) throw new ORPCError("NOT_FOUND");
-			const due = !input.reply && (await isFollowUpDue(tx, existing));
-			if (existing.status === "closed" || (existing.status === "saved" && !due))
+			const timezone = await accountTimezone(tx, input.userId);
+			const due = !input.reply && isFollowUpDue(existing, timezone);
+			// A reply is to a sent application, whatever follow-up a saved one has.
+			if (!canLogFollowUp(existing, timezone) || (input.reply && existing.status === "saved"))
 				throw new ORPCError("BAD_REQUEST", { message: "Follow-ups can only be logged for open, sent applications." });
 			if (input.reply && applicationReplyVersion(existing) !== input.reply.expectedVersion)
 				throw new ORPCError("CONFLICT", { message: "The application changed. Reload it before logging your reply." });

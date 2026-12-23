@@ -10,6 +10,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 const api = vi.hoisted(() => ({
 	update: vi.fn(),
 	bulkUpdate: vi.fn(),
+	logFollowUp: vi.fn(),
 	toast: vi.fn(),
 	navigate: vi.fn(),
 	current: null as unknown,
@@ -50,7 +51,7 @@ vi.mock("@/libs/orpc/client", () => {
 				update: endpoint("update", api.update),
 				delete: endpoint("delete"),
 				trash: endpoint("trash"),
-				logFollowUp: endpoint("logFollowUp"),
+				logFollowUp: endpoint("logFollowUp", api.logFollowUp),
 			},
 			career: {
 				key: () => ["career"],
@@ -66,12 +67,15 @@ vi.mock("@/libs/orpc/client", () => {
 vi.mock("./detail/activity", () => ({
 	Activity: ({
 		application,
+		logActions,
 		renderHeader,
 	}: {
 		application: Application;
+		logActions?: ReactNode;
 		renderHeader?: (log: object) => ReactNode;
 	}) => (
 		<div>
+			{logActions}
 			{renderHeader?.({ open: false, toggle: () => undefined })}
 			Timeline of {application.company}
 		</div>
@@ -226,6 +230,33 @@ it("links the company to Directory and opens the job workspace separately", asyn
 		to: "/dashboard/applications/$applicationId/{-$tab}",
 		params: { applicationId: saved.id },
 	});
+});
+
+it("offers Followed up on a saved job only while its follow-up is due", async () => {
+	const day = 86_400_000;
+	for (const [followUpAt, shown] of [
+		[new Date(Date.now() - day), true],
+		[new Date(Date.now() + 5 * day), false],
+		[null, false],
+	] as const) {
+		const { unmount } = mount({ ...saved, followUpAt });
+		await screen.findByRole("button", { name: "Mark as applied" });
+		expect(screen.queryAllByRole("button", { name: "Followed up" })).toHaveLength(shown ? 1 : 0);
+		unmount();
+	}
+});
+
+it("logs one follow-up for a double click on Followed up", async () => {
+	api.logFollowUp.mockResolvedValue({ ...saved, status: "applied" });
+	mount({ ...saved, status: "applied" });
+	const button = await screen.findByRole("button", { name: "Followed up" });
+	fireEvent.click(button, { detail: 1 });
+	await waitFor(() => expect(api.logFollowUp).toHaveBeenCalledTimes(1));
+	await waitFor(() => expect(button.hasAttribute("disabled")).toBe(false));
+	fireEvent.click(button, { detail: 2 });
+	// The keyboard's click has no count, and still works.
+	fireEvent.click(button, { detail: 0 });
+	await waitFor(() => expect(api.logFollowUp).toHaveBeenCalledTimes(2));
 });
 
 it.each([

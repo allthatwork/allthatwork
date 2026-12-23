@@ -27,6 +27,7 @@ type StageSource = ApplicationStageSource & {
 };
 
 export {
+	canLogFollowUp,
 	getNextStep,
 	needsAttention,
 	nextStepSortKey,
