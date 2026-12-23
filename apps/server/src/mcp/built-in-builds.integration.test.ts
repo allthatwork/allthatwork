@@ -193,7 +193,7 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 
 	it("reads and resumes the owner's posting pause through MCP without exposing the setup checkpoint", async () => {
 		const id = "own-run";
-		const input = "Fictional Robotics needs a platform engineer to build and monitor its toolchain.";
+		const input = "Fictional Robotics needs a platform engineer to build and monitor its toolchain. ".repeat(4).trim();
 		const pauseReason = { kind: "needs-input", needs: "Paste the posting.", step: "setup" } as const;
 		const checkpoint = { kind: "resume-selection", selectedResumeId: null, submittedId: null, workingCopyId: null };
 		await inDb(async () => {
