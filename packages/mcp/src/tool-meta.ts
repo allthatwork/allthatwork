@@ -66,7 +66,7 @@ export const PARITY_TOOL_DESCRIPTIONS: Record<string, string> = {
 	"career.stories":
 		"List saved STARR stories and their supporting fact IDs for shared career context or an owned application.",
 	"career.saveStory":
-		"Create a STARR story, or change an existing one by providing its id. Provide situation, task, action, result, reflection, and supporting fact IDs. With an id, a part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story. Shared stories can only reference shared facts; the service validates ownership and scope.",
+		"Create a STARR story, or change an existing one by providing its id. Title, situation, task and action are always required; add the result, reflection and supporting fact IDs. With an id, any other part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story. Shared stories can only reference shared facts; the service validates ownership and scope.",
 	"career.deleteStory": "Delete an owned STARR story. Its supporting facts remain available.",
 	"career.savedItems":
 		"Read what the coach saved for an application (fit checks, briefings, resume reviews before an interview, practice feedback, debriefs, answers, employer replies and offers), or one kind across applications. Outdated items were written before Knowledge or the application changed.",

@@ -995,6 +995,43 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		await expect(service.saveStory("bob", { ...required }, created.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
 	});
 
+	it("changes a story as another save just left it, and refuses once that save moved it", async () => {
+		const created = await service.saveStory("alice", story([], "alice-app"));
+		const concurrent = new Pool({
+			connectionString: databaseUrl,
+			max: 2,
+			application_name: schemaName,
+			options: `-c search_path=${schemaName}`,
+		});
+		const original = fixture.db;
+		const holder = await pool.connect();
+		const required = { title: "Outage", situation: "It failed.", task: "Restore it.", action: "Led the response." };
+		// The save reads the story, then waits for the account while the other one lands.
+		const saveDuring = async (other: string) => {
+			await holder.query("BEGIN");
+			await holder.query('SELECT id FROM "user" WHERE id=$1 FOR UPDATE', ["alice"]);
+			fixture.db = drizzle({ client: concurrent });
+			const saving = service.saveStory("alice", required, created.id).catch((error: unknown) => error);
+			await waitForBlocked(admin, schemaName, { query: /"user"/ });
+			await holder.query(other, [created.id]);
+			await holder.query("COMMIT");
+			return saving;
+		};
+		try {
+			expect(
+				await saveDuring(`UPDATE career_story SET data = data || '{"result":"Back in 5 minutes."}'::jsonb WHERE id=$1`),
+			).toMatchObject({ applicationId: "alice-app", data: { ...required, result: "Back in 5 minutes." } });
+			expect(await saveDuring("UPDATE career_story SET application_id = NULL WHERE id=$1")).toMatchObject({
+				code: "CONFLICT",
+			});
+		} finally {
+			await holder.query("ROLLBACK");
+			holder.release();
+			fixture.db = original;
+			await concurrent.end();
+		}
+	});
+
 	it("creates a story from its required parts, shared and with the rest empty", async () => {
 		const { id, ...input } = careerStorySaveSchema.parse({
 			title: "Outage",
