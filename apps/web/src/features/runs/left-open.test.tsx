@@ -18,7 +18,8 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/libs/orpc/client", () => ({ client: { runs: { get: api.get, forApplication: api.list } }, orpc: {} }));
 
-type Finished = { leftOpen?: { letter: string; remark: string }[]; status?: string; copyId?: string };
+type Reviewer = { letter: string; verdict: "no" | "maybe"; reason: string | null };
+type Finished = { leftOpen?: Reviewer[]; status?: string; copyId?: string };
 
 function show({ leftOpen, status = "completed", copyId = "resume" }: Finished) {
 	api.list.mockResolvedValue([{ id: "run", procedure: "resume-package", status }]);
@@ -45,17 +46,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const leftOpen = [
-	{ letter: "B", remark: "The summary could say more." },
-	{ letter: "C", remark: "Name the scale." },
+const leftOpen: Reviewer[] = [
+	{ letter: "B", verdict: "maybe", reason: "The summary could say more." },
+	{ letter: "C", verdict: "no", reason: null },
 ];
 
-it("lists what the last round's reviewers left open, with the way to the build's steps", async () => {
+it("lists what the last round's reviewers left open, or their answer alone without a reason, with the way to the build's steps", async () => {
 	show({ leftOpen });
 	expect(await screen.findByRole("heading", { name: "Left open by the build" })).toBeVisible();
 	expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
 		"Reviewer B: The summary could say more.",
-		"Reviewer C: Name the scale.",
+		"Reviewer C: No",
 	]);
 	expect(screen.getByRole("link", { name: "See the steps" })).toHaveAttribute(
 		"href",

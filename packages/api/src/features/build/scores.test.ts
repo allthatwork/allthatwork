@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import fc from "fast-check";
-import { REVIEW_REMARK_MAX } from "./limits";
-import { readReviewRemark, readReviewScore } from "./scores";
+import { REVIEW_REASON_MAX } from "./limits";
+import { readReviewReason, readReviewScore } from "./scores";
 
 describe("readReviewScore", () => {
 	it("reads the format lines with markdown and a tilde around them", () => {
@@ -105,105 +104,55 @@ describe("readReviewScore", () => {
 	});
 });
 
-describe("readReviewRemark", () => {
-	const FORMAT = "\n\nFIT: 64%\nINTERVIEW: maybe";
+describe("readReviewReason", () => {
+	const answer = (end: string) =>
+		`**Verdict:** Partial fit. The made-up on-call work is a real plus.\n\n**Reason to read on:** the migration.\n\n## Resume feedback\n\n- You should move the first bullet up.\n\nFIT: 64%\nINTERVIEW: maybe${end}`;
 
-	it("takes the words beside the interview question", () => {
-		expect(
-			readReviewRemark(
-				`## Fit\n\nAbout 64%. Strong made-up platform work.\n\nWould I schedule an interview? Maybe, the made-up scale is never named.${FORMAT}`,
-			),
-		).toBe("Maybe, the made-up scale is never named.");
+	it("reads the closing line, with the marks a model may put around it", () => {
+		const reason = "No cloud provider is named, which the posting asks for.";
+		for (const line of [
+			`REASON: ${reason}`,
+			`**REASON:** ${reason}`,
+			`**Reason: ${reason}**`,
+			`> _REASON_: ${reason}  `,
+		])
+			expect(readReviewReason(answer(`\n${line}`)), line).toBe(reason);
+		expect(readReviewReason(answer(`\r\nREASON: ${reason}\r\n`))).toBe(reason);
 	});
 
-	it("adds the reason below a bare answer, on the question's line or under its heading", () => {
-		const reason = "The summary never says how large the made-up farm was.";
-		expect(readReviewRemark(`Schedule an interview? **Maybe**\n\n${reason}${FORMAT}`)).toBe(`Maybe. ${reason}`);
-		expect(readReviewRemark(`## Would I Schedule an Interview?\n\n**No.**\n\n- ${reason}${FORMAT}`)).toBe(
-			`No. ${reason}`,
+	it("takes the last one, and keeps the scores readable beside it", () => {
+		const text = answer(
+			"\nREASON: Teaching is missing.\n\nFIT: 40%\nINTERVIEW: no\nREASON: Teaching and `Azure` are missing.",
 		);
+		expect(readReviewReason(text)).toBe("Teaching and Azure are missing.");
+		expect(readReviewScore(text)).toEqual({ fit: 40, verdict: "no", from: "format-lines" });
 	});
 
-	it("reads the line that decides when the question isn't repeated", () => {
-		expect(
-			readReviewRemark(
-				`The made-up experience is broad.\n\nI would not schedule an interview until the dates are clear.${FORMAT}`,
-			),
-		).toBe("I would not schedule an interview until the dates are clear.");
+	it("never takes praise, advice or a doubt from the rest of the answer", () => {
+		expect(readReviewReason(answer(""))).toBeNull();
+		expect(readReviewReason(answer("\n\nThe scale is never named."))).toBeNull();
+		expect(readReviewReason(`**Interview:** Yes\n**Reason:** Strong made-up work.\n\n${answer("")}`)).toBeNull();
+		expect(readReviewReason("")).toBeNull();
 	});
 
-	it("falls back to the first line that says something, past headings and labels", () => {
-		expect(readReviewRemark(`# Review\n\n**Concerns**\n\n1. The *made-up* certificate has \`no\` date.${FORMAT}`)).toBe(
-			"The made-up certificate has no date.",
-		);
+	it("says nothing for a line that gives no reason, the prompt's own included", () => {
+		for (const said of [
+			"",
+			" ",
+			"None.",
+			"none",
+			"N/A",
+			"Maybe",
+			"<the main reason for that answer, in one short sentence>",
+			"**",
+		])
+			expect(readReviewReason(answer(`\nREASON: ${said}`)), said).toBeNull();
+		expect(readReviewReason(answer("\nREASON:\nThe line below it"))).toBeNull();
 	});
 
-	it("reads the reason under a label below a bare answer, never the question alone", () => {
-		for (const why of ["Why:", "**Why?**", "**Why not yes**", "### Reasons", "My reasoning:"])
-			expect(
-				readReviewRemark(
-					`Would I schedule an interview? Maybe.\n\n${why}\n\n- The made-up scale is missing.\n- Dates are vague.${FORMAT}`,
-				),
-			).toBe("Maybe. The made-up scale is missing.");
-	});
-
-	it("doesn't take the next section's advice for the reason", () => {
-		expect(
-			readReviewRemark(
-				`**Concerns**\n- The made-up scale is missing.\n\n**Interview?** Maybe.\n\n## Resume feedback\n- Keep the first bullet.${FORMAT}`,
-			),
-		).toBe("Maybe. The made-up scale is missing.");
-	});
-
-	it("reads a table's row, and passes over its header and a greeting", () => {
-		const table = "| Question | Answer | Note |\n| --- | :-: | --- |\n| Fit | 64% | Broad |";
-		expect(
-			readReviewRemark(
-				`Hi, thanks for sharing this resume.\n\n${table}\n| Interview | Maybe | The made-up scale is missing |${FORMAT}`,
-			),
-		).toBe("Maybe. The made-up scale is missing.");
-		expect(readReviewRemark(`Hello there, happy to help.\n\nThe dates overlap in two made-up jobs.${FORMAT}`)).toBe(
-			"The dates overlap in two made-up jobs.",
-		);
-	});
-
-	it("finds the reason however the answer is laid out, without its question, labels or marks", () => {
-		const REASON = "The made-up scale is never named.";
-		const open = fc.constantFrom("", "Hi there, here is my take.\n\n", "# Review\n\n", "**Fit:** about 64%\n\n");
-		const question = fc.constantFrom(
-			"Would I schedule an interview?",
-			"## Would I schedule an interview?\n\n",
-			"**Interview decision:**",
-			"Schedule an interview?",
-		);
-		const said = fc.constantFrom("Maybe.", "**Maybe**", "No.", "Not yet.", "Probably not");
-		const why = fc.constantFrom(" ", "\n", "\n\n", "\n\nWhy:\n", "\n\n**Why:**\n\n", "\n\n### Concerns\n\n");
-		const mark = fc.constantFrom("", "- ", "* ", "1. ");
-		const rest = fc.constantFrom("", "\n- Dates are vague.", "\n\n## Resume feedback\n\nKeep the first bullet.");
-		fc.assert(
-			fc.property(open, question, said, why, mark, rest, (o, q, v, w, m, r) => {
-				// A list mark only starts a line.
-				const answer = `${o}${q} ${v}${w}${w === " " ? "" : m}${REASON}${r}${FORMAT}`;
-				const remark = readReviewRemark(answer) ?? "";
-				expect(remark).toContain(REASON);
-				expect(remark).toMatch(/^(?:Maybe|No|Not yet|Probably not)\b/);
-				expect(remark).not.toMatch(/[*#|?]|Why|Concerns|feedback|64%/);
-			}),
-		);
-	});
-
-	it("keeps whole sentences within the limit, and cuts one that is longer at a word", () => {
-		const first = "Maybe, because the made-up scale is missing.";
-		const long = `It ${"goes on and ".repeat(40)}ends.`;
-		expect(readReviewRemark(`Schedule an interview? ${first} ${long}`)).toBe(first);
-		const cut = readReviewRemark(`Schedule an interview? Maybe. ${long}`) ?? "";
-		expect(cut).toMatch(/^Maybe\. It goes on .*\w…$/);
-		expect(cut.length).toBeLessThanOrEqual(REVIEW_REMARK_MAX + 1);
-	});
-
-	it("says nothing for an answer that is only its scores, or empty", () => {
-		expect(readReviewRemark("FIT: 64%\nINTERVIEW: maybe")).toBeNull();
-		expect(readReviewRemark("**Fit:** 64%\n\n**Interview:** maybe")).toBeNull();
-		expect(readReviewRemark("")).toBeNull();
+	it("cuts a reason that ran long at a word", () => {
+		const cut = readReviewReason(answer(`\nREASON: It ${"goes on and ".repeat(40)}ends.`)) ?? "";
+		expect(cut).toMatch(/^It goes on .*\w\u2026$/);
+		expect(cut.length).toBeLessThanOrEqual(REVIEW_REASON_MAX + 1);
 	});
 });

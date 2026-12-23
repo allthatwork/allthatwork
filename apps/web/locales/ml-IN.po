@@ -15129,6 +15129,7 @@ msgstr "ലഭ്യമായേക്കാം"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 msgid "Maybe"
 msgstr ""
 
@@ -16114,6 +16115,7 @@ msgstr "അടുത്ത പതിപ്പ്"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "വേണ്ട"

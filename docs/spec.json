@@ -83087,16 +83087,32 @@
 															"letter": {
 																"type": "string"
 															},
-															"remark": {
+															"verdict": {
+																"enum": [
+																	"no",
+																	"maybe"
+																],
 																"type": "string"
+															},
+															"reason": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "In the reviewer's own words. Null when it gave none."
 															}
 														},
 														"required": [
 															"letter",
-															"remark"
+															"verdict",
+															"reason"
 														]
 													},
-													"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with a short line from that answer."
+													"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with the reason it gave."
 												},
 												"delivered": {
 													"type": "object",
@@ -84580,16 +84596,32 @@
 																	"letter": {
 																		"type": "string"
 																	},
-																	"remark": {
+																	"verdict": {
+																		"enum": [
+																			"no",
+																			"maybe"
+																		],
 																		"type": "string"
+																	},
+																	"reason": {
+																		"anyOf": [
+																			{
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		],
+																		"description": "In the reviewer's own words. Null when it gave none."
 																	}
 																},
 																"required": [
 																	"letter",
-																	"remark"
+																	"verdict",
+																	"reason"
 																]
 															},
-															"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with a short line from that answer."
+															"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with the reason it gave."
 														},
 														"delivered": {
 															"type": "object",
@@ -183623,16 +183655,32 @@
 															"letter": {
 																"type": "string"
 															},
-															"remark": {
+															"verdict": {
+																"enum": [
+																	"no",
+																	"maybe"
+																],
 																"type": "string"
+															},
+															"reason": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																],
+																"description": "In the reviewer's own words. Null when it gave none."
 															}
 														},
 														"required": [
 															"letter",
-															"remark"
+															"verdict",
+															"reason"
 														]
 													},
-													"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with a short line from that answer."
+													"description": "On a finished resume build: the reviewers of its last round who answered no or maybe, each with the reason it gave."
 												},
 												"delivered": {
 													"type": "object",

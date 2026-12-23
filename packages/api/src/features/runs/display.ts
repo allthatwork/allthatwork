@@ -20,7 +20,7 @@ import { buildClassificationSchema } from "@reactive-resume/schema/build";
 import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
-import { readReviewRemark } from "../build/scores";
+import { readReviewReason } from "../build/scores";
 import { isLive } from "../documents/live";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { ROLE_SEARCH } from "../search/procedure";
@@ -394,15 +394,15 @@ async function deliveredResume(tx: DbOrTx, run: Run, current: ReadonlyMap<string
 const lastRound = z.object({ round: z.int().positive(), sha256: z.string().min(1) });
 
 /**
- * What the last review round of a finished build left open: a line from each answer that said no or maybe. The steps
- * save only the scores, so the words come from the reviewers' own rows.
+ * What the last review round of a finished build left open: who said no or maybe, each with the reason that closes its
+ * answer. The steps save only the scores, so the reason comes from the reviewers' own rows.
  */
 async function leftOpen(tx: DbOrTx, run: Run, current: ReadonlyMap<string, unknown>) {
 	const last = ["review_2", "review_1"].flatMap((key) => lastRound.safeParse(current.get(key)).data ?? [])[0];
 	if (!last) return [];
 	const r = careerBuildReview;
 	const rows = await tx
-		.select({ letter: r.letter, answer: r.answer })
+		.select({ letter: r.letter, verdict: r.verdict, answer: r.answer })
 		.from(r)
 		.where(
 			and(
@@ -415,10 +415,9 @@ async function leftOpen(tx: DbOrTx, run: Run, current: ReadonlyMap<string, unkno
 			),
 		)
 		.orderBy(sql`length(${r.letter})`, r.letter);
-	return rows.flatMap(({ letter, answer }) => {
-		const remark = answer && readReviewRemark(answer);
-		return remark ? [{ letter, remark }] : [];
-	});
+	return rows.flatMap(({ letter, verdict, answer }) =>
+		verdict === "no" || verdict === "maybe" ? [{ letter, verdict, reason: readReviewReason(answer ?? "") }] : [],
+	);
 }
 
 export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {

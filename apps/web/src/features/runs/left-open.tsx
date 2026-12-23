@@ -1,5 +1,5 @@
 import type { Build } from "./queries";
-import { Trans } from "@lingui/react/macro";
+import { Trans, useLingui } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { Icon } from "@reactive-resume/ui/components/icon";
@@ -16,18 +16,20 @@ type LeftOpenProps = { applicationId: string; resumeId: string };
 export function LeftOpen({ applicationId, resumeId }: LeftOpenProps) {
 	const latest = useLatestBuild(applicationId);
 	return latest.data?.status === "completed" ? (
-		<Remarks id={latest.data.id} applicationId={applicationId} resumeId={resumeId} />
+		<Reviewers id={latest.data.id} applicationId={applicationId} resumeId={resumeId} />
 	) : null;
 }
 
-type RemarksProps = LeftOpenProps & { id: string };
+type ReviewersProps = LeftOpenProps & { id: string };
 
-function Remarks({ id, applicationId, resumeId }: RemarksProps) {
+function Reviewers({ id, applicationId, resumeId }: ReviewersProps) {
 	const { run } = useBuild(id);
 	const time = useCareerTime();
+	const { t } = useLingui();
 	if (run?.status !== "completed" || copyOf(run) !== resumeId) return null;
 	const { finishedAt, leftOpen = [] } = run.display;
 	if (leftOpen.length === 0) return null;
+	const verdicts = { no: t`No`, maybe: t`Maybe` };
 	return (
 		<section className="mb-5 grid gap-1.5 border-b border-line pb-4 text-sm/[21px] wrap-anywhere">
 			<div className="flex items-center gap-2">
@@ -38,13 +40,16 @@ function Remarks({ id, applicationId, resumeId }: RemarksProps) {
 				{finishedAt && <span className="shrink-0 text-xs text-ink-3">{time.when(finishedAt)}</span>}
 			</div>
 			<ul className="grid gap-1.5">
-				{leftOpen.map(({ letter, remark: reason }) => (
-					<li key={letter}>
-						<Trans>
-							Reviewer {letter}: {reason}
-						</Trans>
-					</li>
-				))}
+				{leftOpen.map(({ letter, verdict, reason: said }) => {
+					const reason = said ?? verdicts[verdict];
+					return (
+						<li key={letter}>
+							<Trans>
+								Reviewer {letter}: {reason}
+							</Trans>
+						</li>
+					);
+				})}
 			</ul>
 			<Link
 				to="/dashboard/applications/$applicationId/{-$tab}"

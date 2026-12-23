@@ -399,7 +399,7 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 	it("shows what a finished build's reviewers left open in their own words, and saves nothing more", async () => {
 		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
 		const open =
-			"## Fit\n\nAbout 64%.\n\n## Would I schedule an interview?\n\n**Maybe.** The made-up scale is never named.\n\nFIT: 64%\nINTERVIEW: maybe";
+			"## Fit\n\nAbout 64%. Strong made-up work.\n\n## Resume feedback\n\nYou should move the first bullet up.\n\nFIT: 64%\nINTERVIEW: maybe\nREASON: The made-up scale is never named.";
 		models.behave.set("made-up-a", [scored(72, "yes")]);
 		models.behave.set("made-up-b", [answer(open)]);
 		models.behave.set("made-up-c", [answer("FIT: 40%\nINTERVIEW: no")]);
@@ -415,9 +415,10 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect((await runs.getRun("alice", id)).display).not.toHaveProperty("leftOpen");
 		expect((await drive(id, using)).status).toBe("completed");
 
-		// A said yes, and C gave only its scores.
+		// A said yes, and C gave only its scores: its no stands alone.
 		expect((await runs.getRun("alice", id)).display.leftOpen).toEqual([
-			{ letter: "B", remark: "Maybe. The made-up scale is never named." },
+			{ letter: "B", verdict: "maybe", reason: "The made-up scale is never named." },
+			{ letter: "C", verdict: "no", reason: null },
 		]);
 		const output = (await reviewStep(id)).output as ReviewOutput;
 		expect(output.reviewers.map((reviewer) => reviewer.reason)).toEqual([null, null, null]);

@@ -1,16 +1,9 @@
-import {
-	DIGITS_PER_SCRIPT,
-	PERCENT_MAX,
-	REVIEW_REASON_LINES,
-	REVIEW_REMARK_MAX,
-	REVIEW_REMARK_MIN_WORDS,
-	REVIEW_SCORE_READING as READING,
-} from "./limits";
+import { DIGITS_PER_SCRIPT, PERCENT_MAX, REVIEW_REASON_MAX, REVIEW_SCORE_READING as READING } from "./limits";
 
 /**
  * A reviewer's fit and interview verdict, read from the answer itself, ported from Dorel's `review_scores.py`
- * (`parse_review` and its fallback). Every reviewer prompt ends with the two format lines `FIT: <number>%` and
- * `INTERVIEW: yes|no|maybe`; the last of each counts, in any case, with markdown, "~" and spaces around. An answer
+ * (`parse_review` and its fallback). Every reviewer prompt asks for the two format lines `FIT: <number>%` and
+ * `INTERVIEW: yes|no|maybe` at the end; the last of each counts, in any case, with markdown, "~" and spaces around. An answer
  * without them falls back to the first fit percentage stated near the word "fit" (the first number of a range, so
  * "40-45%" is 40) and the first yes, no or maybe stated near "interview" or "schedule".
  */
@@ -208,106 +201,24 @@ export function readReviewScore(answer: string): ReviewScore {
 	return { fit, verdict, from: fit !== null || verdict ? "fallback" : null };
 }
 
-/** One line of an answer as plain text: no list or heading marks, no table bars, no bold. */
-const plain = (line: string) =>
-	line
-		.replace(/^\s*(?:>\s*)*(?:#+\s+|[-*+\u2022]\s+|\p{Nd}+[.)]\s+)?/u, "")
-		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-		.replace(/[*`|]+|(?<![\p{L}\p{Nd}])_+|_+(?![\p{L}\p{Nd}])/gu, " ")
-		.replace(/\s+/g, " ")
-		.replace(/ (?=[.,;:!?])/g, "")
-		.replace(/^[\s:\u2013\u2014-]+/, "")
-		.trim();
-
-const words = (text: string) => text.split(" ").filter((word) => /\p{L}/u.test(word)).length;
-const isHeading = (line: string) => /^\s*(?:>\s*)*#/.test(line);
-/** A heading, a line in bold or one that ends in a colon or a question mark: it names what comes below it. */
-const isLabel = (line: string) =>
-	isHeading(line) || /[:?]$/.test(plain(line)) || /^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*$/.test(line);
-/** A fit, or an interview answer with nothing beside it. */
-const isScore = (line: string) =>
-	FIT_LINE.test(line) || (INTERVIEW_LINE.test(line) && /(?:yes|no|maybe)\W*$/i.test(line));
-const asks = (line: string) => line.search(QUESTION) >= 0 || line.search(LABEL) >= 0;
-/** A label a reviewer's doubts stand under. */
-const DOUBTS =
-	/\b(?:why|because|reason(?:s|ing)?|rationale|concerns?|gaps?|weak(?:ness(?:es)?|er)?|risks?|doubts?|missing|lacks?|hesitations?|cons|hold(?:s|ing)? (?:me|it|you) back)\b/i;
-/** Small talk an answer may open with. */
-const GREETING =
-	/^(?:hi|hello|hey|dear|greetings|thanks|thank you|sure|certainly|of course|absolutely|happy to|here(?:'s|\u2019s| is| are))\b/i;
-/** A line that says something: not a label, a question, a format line or a fit. */
-const says = (line: string) =>
-	!isLabel(line) &&
-	!isScore(line) &&
-	!asks(line) &&
-	words(plain(line)) > (FIT_NEAR.test(line) ? READING.headingWords : 1);
-
-/** Table rows as sentences ("Interview: Maybe. The scale is missing"), without their header and rule. */
-function untable(all: string[]) {
-	const isRow = (line = "") => /^\s*\|.*\|\s*$/.test(line);
-	const isRule = (line = "") => isRow(line) && /^[\s|:-]+$/.test(line);
-	return all.flatMap((line, i) => {
-		if (!isRow(line)) return [line];
-		if (isRule(line) || isRule(all[i + 1])) return [];
-		const [first = "", ...rest] = line.split("|").map(plain).filter(Boolean);
-		return [[/[:?]$/.test(first) ? first : `${first}:`, rest.join(". ")].join(" ")];
-	});
-}
-
-/** Whole sentences up to `REVIEW_REMARK_MAX`, or the first one cut at a word. */
-function shorten(text: string) {
-	let kept = "";
-	for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)) {
-		if ((kept + segment).trimEnd().length > REVIEW_REMARK_MAX) break;
-		kept += segment;
-	}
-	if (words(kept) >= REVIEW_REMARK_MIN_WORDS || kept.trimEnd() === text) return kept.trimEnd();
-	const cut = text.slice(0, REVIEW_REMARK_MAX);
-	return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}\u2026`;
-}
-
-/** The first line that says something from `from` on, past labels a reason stands under, up to any other label. */
-function reasonBelow(all: string[], from: number) {
-	for (const line of all.slice(from, from + REVIEW_REASON_LINES)) {
-		if (says(line)) return plain(line);
-		if (isScore(line) || (isLabel(line) && plain(line) && !DOUBTS.test(line))) return null;
-	}
-	return null;
-}
+// "REASON: ..." on its own line, with the marks a model wraps a label in.
+const REASON_LINE = /^[\s*_`>#-]*reason[\s*_`]*:(.*)$/i;
 
 /**
- * What an answer says beside its interview decision, in the reviewer's own words and as one short line: the text after
- * "Would I schedule an interview?", with the reason below it when that is only a yes, no or maybe; else the line that
- * decides; else the first of the reviewer's doubts, or the first line that says something. Never the question itself.
- * Null when the answer is nothing but its scores.
+ * The reason a reviewer gave for its interview answer: the `REASON:` line its prompt asks for after `INTERVIEW:`.
+ * Null when it has none. The rest of the answer is never read for it: that holds praise and advice too.
  */
-export function readReviewRemark(answer: string): string | null {
-	const all = untable(lines(answer.replace(TEMPLATE, "")));
-	let bare = "";
-	const withReason = (reason: string) => shorten(bare ? `${bare} ${reason}` : reason);
-	for (const [i, line] of all.entries()) {
-		if (!CUE.test(line) || isScore(line)) continue;
-		for (const match of [...line.matchAll(QUESTION), ...line.matchAll(LABEL)]) {
-			let at = i;
-			let said = plain(line.slice(match.index + match[0].length));
-			if (!said) {
-				at = all.findIndex((below, j) => j > i && j <= i + READING.answerLines && plain(below));
-				if (at < 0 || isScore(all[at] ?? "")) continue;
-				said = plain(all[at] ?? "");
-			}
-			if (!decision(said)) continue;
-			if (words(said) > READING.headingWords) return shorten(said);
-			bare = `${said.replace(/[\s,;:.\u2013\u2014-]+$/, "")}.`;
-			const reason = reasonBelow(all, at + 1);
-			if (reason) return withReason(reason);
-		}
-	}
-	const deciding = all.find((line) => says(line) && /interview|schedul|\bscreen/i.test(line) && decision(line));
-	if (deciding) return shorten(plain(deciding));
-	for (const [i, line] of all.entries()) {
-		const doubt = isLabel(line) && DOUBTS.test(line) && reasonBelow(all, i + 1);
-		if (doubt) return withReason(doubt);
-	}
-	const first = all.find((line) => says(line) && !GREETING.test(plain(line)));
-	if (first) return withReason(plain(first));
-	return words(bare) >= REVIEW_REMARK_MIN_WORDS ? bare : null;
+export function readReviewReason(answer: string): string | null {
+	let said = "";
+	for (const line of lines(answer.replace(TEMPLATE, "")))
+		said = INTERVIEW_LINE.test(line) ? "" : (REASON_LINE.exec(line)?.[1] ?? said);
+	const text = said
+		.replace(/\*\*|__|`/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	// "None" and a copy of the prompt's own "<the main reason...>" say nothing.
+	if (!/\p{L}/u.test(text) || /^\W*(?:<.*>|none|nothing|no|maybe|n\/a)\W*$/i.test(text)) return null;
+	if (text.length <= REVIEW_REASON_MAX) return text;
+	const cut = text.slice(0, REVIEW_REASON_MAX);
+	return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:.\u2013\u2014-]+$/, "")}\u2026`;
 }

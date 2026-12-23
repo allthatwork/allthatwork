@@ -15229,6 +15229,7 @@ msgstr "Möglicherweise verfügbar"
 # machine-translated
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 msgid "Maybe"
 msgstr "Vielleicht"
 
@@ -16220,6 +16221,7 @@ msgstr "Nächste Version"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "Nein"
