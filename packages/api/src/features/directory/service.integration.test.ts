@@ -504,6 +504,63 @@ suite("Directory migration and account boundaries", () => {
 		).rejects.toMatchObject({ code: "BAD_REQUEST" });
 	});
 
+	it("keeps what an update leaves out and clears what it sends empty", async () => {
+		const company = await service.createCompany({
+			userId,
+			...companyFieldsSchema.parse({
+				name: "Tidewater Systems",
+				website: "https://tidewater.example.test",
+				notes: "Met the founders",
+			}),
+		});
+		const contact = await service.createContact({
+			userId,
+			...contactFieldsSchema.parse({
+				firstName: "Priya",
+				lastName: "Anand",
+				companyId: company.id,
+				position: "Engineer",
+				emails: ["priya@example.test"],
+				notes: "Prefers email",
+				tags: ["platform"],
+				lookingForWork: true,
+				lastContactedAt: "2026-10-23T18:00:00Z",
+			}),
+		});
+		// Through the API's own input, which is where the defaults came in.
+		const updateContact = (fields: object) =>
+			service.updateContact({ userId, ...directoryDto.updateContact.input.parse({ id: contact.id, ...fields }) });
+		const updateCompany = (fields: object) =>
+			service.updateCompany({ userId, ...directoryDto.updateCompany.input.parse({ id: company.id, ...fields }) });
+		const updated = { updatedAt: expect.any(Date) };
+
+		expect(await updateContact({ position: "Staff engineer" })).toEqual({
+			...contact,
+			...updated,
+			position: "Staff engineer",
+		});
+		expect(await updateContact({})).toEqual({ ...contact, ...updated, position: "Staff engineer" });
+		expect(await updateContact({ emails: [], notes: "", companyId: null, lookingForWork: false })).toEqual({
+			...contact,
+			...updated,
+			position: "Staff engineer",
+			emails: [],
+			notes: "",
+			companyId: null,
+			lookingForWork: false,
+		});
+		expect((await service.contact({ userId, id: contact.id })).employment).toHaveLength(2);
+
+		expect(await updateCompany({ name: "Tidewater" })).toEqual({
+			...company,
+			...updated,
+			name: "Tidewater",
+			normalizedKey: "tidewater",
+		});
+		expect(await updateCompany({})).toMatchObject({ name: "Tidewater", notes: "Met the founders" });
+		expect(await updateCompany({ website: null })).toMatchObject({ website: null, notes: "Met the founders" });
+	});
+
 	it("makes a new person from an application's name parts", async () => {
 		const id = await applications.create({
 			userId,

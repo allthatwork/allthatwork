@@ -4,7 +4,9 @@ import * as schema from "@reactive-resume/db/schema";
 import { boardAtsSchema, boardRegionSchema, boardSourceSchema } from "@reactive-resume/schema/boards";
 import {
 	companyFieldsSchema,
+	companyUpdateSchema,
 	contactFieldsSchema,
+	contactUpdateSchema,
 	directorySourceSchema,
 	employmentFieldsSchema,
 } from "@reactive-resume/schema/directory";
@@ -83,7 +85,7 @@ export const directoryDto = {
 		output: z.object({ company, contacts: z.array(contact), applications: z.array(applicationSummary) }),
 	},
 	createCompany: { input: companyFieldsSchema, output: company },
-	updateCompany: { input: companyFieldsSchema.partial().extend(id.shape), output: company },
+	updateCompany: { input: companyUpdateSchema.extend(id.shape), output: company },
 	deleteCompany: { input: id, output: z.void() },
 	contacts: {
 		input: query
@@ -119,7 +121,7 @@ export const directoryDto = {
 		),
 		output: contact,
 	},
-	updateContact: { input: contactFieldsSchema.partial().extend(id.shape), output: contact },
+	updateContact: { input: contactUpdateSchema.extend(id.shape), output: contact },
 	deleteContact: { input: id, output: z.void() },
 	deleteAllContacts: { input: z.object({ confirm: z.literal(true) }), output: z.void() },
 	addNote: {

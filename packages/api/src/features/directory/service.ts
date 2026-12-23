@@ -113,7 +113,7 @@ export const directoryService = {
 	updateCompany: ({ userId, id, ...fields }: Input<"updateCompany">) =>
 		db.transaction(async (tx) => {
 			await lockDirectoryOwner(tx, userId);
-			await ownedCompany(tx, userId, id);
+			const current = await ownedCompany(tx, userId, id);
 			if (fields.name) {
 				const matches = await tx
 					.select()
@@ -124,7 +124,7 @@ export const directoryService = {
 			}
 			const [row] = await tx
 				.update(schema.company)
-				.set({ ...fields, ...(fields.name ? { normalizedKey: directoryKey(fields.name) } : {}) })
+				.set({ ...fields, normalizedKey: fields.name ? directoryKey(fields.name) : current.normalizedKey })
 				.where(and(eq(schema.company.id, id), eq(schema.company.userId, userId)))
 				.returning();
 			if (!row) throw new ORPCError("NOT_FOUND");
@@ -176,7 +176,7 @@ export const directoryService = {
 			}
 			const [row] = await tx
 				.update(schema.contact)
-				.set({ ...fields, ...(names ? { ...names, normalizedKey: directoryKey(names.name) } : {}) })
+				.set({ ...fields, ...names, normalizedKey: names ? directoryKey(names.name) : current.normalizedKey })
 				.where(and(eq(schema.contact.id, id), eq(schema.contact.userId, userId)))
 				.returning();
 			if (!row) throw new ORPCError("NOT_FOUND");

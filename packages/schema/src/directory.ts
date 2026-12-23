@@ -54,3 +54,16 @@ export function employmentProblem({ companyName, position, startedOn, endedOn }:
 	if (!companyName.trim() && !position.trim()) return "empty";
 	return startedOn && endedOn && endsBeforeStart(startedOn, endedOn) ? "dates" : null;
 }
+
+type WithoutDefaults<Shape extends z.ZodRawShape> = {
+	[Key in keyof Shape]: Shape[Key] extends z.ZodDefault<infer Field> ? Field : Shape[Key];
+};
+/** What an update may send: every field optional, and none filled in. Zod applies defaults even under `partial()`. */
+function updateFields<Shape extends z.ZodRawShape>(fields: z.ZodObject<Shape>) {
+	const shape = Object.fromEntries(
+		Object.entries(fields.shape).map(([key, field]) => [key, field instanceof z.ZodDefault ? field.unwrap() : field]),
+	);
+	return z.object(shape as WithoutDefaults<Shape>).partial();
+}
+export const companyUpdateSchema = updateFields(companyFieldsSchema);
+export const contactUpdateSchema = updateFields(contactFieldsSchema);
