@@ -5,6 +5,7 @@
 	"private": true,
 	"exports": {
 		"./types": "./src/types.ts",
+		"./calls": "./src/calls.ts",
 		"./defaults": "./src/defaults.ts",
 		"./models": "./src/models.ts",
 		"./task-models": "./src/task-models.ts",
