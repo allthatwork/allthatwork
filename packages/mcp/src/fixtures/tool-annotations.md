@@ -192,6 +192,9 @@ R, D, I and O are `readOnlyHint`, `destructiveHint`, `idempotentHint` and `openW
 | `api_directory_delete_all_contacts` | false | true | false | false | Fork Directory: erases every contact on the account with their notes and employment; not reversible. |
 | `api_directory_add_note` | false | false | false | false | Fork Directory: appends a note to an owned contact or company; repeats add notes; no external call. |
 | `api_directory_delete_note` | false | true | false | false | Fork Directory: deletes one owned note; not reversible through the API. |
+| `api_directory_add_employment` | false | false | false | false | Fork Directory: adds a past position to an owned contact; repeats add positions; no external call. |
+| `api_directory_update_employment` | false | true | false | false | Fork Directory: overwrites fields of an owned past position, which can replace earlier values; no external call. |
+| `api_directory_delete_employment` | false | true | false | false | Fork Directory: deletes one owned past position; not reversible through the API. |
 | `api_applications_update_question` | false | true | false | false | Fork targeting questions: answers, sets aside or reopens a question and the open questions with its topic on other applications, replacing their state. |
 | `api_career_import_facts` | false | false | true | false | Fork Knowledge import: saves reviewed facts as shared Knowledge; repeated sources and duplicates are skipped, so a retry adds nothing; no AI call. |
 | `api_career_update_facts` | false | true | false | false | Fork Knowledge: switches or regroups many facts at once, replacing their switch and group; no external call. |

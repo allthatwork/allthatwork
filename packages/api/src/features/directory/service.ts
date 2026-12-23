@@ -1,10 +1,12 @@
 import type { directoryDto } from "../../dto/directory";
+import type { DbOrTx } from "@reactive-resume/db/client";
+import type { EmploymentFields } from "@reactive-resume/schema/directory";
 import type z from "zod";
 import { ORPCError } from "@orpc/server";
 import { and, asc, desc, eq, getTableColumns, ilike, or, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
-import { directoryKey } from "@reactive-resume/schema/directory";
+import { directoryKey, employmentProblem } from "@reactive-resume/schema/directory";
 import { contactNames } from "@reactive-resume/schema/directory-names";
 import { activeApplications } from "../applications/access";
 import { canReachOut, reachOutOrder } from "../applications/referral";
@@ -21,6 +23,20 @@ const checkedNames = <T extends { name: string }>(names: T | null): T => {
 	if (names.name.length > 200) throw new ORPCError("BAD_REQUEST", { message: "Keep the full name to 200 characters." });
 	return names;
 };
+const checkEmployment = (fields: EmploymentFields) => {
+	const problem = employmentProblem(fields);
+	if (problem === "empty") throw new ORPCError("BAD_REQUEST", { message: "Enter a company or a position." });
+	if (problem === "dates")
+		throw new ORPCError("BAD_REQUEST", { message: "The end date is before the start date. Check both dates." });
+};
+/** The Directory company a past position names. Never makes one: any other name stays text. */
+async function companyNamed(tx: DbOrTx, userId: string, name: string) {
+	const [row] = await tx
+		.select({ id: schema.company.id, name: schema.company.name })
+		.from(schema.company)
+		.where(and(eq(schema.company.userId, userId), eq(schema.company.normalizedKey, directoryKey(name))));
+	return row;
+}
 const literalLike = (value: string) => `%${value.replace(/[\\%_]/g, "\\$&")}%`;
 
 export const directoryService = {
@@ -174,7 +190,15 @@ export const directoryService = {
 			db
 				.select()
 				.from(schema.contactEmployment)
-				.where(and(eq(schema.contactEmployment.userId, userId), eq(schema.contactEmployment.contactId, id))),
+				.where(and(eq(schema.contactEmployment.userId, userId), eq(schema.contactEmployment.contactId, id)))
+				// Undated rows first (a change of company adds one), then by end; one that only started counts as the newest.
+				// Ids grow with time, so the last one added comes first.
+				.orderBy(
+					sql`(${schema.contactEmployment.startedOn} is null and ${schema.contactEmployment.endedOn} is null) desc`,
+					sql`${schema.contactEmployment.endedOn} desc nulls first`,
+					sql`${schema.contactEmployment.startedOn} desc nulls last`,
+					desc(schema.contactEmployment.id),
+				),
 			db
 				.select()
 				.from(schema.contactNote)
@@ -264,11 +288,67 @@ export const directoryService = {
 				.returning();
 			if (!rows.length) throw new ORPCError("NOT_FOUND");
 		}),
+	addEmployment: ({ userId, id, ...fields }: Input<"addEmployment">) =>
+		db.transaction(async (tx) => {
+			await lockDirectoryOwner(tx, userId);
+			await ownedContact(tx, userId, id);
+			checkEmployment(fields);
+			const company = await companyNamed(tx, userId, fields.companyName);
+			const [row] = await tx
+				.insert(schema.contactEmployment)
+				.values({
+					...fields,
+					userId,
+					contactId: id,
+					...(company ? { companyId: company.id, companyName: company.name } : {}),
+				})
+				.returning();
+			if (!row) throw new ORPCError("INTERNAL_SERVER_ERROR");
+			return stripOwner(row);
+		}),
+	updateEmployment: ({ userId, id, ...changes }: Input<"updateEmployment">) =>
+		db.transaction(async (tx) => {
+			await lockDirectoryOwner(tx, userId);
+			const owned = and(eq(schema.contactEmployment.id, id), eq(schema.contactEmployment.userId, userId));
+			const [current] = await tx.select().from(schema.contactEmployment).where(owned);
+			if (!current) throw new ORPCError("NOT_FOUND");
+			const fields = {
+				companyId: current.companyId,
+				companyName: changes.companyName ?? current.companyName,
+				position: changes.position ?? current.position,
+				startedOn: changes.startedOn === undefined ? current.startedOn : changes.startedOn,
+				endedOn: changes.endedOn === undefined ? current.endedOn : changes.endedOn,
+			};
+			checkEmployment(fields);
+			// The same name keeps its link, also when the company was renamed in the Directory since.
+			if (fields.companyName !== current.companyName) {
+				const company = await companyNamed(tx, userId, fields.companyName);
+				fields.companyId = company?.id ?? null;
+				fields.companyName = company?.name ?? fields.companyName;
+			}
+			const [row] = await tx.update(schema.contactEmployment).set(fields).where(owned).returning();
+			if (!row) throw new ORPCError("NOT_FOUND");
+			return stripOwner(row);
+		}),
+	deleteEmployment: ({ userId, id }: Input<"deleteEmployment">) =>
+		db.transaction(async (tx) => {
+			await lockDirectoryOwner(tx, userId);
+			const rows = await tx
+				.delete(schema.contactEmployment)
+				.where(and(eq(schema.contactEmployment.id, id), eq(schema.contactEmployment.userId, userId)))
+				.returning();
+			if (!rows.length) throw new ORPCError("NOT_FOUND");
+		}),
 	exportData: async (userId: string) => {
 		const [companies, contacts, employment, notes, boards] = await Promise.all([
 			db.select().from(schema.company).where(eq(schema.company.userId, userId)),
 			db.select().from(schema.contact).where(eq(schema.contact.userId, userId)),
-			db.select().from(schema.contactEmployment).where(eq(schema.contactEmployment.userId, userId)),
+			// Oldest added first, so an import that adds them in turn keeps their order.
+			db
+				.select()
+				.from(schema.contactEmployment)
+				.where(eq(schema.contactEmployment.userId, userId))
+				.orderBy(asc(schema.contactEmployment.id)),
 			db.select().from(schema.contactNote).where(eq(schema.contactNote.userId, userId)),
 			boardsService.exportData(userId),
 		]);

@@ -7,7 +7,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { cloneElement, isValidElement, useId, useState } from "react";
+import { useState } from "react";
 import { APPLICATION_STATUSES } from "@reactive-resume/schema/applications/data";
 import { dayKey, isWholeDay, recordedDay } from "@reactive-resume/schema/applications/recorded-day";
 import { companyFieldsSchema, contactFieldsSchema } from "@reactive-resume/schema/directory";
@@ -42,6 +42,8 @@ import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { CompanyBoards, WatchSuggestions } from "./boards";
 import { ContactDetails, DeleteAction } from "./details";
+import { CompanyHistory } from "./employment";
+import { Field, useRefreshDirectory } from "./form";
 import { CompaniesHead, CompanyLogo, CompanyRow, ContactRow, ContactsHead, GroupedList, hostname } from "./lists";
 import { DirectorySplit, useDirectoryMemory } from "./split";
 import { FilterBar, FilterField } from "@/components/calm/filter-bar";
@@ -113,24 +115,6 @@ function DirectoryHeader({ section, actions }: DirectoryHeaderProps) {
 	);
 }
 
-type FieldProps = { label: string; hint?: string | undefined; children: ReactNode };
-function Field({ label, hint, children }: FieldProps) {
-	const id = useId();
-	return (
-		<div className="grid content-start gap-1.5">
-			<Label htmlFor={id}>{label}</Label>
-			{isValidElement<{ id?: string; "aria-describedby"?: string }>(children)
-				? cloneElement(children, { id, ...(hint ? { "aria-describedby": `${id}-hint` } : {}) })
-				: children}
-			{hint && (
-				<p id={`${id}-hint`} className="text-[13px]/[18px] text-ink-3">
-					{hint}
-				</p>
-			)}
-		</div>
-	);
-}
-
 type LoadStateProps = { pending: boolean; error: boolean; retry: () => void };
 function LoadState({ pending, error, retry }: LoadStateProps) {
 	if (error)
@@ -149,16 +133,6 @@ function LoadState({ pending, error, retry }: LoadStateProps) {
 			<Trans>Loading…</Trans>
 		</p>
 	) : null;
-}
-
-function useRefreshDirectory() {
-	const cache = useQueryClient();
-	return async () => {
-		await Promise.all([
-			cache.invalidateQueries({ queryKey: orpc.directory.key() }),
-			cache.invalidateQueries({ queryKey: orpc.applications.key() }),
-		]);
-	};
 }
 
 type ListSearchProps = {
@@ -652,30 +626,7 @@ function ContactPage({ id, onDeleted }: DetailProps) {
 				</Button>
 			</div>
 			<ContactDetails contact={contact} />
-			{employment.length > 0 && (
-				<>
-					<SectionHeading>
-						<Trans>Company history</Trans>
-					</SectionHeading>
-					<List tight cap>
-						{employment.map((row) => (
-							<ListRow
-								key={row.id}
-								title={
-									<>
-										{[row.position, row.companyName].filter(Boolean).join(" · ")}
-										{(row.startedOn || row.endedOn) && (
-											<span className="font-normal text-ink-3 tabular-nums">
-												{` (${row.startedOn ?? "?"} – ${row.endedOn ?? "?"})`}
-											</span>
-										)}
-									</>
-								}
-							/>
-						))}
-					</List>
-				</>
-			)}
+			<CompanyHistory contact={contact} employment={employment} />
 			<SectionHeading>
 				<Trans>Timeline</Trans>
 			</SectionHeading>

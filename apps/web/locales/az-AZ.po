@@ -2395,6 +2395,10 @@ msgstr "əsas maaşın {percent}-i ({value})"
 msgid "{picked} picked"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "{position} at {companyName} is removed from {contactName}'s history."
+msgstr ""
+
 #: src/features/resume/editor/chrome/bar.tsx
 #: src/features/resume/editor/write/outline.tsx
 #: src/features/resume/editor/write/section-view.tsx
@@ -2752,6 +2756,10 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "{waiting} waiting for the next search"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "{what} is removed from {contactName}'s history."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
@@ -3833,6 +3841,10 @@ msgstr "{next} səhifəni əlavə et"
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Add photo"
 msgstr "Foto əlavə et"
+
+#: src/features/directory/employment.tsx
+msgid "Add position"
+msgstr ""
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/preparation.tsx
@@ -6752,6 +6764,7 @@ msgstr "bağla"
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -6982,6 +6995,7 @@ msgstr ""
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/sort.ts
 #: src/features/assistant/save-posting.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/new-document-dialog.tsx
@@ -7004,7 +7018,7 @@ msgstr "əvvəlcə şirkət"
 msgid "Company first"
 msgstr "Əvvəlcə şirkət"
 
-#: src/features/directory/page.tsx
+#: src/features/directory/employment.tsx
 msgid "Company history"
 msgstr ""
 
@@ -9187,6 +9201,7 @@ msgstr "Dərəcə"
 #: src/features/career/schedule-sheet.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/saved.tsx
+#: src/features/directory/employment.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/resume/share/history-tab.tsx
@@ -9317,6 +9332,10 @@ msgstr "Bu kitabxana cavabı silinsin? Müraciət qaralamaları və təqdim olun
 
 #: src/features/directory/page.tsx
 msgid "Delete this note?"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "Delete this position?"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -10027,6 +10046,7 @@ msgstr "Torpaq tonları"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/reach-out.tsx
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -10163,6 +10183,10 @@ msgstr "Qeydi redaktə et…"
 #: src/features/career/offer-entry.tsx
 msgid "Edit offer terms"
 msgstr "Təklif şərtlərini redaktə et"
+
+#: src/features/directory/employment.tsx
+msgid "Edit position"
+msgstr ""
 
 #: src/features/career/workspace/preparation.tsx
 msgid "Edit posting"
@@ -10408,6 +10432,7 @@ msgstr "Zibil qutusu boşaldılsın?"
 msgid "Empty Trash…"
 msgstr "Zibil qutusunu boşalt…"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "End"
 msgstr "Son"
@@ -11738,6 +11763,10 @@ msgstr ""
 
 #: src/features/resume/share/format.ts
 msgid "from {ASSISTANT_NAME} or the API"
+msgstr ""
+
+#: src/features/directory/employment.tsx
+msgid "From {dates}"
 msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -13529,6 +13558,10 @@ msgstr "Keçid açarını saxla"
 msgid "Keep password"
 msgstr "Parolu saxla"
 
+#: src/features/directory/employment.tsx
+msgid "Keep position"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "Keep profile"
 msgstr "Profili saxla"
@@ -14921,7 +14954,7 @@ msgstr ""
 msgid "Many bullets start with the same phrase."
 msgstr "Bir çox ifadə eyni sözlə başlayır."
 
-#: src/features/resume/editor/write/dates-field.tsx
+#: src/components/input/month-year-input.tsx
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/page.tsx
 msgid "Mar 2022"
@@ -15266,6 +15299,7 @@ msgstr "Ay"
 msgid "More"
 msgstr "Daha çox"
 
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 msgid "More actions"
 msgstr ""
@@ -16472,6 +16506,10 @@ msgstr "Başqa heç bir mərhələ {0} hesab olunmur. Müraciətlərin köçür�
 #: src/features/resume/share/share-panel.tsx
 msgid "no password"
 msgstr "parol yoxdur"
+
+#: src/features/directory/employment.tsx
+msgid "No past positions yet."
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "No phone number"
@@ -18642,6 +18680,10 @@ msgstr "Foto parametrləri"
 msgid "Pick a color from the screen"
 msgstr "Ekrandan rəng götür"
 
+#: src/features/directory/employment.tsx
+msgid "Pick a company from your Directory, or type any name."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Pick a time after now."
 msgstr "İndidən sonrakı vaxtı seçin."
@@ -18773,6 +18815,7 @@ msgstr "Portuqal (doğma)"
 msgid "Portuguese (Portugal)"
 msgstr "Portuqal (Portuqaliya)"
 
+#: src/features/directory/employment.tsx
 #: src/features/directory/lists.tsx
 #: src/features/directory/page.tsx
 #: src/features/resume/editor/write/entries.tsx
@@ -21670,6 +21713,7 @@ msgstr "Nümunələr 5-dən 3-ü göstərir"
 #: src/features/applications/components/detail/contacts.tsx
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/career/knowledge/budget.tsx
+#: src/features/directory/employment.tsx
 #: src/features/directory/page.tsx
 #: src/features/settings/account/profile.tsx
 #: src/features/settings/ai/ai-limits.tsx
@@ -23967,6 +24011,7 @@ msgstr "Standart bölmə başlıqları"
 msgid "Stars on GitHub"
 msgstr "GitHub-da ulduzlar"
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "Start"
 msgstr "Başlayın"
@@ -25240,6 +25285,10 @@ msgstr "Yoxlamalar mexanikidir. Bu isə dil modelindən oxucunun siyahı bəndl�
 msgid "The checks count how reliably software reads your resume. They don't predict whether you'll be shortlisted."
 msgstr "Yoxlamalar proqramların CV-nizi nə qədər etibarlı oxuduğunu sayır. Qısa siyahıya düşüb-düşməyəcəyinizi proqnozlaşdırmır."
 
+#: src/features/directory/employment.tsx
+msgid "The company stays in your Directory."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 msgid "The company's careers link"
 msgstr ""
@@ -25308,6 +25357,7 @@ msgstr "İşəgötürən o vaxtdan elanı dəyişmiş ola bilər."
 msgid "The employer's own page for this role wasn't found."
 msgstr ""
 
+#: src/features/directory/employment.tsx
 #: src/features/resume/editor/write/dates-field.tsx
 msgid "The end date is before the start date. Check both dates."
 msgstr "Bitmə tarixi başlama tarixindən əvvəldir. Hər iki tarixi yoxlayın."
@@ -27409,6 +27459,10 @@ msgstr ""
 msgid "Unpin {name}"
 msgstr ""
 
+#: src/features/directory/employment.tsx
+msgid "Until {dates}"
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "Until then, Interview prep has your plan, your opening and the questions to ask."
 msgstr "O vaxta qədər Müsahibəyə hazırlıqda planınız, girişiniz və soruşacağınız suallar var."
@@ -27599,6 +27653,10 @@ msgstr "Başqa provayder hesabından istifadə edin."
 #: src/features/resume/editor/design/style-groups.tsx
 msgid "Use a hex color such as #2F5A8A."
 msgstr "#2F5A8A kimi hex rəng istifadə edin."
+
+#: src/features/directory/employment.tsx
+msgid "Use a month and year, like Mar 2025, or just a year."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Use a plain international form, such as +1 555 010 1234."

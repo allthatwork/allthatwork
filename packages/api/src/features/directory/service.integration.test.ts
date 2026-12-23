@@ -8,6 +8,7 @@ import * as tables from "@reactive-resume/db/schema";
 import { contactSchema, interviewDetailsSchema } from "@reactive-resume/schema/applications/data";
 import { companyFieldsSchema, contactFieldsSchema } from "@reactive-resume/schema/directory";
 import { accountImportDto } from "../../dto/account-import";
+import { directoryDto } from "../../dto/directory";
 
 const fixture = vi.hoisted(() => ({ db: undefined as ReturnType<typeof drizzle> | undefined }));
 vi.mock("@reactive-resume/db/client", () => ({
@@ -26,6 +27,7 @@ suite("Directory migration and account boundaries", () => {
 	const schemaName = `directory_test_${randomUUID().replaceAll("-", "")}`;
 	const userId = "directory-owner";
 	const otherId = "directory-other";
+	const historyId = "directory-history";
 	const getDb = () => {
 		if (!fixture.db) throw new Error("Test database unavailable");
 		return fixture.db;
@@ -79,6 +81,15 @@ suite("Directory migration and account boundaries", () => {
 						[id, owner, company, "Engineer", JSON.stringify(people), JSON.stringify(events)],
 					);
 			}
+			// Past positions from before their dates became text.
+			if (directory.endsWith("_contact_position_dates"))
+				await pool.query(`
+					insert into "user" (id, name, email, username, display_username)
+						values ('${historyId}', 'History', 'directory-history@example.test', 'directory-history', 'History');
+					insert into contact (id, user_id, name, normalized_key) values ('dated', '${historyId}', 'Uma Hale', 'uma hale');
+					insert into contact_employment (id, user_id, contact_id, company_name, started_on, ended_on) values
+						('dates', '${historyId}', 'dated', 'Fernhill', '2021-03-09', '2024-12-31'),
+						('none', '${historyId}', 'dated', 'Quarry', null, null)`);
 			await pool.query(sql.replaceAll('"public".', ""));
 		}
 		service = (await import("./service")).directoryService;
@@ -650,6 +661,166 @@ suite("Directory migration and account boundaries", () => {
 		expect(restored.contact).toMatchObject({ firstName: "Andrés", lastName: "Molina", name: "Andrés Molina" });
 		const old = await service.contact({ userId: otherId, id: result.ids.contact?.["older-export"] ?? "" });
 		expect(old.contact).toMatchObject({ firstName: "Old Style Name", lastName: "", name: "Old Style Name" });
+	});
+
+	const addContact = (owner: string, name: string) =>
+		service.createContact({ userId: owner, ...contactFieldsSchema.parse({ name }) });
+	const add = (owner: string, id: string, fields: object) =>
+		service.addEmployment({ userId: owner, ...directoryDto.addEmployment.input.parse({ id, ...fields }) });
+	const history = async (owner: string, id: string) => (await service.contact({ userId: owner, id })).employment;
+
+	it("turns the dates past positions had into a year and month, and leaves empty ones empty", async () => {
+		expect(await history(historyId, "dated")).toMatchObject([
+			{ id: "none", startedOn: null, endedOn: null },
+			{ id: "dates", startedOn: "2021-03", endedOn: "2024-12" },
+		]);
+	});
+
+	it("adds past positions with any of their dates, undated first, then the newest end", async () => {
+		const { id } = await addContact(userId, "Petra Sand");
+		for (const fields of [
+			{ position: "Ended 2018", endedOn: "2018" },
+			{ position: "First undated" },
+			{ position: "Ended Jun 2024", startedOn: "2021-03", endedOn: "2024-06" },
+			{ position: "Started 2015", startedOn: "2015" },
+			{ position: "Ended Feb 2021", startedOn: "2018", endedOn: "2021-02" },
+			{ position: "Second undated" },
+			{ position: "Ended 2018 too, started later", startedOn: "2017", endedOn: "2018" },
+		])
+			await add(userId, id, fields);
+		const rows = await history(userId, id);
+		expect(rows.map((row) => [row.position, row.startedOn, row.endedOn])).toEqual([
+			["Second undated", null, null],
+			["First undated", null, null],
+			["Started 2015", "2015", null],
+			["Ended Jun 2024", "2021-03", "2024-06"],
+			["Ended Feb 2021", "2018", "2021-02"],
+			["Ended 2018 too, started later", "2017", "2018"],
+			["Ended 2018", null, "2018"],
+		]);
+	});
+
+	it("links a past position to the Directory company of that name, and adds no company for another name", async () => {
+		const company = await service.createCompany({ userId, ...companyFieldsSchema.parse({ name: "Fernhill Labs" }) });
+		await service.createCompany({ userId: otherId, ...companyFieldsSchema.parse({ name: "Only Theirs" }) });
+		const { id } = await addContact(userId, "Quinn Abara");
+		const before = (await service.companies({ userId })).length;
+		const linked = await add(userId, id, { companyName: " fernhill  LABS " });
+		expect(linked).toMatchObject({ companyId: company.id, companyName: "Fernhill Labs" });
+		for (const companyName of ["Bright Harbor", "Only Theirs"])
+			expect(await add(userId, id, { companyName })).toMatchObject({
+				companyId: null,
+				companyName,
+			});
+		expect(await service.companies({ userId })).toHaveLength(before);
+
+		// The company gets another name: an edit that leaves the position's name alone keeps the link.
+		await service.updateCompany({ userId, id: company.id, name: "Fernhill Group" });
+		const dated = await service.updateEmployment({
+			userId,
+			id: linked.id,
+			companyName: "Fernhill Labs",
+			endedOn: "2020",
+		});
+		expect(dated).toMatchObject({ companyId: company.id, companyName: "Fernhill Labs", endedOn: "2020" });
+		const moved = await service.updateEmployment({ userId, id: linked.id, companyName: "Fernhill Labs Ltd" });
+		expect(moved).toMatchObject({ companyId: null, companyName: "Fernhill Labs Ltd", endedOn: "2020" });
+		const back = await service.updateEmployment({ userId, id: linked.id, companyName: "fernhill group" });
+		expect(back).toMatchObject({ companyId: company.id, companyName: "Fernhill Group" });
+		expect(await service.companies({ userId })).toHaveLength(before);
+	});
+
+	it("refuses an end before the start and a position with neither company nor position, on add and on edit", async () => {
+		const { id } = await addContact(userId, "Rafi Stone");
+		const refused = { code: "BAD_REQUEST", message: "The end date is before the start date. Check both dates." };
+		const empty = { code: "BAD_REQUEST", message: "Enter a company or a position." };
+		await expect(add(userId, id, { position: "Lead", startedOn: "2021-03", endedOn: "2020" })).rejects.toMatchObject(
+			refused,
+		);
+		await expect(add(userId, id, { companyName: " ", startedOn: "2021" })).rejects.toMatchObject(empty);
+		// A year covers its months, so the same year on both sides is fine.
+		const row = await add(userId, id, { position: "Lead", startedOn: "2021-03", endedOn: "2021" });
+		await expect(service.updateEmployment({ userId, id: row.id, endedOn: "2021-02" })).rejects.toMatchObject(refused);
+		await expect(service.updateEmployment({ userId, id: row.id, position: "" })).rejects.toMatchObject(empty);
+		expect(await history(userId, id)).toEqual([row]);
+		const cleared = await service.updateEmployment({ userId, id: row.id, startedOn: null, endedOn: "2021-02" });
+		expect(cleared).toMatchObject({ position: "Lead", startedOn: null, endedOn: "2021-02" });
+		for (const startedOn of ["2021-03-01", "2021-13", "March 2021"])
+			expect(directoryDto.addEmployment.input.safeParse({ id, position: "Lead", startedOn }).success).toBe(false);
+	});
+
+	it("keeps another account from reading, adding, changing or deleting a past position", async () => {
+		const { id } = await addContact(userId, "Sol Ibarra");
+		const row = await add(userId, id, { position: "Lead", startedOn: "2021" });
+		const gone = { code: "NOT_FOUND" };
+		await expect(service.contact({ userId: otherId, id })).rejects.toMatchObject(gone);
+		await expect(add(otherId, id, { position: "Mine" })).rejects.toMatchObject(gone);
+		await expect(service.updateEmployment({ userId: otherId, id: row.id, position: "Mine" })).rejects.toMatchObject(
+			gone,
+		);
+		await expect(service.deleteEmployment({ userId: otherId, id: row.id })).rejects.toMatchObject(gone);
+		expect(await history(userId, id)).toEqual([row]);
+
+		await service.deleteEmployment({ userId, id: row.id });
+		expect(await history(userId, id)).toEqual([]);
+		await expect(service.deleteEmployment({ userId, id: row.id })).rejects.toMatchObject(gone);
+	});
+
+	it("brings past positions back from an export, in their order, and from an older one with full dates", async () => {
+		const { accountImportService } = await import("../account-import/service");
+		const { id } = await addContact(userId, "Tove Lind");
+		for (const fields of [
+			{ position: "First undated" },
+			{ position: "Year only", startedOn: "2016", endedOn: "2018" },
+			{ position: "Second undated" },
+			{ position: "Months", startedOn: "2019-01", endedOn: "2020-11" },
+		])
+			await add(userId, id, fields);
+		const source = await service.exportData(userId);
+		const restore = async (employment: unknown[]) => {
+			const result = await accountImportService.run(
+				otherId,
+				accountImportDto.run.input.parse({
+					area: "directory",
+					contacts: source.contacts.filter((row) => row.id === id),
+					employment,
+				}),
+			);
+			return {
+				skipped: result.skipped,
+				rows: (await history(otherId, result.ids.contact?.[id] ?? "")).map(
+					({ companyName, position, startedOn, endedOn }) => ({
+						companyName,
+						position,
+						startedOn,
+						endedOn,
+					}),
+				),
+			};
+		};
+		const own = source.employment.filter((row) => row.contactId === id);
+		expect(await restore(own)).toEqual({
+			skipped: [],
+			rows: [
+				{ companyName: "", position: "Second undated", startedOn: null, endedOn: null },
+				{ companyName: "", position: "First undated", startedOn: null, endedOn: null },
+				{ companyName: "", position: "Months", startedOn: "2019-01", endedOn: "2020-11" },
+				{ companyName: "", position: "Year only", startedOn: "2016", endedOn: "2018" },
+			],
+		});
+		const older = { id: "old", contactId: id, companyId: null, companyName: "Fernhill", position: "Engineer" };
+		expect(
+			await restore([
+				{ ...older, startedOn: "2021-03-01", endedOn: "2024-06-30" },
+				{ ...older, startedOn: null, endedOn: null },
+			]),
+		).toEqual({
+			skipped: [],
+			rows: [
+				{ companyName: "Fernhill", position: "Engineer", startedOn: null, endedOn: null },
+				{ companyName: "Fernhill", position: "Engineer", startedOn: "2021-03", endedOn: "2024-06" },
+			],
+		});
 	});
 
 	it("deletes all contacts only for the current account and keeps its applications and companies", async () => {
