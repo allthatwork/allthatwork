@@ -50,15 +50,15 @@ function Pill({ on, onClick, count, tone, className, children }: PillProps) {
 			pressed={on}
 			onClick={onClick}
 			className={cn(
-				"h-9 px-3 text-sm",
+				"h-9 max-w-full px-3 text-sm",
 				on && "font-semibold",
 				on && tone === "out" && "bg-danger-soft text-danger-text line-through hover:text-danger-text",
 				className,
 			)}
 		>
-			{children}
+			<span className="truncate">{children}</span>
 			{count !== undefined && (
-				<span className={cn("font-mono text-xs", on ? "text-current" : "text-ink-3")}>{count}</span>
+				<span className={cn("shrink-0 font-mono text-xs", on ? "text-current" : "text-ink-3")}>{count}</span>
 			)}
 		</Chip>
 	);

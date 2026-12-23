@@ -353,6 +353,19 @@ describe("the Split row's next step", () => {
 			now,
 		);
 
+	it("says once that a posting closes today, and gives a later closing its date", () => {
+		const closing = (days: number) =>
+			line(
+				application({
+					status: "saved",
+					activity: [{ id: "s", type: "stage", stage: "saved", at: day(-4) }],
+					closesAt: new Date(Date.UTC(2026, 8, 28 + days, 23, 59, 59)),
+				}),
+			);
+		expect(closing(0)).toBe("Posting closes today");
+		expect(closing(1)).toBe("Posting closes tomorrow · Sep 29");
+	});
+
 	it("names an interview with Today or its date in the account's timezone, and its time", () => {
 		const today = new Date("2026-09-28T17:30:00Z");
 		expect(line(application({ status: "interview", activity: [interview(today)] }))).toBe(

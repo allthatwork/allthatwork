@@ -448,7 +448,17 @@ describe("Today's columns", () => {
 		expect(screen.getByRole("button", { name: "Show 1 read" })).toBeTruthy();
 		const aside = found(document.querySelector("[data-brief=aside]"));
 		expect(within(aside).getByRole("heading", { name: /Needs you/ })).toBeTruthy();
+		// The interview Next up would lead with stays on the page, under Coming up.
+		expect(section(/Coming up/).textContent).toContain("Northstar");
 		expect(within(aside).getByRole("heading", { name: /Schedules/ })).toBeTruthy();
+	});
+
+	it("leaves Coming up out beside unread schedule results while nothing is coming", async () => {
+		api.applications = [application("northstar", "Northstar", [])];
+		api.notifications = [notification("n1", null)];
+		show(<TodayPage schedule={undefined} onScheduleChange={vi.fn()} />);
+		await waitFor(() => expect(screen.getByRole("heading", { name: /From your schedules/ })).toBeTruthy());
+		expect(screen.queryByRole("heading", { name: /Coming up/ })).toBeNull();
 	});
 
 	const schedule = (kind: string, values: object = {}) => ({

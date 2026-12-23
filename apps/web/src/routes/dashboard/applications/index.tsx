@@ -697,7 +697,7 @@ function RouteComponent() {
 			    tabs rather than run over them. Its own query container, so nothing fixed inside the page is affected. */}
 			<div className="@container">
 				<header ref={rowRef} className="flex flex-wrap items-center justify-between gap-3 @3xl:flex-nowrap">
-					<div className="flex min-w-0 items-center gap-5">
+					<div className="flex min-h-11 min-w-0 items-center gap-5">
 						<h1 ref={titleRef} className="shrink-0 t-root-title whitespace-nowrap">
 							<Trans>Applications</Trans>
 						</h1>
@@ -842,7 +842,9 @@ function RouteComponent() {
 										{phone ? (
 											<PhoneFilters
 												{...filterProps}
-												trailing={<PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />}
+												trailing={
+													shown !== "calendar" && <PhoneSortButton sort={sort} onChange={setSort} grouped={!split} />
+												}
 											/>
 										) : (
 											<>

@@ -164,7 +164,10 @@ export function ViewsButton({ phone, ref, ...menu }: ViewsButtonProps) {
 			)}
 		</span>
 	) : (
-		<Trans>Views</Trans>
+		// Measured like a view's name, so the title row knows when it would be cut.
+		<span {...{ [VIEWS_LABEL_ATTRIBUTE]: "" }} className="min-w-0 truncate">
+			<Trans>Views</Trans>
+		</span>
 	);
 
 	const boxClass = cn(

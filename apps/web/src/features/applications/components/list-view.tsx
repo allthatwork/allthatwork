@@ -646,13 +646,16 @@ const ApplicationRow = memo(function ApplicationRow({
 			<td className="py-2 pe-2">
 				<div className="flex min-w-0 items-center gap-3">
 					{mark}
-					<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5">
-						<div className="col-start-1 row-span-2 min-w-0">{openButton}</div>
-						<TagChips
-							tags={application.tags}
-							onSelect={onTagSelect}
-							className="col-start-2 row-start-2 ms-0 self-center"
-						/>
+					{/* The tags sit beside the company, or under it when more columns leave the role little room. */}
+					<div className="@container min-w-0 flex-1">
+						<div className="grid min-w-0 items-center gap-x-1.5 gap-y-0.5 @[280px]:grid-cols-[minmax(0,1fr)_auto] @[280px]:gap-y-0">
+							<div className="min-w-0 @[280px]:col-start-1 @[280px]:row-span-2">{openButton}</div>
+							<TagChips
+								tags={application.tags}
+								onSelect={onTagSelect}
+								className="ms-0 self-center @[280px]:col-start-2 @[280px]:row-start-2"
+							/>
+						</div>
 					</div>
 				</div>
 			</td>

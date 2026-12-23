@@ -3,9 +3,12 @@ import { tabLabelsFit } from "./saved-views";
 
 export const VIEWS_LABEL_ATTRIBUTE = "data-views-label";
 
+/** Rounded up: a pixel lost to rounding would cut the Views label. */
+const widthOf = (element: HTMLElement) => Math.ceil(element.getBoundingClientRect().width);
+
 function naturalWidth(element: HTMLElement) {
 	const label = element.querySelector<HTMLElement>(`[${VIEWS_LABEL_ATTRIBUTE}]`);
-	return element.offsetWidth + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0);
+	return widthOf(element) + (label ? Math.max(0, label.scrollWidth - label.clientWidth) : 0);
 }
 
 export function useTabLabels(active: boolean, watch: string) {
@@ -25,14 +28,14 @@ export function useTabLabels(active: boolean, watch: string) {
 			const tabs = tabsRef.current;
 			const actions = actionsRef.current;
 			if (!row || !title || !tabs || !actions) return;
-			if (fits || fullTabs.current === 0) fullTabs.current = tabs.offsetWidth;
+			if (fits || fullTabs.current === 0) fullTabs.current = widthOf(tabs);
 			setFits(
 				tabLabelsFit({
 					row: row.clientWidth,
-					title: title.offsetWidth,
+					title: widthOf(title),
 					tabs: fullTabs.current,
 					views: viewsRef.current ? naturalWidth(viewsRef.current) : 0,
-					actions: actions.offsetWidth,
+					actions: widthOf(actions),
 				}),
 			);
 		};

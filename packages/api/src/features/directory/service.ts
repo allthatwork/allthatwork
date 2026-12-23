@@ -192,10 +192,10 @@ export const directoryService = {
 				.from(schema.contactEmployment)
 				.where(and(eq(schema.contactEmployment.userId, userId), eq(schema.contactEmployment.contactId, id)))
 				// Undated rows first (a change of company adds one), then by end; one that only started counts as the newest.
-				// Ids grow with time, so the last one added comes first.
+				// A bare year ends after its own months. Ids grow with time, so the last one added comes first.
 				.orderBy(
 					sql`(${schema.contactEmployment.startedOn} is null and ${schema.contactEmployment.endedOn} is null) desc`,
-					sql`${schema.contactEmployment.endedOn} desc nulls first`,
+					sql`rpad(${schema.contactEmployment.endedOn}, 7, '-99') desc nulls first`,
 					sql`${schema.contactEmployment.startedOn} desc nulls last`,
 					desc(schema.contactEmployment.id),
 				),

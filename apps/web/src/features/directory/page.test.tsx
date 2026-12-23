@@ -131,6 +131,8 @@ const api = vi.hoisted(() => ({
 	deleteCompany: vi.fn(),
 	deleteContact: vi.fn(),
 	deleteAll: vi.fn(),
+	createCompany: vi.fn(),
+	createContact: vi.fn(),
 	watch: vi.fn(),
 	timeZone: "UTC",
 	width: 1200,
@@ -239,6 +241,8 @@ vi.mock("@/libs/orpc/client", () => {
 				deleteCompany: api.deleteCompany,
 				deleteContact: api.deleteContact,
 				deleteAllContacts: api.deleteAll,
+				createCompany: api.createCompany,
+				createContact: api.createContact,
 			},
 			boards: { watch: api.watch, unwatch: vi.fn() },
 		},
@@ -646,6 +650,55 @@ describe("both panes", () => {
 		fireEvent.click(within(detailPane()).getByRole("button", { name: "Edit company" }));
 		const dialog = await screen.findByRole("dialog", { name: "Edit company" });
 		expect((within(dialog).getByRole("textbox", { name: "Name" }) as HTMLInputElement).value).toBe("Northstar");
+	});
+
+	it("opens a contact just added, though the search would hide them", async () => {
+		const nora = person("nora", "Nora", "Quist");
+		api.createContact.mockImplementation(async () => {
+			api.contacts = [...api.contacts, nora];
+			api.contactDetail.set("nora", contactDetail(nora));
+			return nora;
+		});
+		mount({ tab: "contacts", contact: "maya" });
+		await shownHeading("Maya Chen");
+		fireEvent.change(screen.getByRole("searchbox", { name: "Search contacts" }), { target: { value: "maya" } });
+		await waitFor(() => expect(within(listPane("Contacts")).queryByRole("link", { name: /^Leo/ })).toBeNull());
+
+		fireEvent.click(screen.getByRole("button", { name: "Add contact" }));
+		const dialog = await screen.findByRole("dialog", { name: "Add contact" });
+		fireEvent.change(within(dialog).getByRole("textbox", { name: "First name" }), { target: { value: "Nora" } });
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+
+		await shownHeading("Nora Quist");
+		expect(at().contact).toBe("nora");
+		expect(row("Nora")).toBeTruthy();
+		expect(row("Leo")).toBeTruthy();
+	});
+
+	it("opens a company just added", async () => {
+		const verdant = company("verdant", "Verdant");
+		api.createCompany.mockImplementation(async () => {
+			api.companies = [...api.companies, verdant];
+			api.companyDetail.set("verdant", companyDetail(verdant, []));
+			return verdant;
+		});
+		mount({ tab: "companies", company: "northstar" });
+		await shownHeading("Northstar");
+		fireEvent.click(screen.getByRole("button", { name: "Add company" }));
+		const dialog = await screen.findByRole("dialog", { name: "Add company" });
+		fireEvent.change(within(dialog).getByRole("textbox", { name: "Name" }), { target: { value: "Verdant" } });
+		fireEvent.click(within(dialog).getByRole("button", { name: "Save" }));
+		await shownHeading("Verdant");
+		expect(at().company).toBe("verdant");
+	});
+
+	it("puts search and the account in its own header, so a phone's title sits where the other pages have it", async () => {
+		api.phone = true;
+		mount({ tab: "companies" });
+		const header = (await screen.findByRole("heading", { level: 1, name: "Directory" })).closest("header");
+		const actions = header?.querySelector<HTMLElement>("[data-phone-header-actions=page]");
+		expect(actions).toBeTruthy();
+		expect(within(actions as HTMLElement).getByRole("button", { name: "Add company" })).toBeTruthy();
 	});
 
 	it("keeps an invalid direct link's missing-record handling, with Try again and the list beside it", async () => {

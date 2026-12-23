@@ -741,6 +741,7 @@ suite("Directory migration and account boundaries", () => {
 			{ position: "Ended Jun 2024", startedOn: "2021-03", endedOn: "2024-06" },
 			{ position: "Started 2015", startedOn: "2015" },
 			{ position: "Ended Feb 2021", startedOn: "2018", endedOn: "2021-02" },
+			{ position: "Ended some time in 2021", startedOn: "2021-06", endedOn: "2021" },
 			{ position: "Second undated" },
 			{ position: "Ended 2018 too, started later", startedOn: "2017", endedOn: "2018" },
 		])
@@ -751,6 +752,7 @@ suite("Directory migration and account boundaries", () => {
 			["First undated", null, null],
 			["Started 2015", "2015", null],
 			["Ended Jun 2024", "2021-03", "2024-06"],
+			["Ended some time in 2021", "2021-06", "2021"],
 			["Ended Feb 2021", "2018", "2021-02"],
 			["Ended 2018 too, started later", "2017", "2018"],
 			["Ended 2018", null, "2018"],
