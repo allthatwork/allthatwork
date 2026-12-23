@@ -18071,6 +18071,7 @@ msgid "Original"
 msgstr "అసలైనది"
 
 #: src/features/applications/components/posting-dialog.tsx
+#: src/features/career/workspace/overview.tsx
 msgid "Original posting (PDF)"
 msgstr "అసలు ఉద్యోగ ప్రకటన (PDF)"
 
@@ -18483,6 +18484,7 @@ msgstr "మీ కీని అతికించండి"
 msgid "Pasted description"
 msgstr "అతికించబడిన వివరణ"
 
+#: src/features/career/workspace/overview.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Pasted posting"
 msgstr "జాబ్ పోస్టింగ్ అతికించబడింది"

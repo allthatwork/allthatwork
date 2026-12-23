@@ -28,7 +28,7 @@ import { readApplicationForm } from "../boards/forms";
 import { careerService } from "../career/service";
 import { unreadable, withinBudget } from "./draft";
 import { markedPages } from "./editor";
-import { buildError, CONNECTION_UNAVAILABLE } from "./errors";
+import { CONNECTION_UNAVAILABLE, requestError } from "./errors";
 import { ANSWERS_RERUNS } from "./limits";
 import { addUsage, callJson, callWriter } from "./model";
 import { isSkipped } from "./reviewed-data";
@@ -235,7 +235,7 @@ async function askWriter({
 			signal.throwIfAborted();
 			// The answers an earlier reply got right stay.
 			if (reason) {
-				reason = buildError(error);
+				reason = requestError(error);
 				// A finished build has no Retry and no Switch model to send the user to.
 				if (reason === CONNECTION_UNAVAILABLE) reason = WRITER_GONE;
 			}

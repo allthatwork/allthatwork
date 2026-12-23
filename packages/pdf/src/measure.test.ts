@@ -477,6 +477,50 @@ describe("measureResume", () => {
 		]);
 	});
 
+	describe("with a line both in the PDF's text and drawn", () => {
+		const lines = (read: string[], drawn: string[]) => {
+			const elements = drawn.map((textContent, index) => {
+				const element = text(20 + 15 * index, ENTRY);
+				return { ...element, children: [{ ...element.children[0], nodeType: "TextLine", textContent }] };
+			}) as unknown as ElementInfo[];
+			const { emDash } = measure({ layout: layoutOf(elements), pages: [pageOf(read)], pageMap: pageMapOf(780) }).checks;
+			return emDash.lines.map((line) => line.text);
+		};
+
+		it.each([
+			["other spaces", ["Honours \u2014 top"], ["Honours\u00a0\u2014  top"], ["Honours \u2014 top"]],
+			["what stands beside it", ["Uni \u2014 Campus Seattle, WA"], ["Uni \u2014 Campus"], ["Uni \u2014 Campus"]],
+			[
+				"another that starts the same",
+				["Uni \u2014 Campus", "Uni \u2014 Campus North"],
+				["Uni \u2014 Campus", "Uni \u2014 Campus North"],
+				["Uni \u2014 Campus", "Uni \u2014 Campus North"],
+			],
+			[
+				"a dash only the PDF's text has",
+				["Uni \u2014 Campus Lead \u2014 Platform"],
+				["Uni \u2014 Campus"],
+				["Uni \u2014 Campus Lead \u2014 Platform", "Uni \u2014 Campus"],
+			],
+		])("names a dash once, by the line drawn: %s", (_, read, drawn, named) => {
+			expect(lines(read, drawn)).toEqual(named);
+		});
+
+		it("never leaves a dash unnamed, nor names one line twice", () => {
+			const some = ["A \u2014 B", "A\u00a0\u2014 B", "A  \u2014 B C", "C \u2014 D A \u2014 B", "Plain"];
+			const upToTwo = [[], ...some.map((one) => [one]), ...some.flatMap((one) => some.map((two) => [one, two]))];
+			const plain = (line: string) => line.replace(/\s+/g, " ");
+			for (const read of upToTwo)
+				for (const drawn of upToTwo) {
+					const named = lines(read, drawn);
+					expect(new Set(named).size).toBe(named.length);
+					const longestFirst = named.toSorted((a, b) => b.length - a.length);
+					for (const line of [...read, ...drawn])
+						expect(longestFirst.reduce((rest, one) => rest.replaceAll(one, ""), plain(line))).not.toContain("\u2014");
+				}
+		});
+	});
+
 	it("reads the uncapped text, so a dash past a reader's line or character cap still counts", () => {
 		// The reader cut the line short (as the ATS line builder does past its caps); the uncapped text has the dash.
 		const long = `${"x".repeat(1_200)} Lead \u2014 Platform`;

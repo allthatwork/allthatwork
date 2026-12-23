@@ -406,6 +406,21 @@ it("opens the saved posting from the overview's header, like the application she
 	);
 });
 
+it.each([
+	{ kind: "linked", posting: { sourceUrl: "https://jobs.example.com/1" }, shown: "jobs.example.com/1 · saved Oct 8" },
+	{ kind: "pasted", posting: { jobDescription: "Build things." }, shown: "Pasted posting · saved Oct 8" },
+	{
+		kind: "uploaded",
+		posting: { postingFileUrl: "/uploads/posting.pdf", postingFileName: "harbor.pdf" },
+		shown: "harbor.pdf · saved Oct 8",
+	},
+	{ kind: "missing", posting: { jobDescription: " " }, shown: "Add a posting" },
+])("names a $kind posting in the overview's details", async ({ posting, shown }) => {
+	mount(undefined, { posting, overview: true });
+	const row = await screen.findByRole("button", { name: /^Posting/ });
+	expect(row.textContent?.replace(/[\u2066-\u2069]/g, "")).toContain(shown);
+});
+
 it("keeps an unsaved posting scoped to its application", async () => {
 	const { client } = mount();
 	await screen.findByRole("textbox", { name: "Job description" });

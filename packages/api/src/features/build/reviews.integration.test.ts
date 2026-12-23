@@ -376,6 +376,26 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-c")]).toEqual([1, 1, 1]);
 	}, 120_000);
 
+	it("says what to check when a reviewer's request fails without a status, and nothing about retrying the build", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		models.behave.set("made-up-a", [scored(72, "yes")]);
+		models.behave.set("made-up-b", [
+			() => {
+				throw new Error("socket hang up");
+			},
+		]);
+		models.behave.set("made-up-c", [scored(64, "maybe")]);
+		const using = registry();
+		const { id } = await start(using);
+
+		expect((await drive(id, using)).status).toBe("completed");
+		const output = (await reviewStep(id)).output as ReviewOutput;
+		expect(output.reviewers[1]).toMatchObject({
+			status: "failed",
+			reason: "The AI request failed. Check this connection in Settings → AI.",
+		});
+	}, 120_000);
+
 	it("sends each reviewer only the reviewer prompt with the posting and the resume's text, and the page images, with no system prompt", async () => {
 		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
 		models.behave.set("made-up-a", [scored(72, "yes")]);

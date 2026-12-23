@@ -21,7 +21,7 @@ import { careerService } from "../career/service";
 import { extractPdf } from "../resume/pdf-analysis";
 import { StepFailed } from "../runs/procedure";
 import { listFailure } from "./draft";
-import { buildError, REVIEW_TIMEOUT } from "./errors";
+import { requestError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { addUsage, budgetWaitedFor, callModel, ProviderLimited } from "./model";
 import { pageImages, withPageImages } from "./page-images";
@@ -343,7 +343,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		const gone = failure instanceof ORPCError && failure.code === "NOT_FOUND";
 		return save(reviewer, {
 			status: "failed",
-			reason: gone ? CONNECTION_GONE : failure ? buildError(failure) : NO_SCORE,
+			reason: gone ? CONNECTION_GONE : failure ? requestError(failure) : NO_SCORE,
 			answer: last?.text ?? null,
 			seenImages: last?.seenImages ?? null,
 			model: last?.model ?? reviewer.connection.model,

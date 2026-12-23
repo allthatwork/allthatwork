@@ -3,6 +3,7 @@ import { Trans } from "@lingui/react/macro";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useId, useRef, useState } from "react";
+import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -22,6 +23,7 @@ import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { SettingsRow, SettingsSection, TextAction } from "../section";
 import { ImportAccountDialog } from "./import/import-account-dialog";
 import { ListRow } from "@/components/calm/list-row";
+import { useCareerTime } from "@/features/career/shared";
 import { getAccountGeneration, getAccountId } from "@/libs/auth/account-scope";
 import { clearAccountData } from "@/libs/auth/clear-account-data";
 import { authClient } from "@/libs/auth/client";
@@ -35,6 +37,7 @@ type DataSectionProps = { openDeletion?: boolean };
 export function DataSection({ openDeletion = false }: DataSectionProps) {
 	const [deleting, setDeleting] = useState(openDeletion);
 	const [importing, setImporting] = useState(false);
+	const { timeZone } = useCareerTime();
 	const exportRequest = useRef<AbortController | null>(null);
 	useEffect(() => () => exportRequest.current?.abort(), []);
 
@@ -52,7 +55,7 @@ export function DataSection({ openDeletion = false }: DataSectionProps) {
 				);
 				if (request.signal.aborted || generation !== getAccountGeneration() || data.user.id !== accountId) return;
 				const zip = buildAccountZip(data);
-				const date = new Date().toISOString().slice(0, 10);
+				const date = dayKey(new Date(), timeZone);
 				downloadWithAnchor(new Blob([zip as BlobPart], { type: "application/zip" }), `allthatwork-${date}.zip`);
 				if (!data.uploads)
 					toast.add({

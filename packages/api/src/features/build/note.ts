@@ -142,6 +142,14 @@ function pageCheckSection(
 		length
 			? `**Length:** ${count(length.pageCount, "page", "pages")} for a target of ${length.targetPages}, the last page ${percent.format(length.lastPageFill)} full.`
 			: "",
+		latest?.baseText?.length
+			? [
+					"**Left as your base resume has it:**",
+					...latest.baseText.map((text) => `- ${text}`),
+					"",
+					"A build doesn't change this text. To change it, edit the base resume.",
+				].join("\n")
+			: "",
 		[
 			fits.draft ? `**Fit of the draft:** ${moved(fits.draft)}.` : "",
 			// The editor changed nothing and passed the pages: fit_editor's output is fit_draft's, and nothing moved again.

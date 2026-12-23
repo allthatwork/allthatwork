@@ -1,5 +1,6 @@
 import type { CalendarEntry } from "../calendar";
 import type { ApplicationSummary } from "../types";
+import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -346,10 +347,18 @@ function AgendaRow({ entry, now }: { entry: CalendarEntry; now: Date }) {
 	const lateDays = daysBetween(entry.at, now, timeZone);
 	const late = plural(lateDays, { one: "# day overdue", other: "# days overdue" });
 
-	let what: string;
+	let what: ReactNode;
 	let detail = "";
 	if (entry.kind === "interview") {
-		what = `${interviewStepTitle(entry.interview.kind)} · ${time}–${clock(entry.end)}`;
+		// The range stays whole, on a line of its own when the kind leaves no room beside it.
+		what = (
+			<>
+				{interviewStepTitle(entry.interview.kind)} ·{" "}
+				<span className="whitespace-nowrap">
+					{time}–{clock(entry.end)}
+				</span>
+			</>
+		);
 		const people = entry.interview.participants.map((person) => person.name).filter(Boolean);
 		detail =
 			people.length > 0
