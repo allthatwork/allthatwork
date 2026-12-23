@@ -7,17 +7,8 @@ import { useBuild, useLatestBuild } from "./queries";
 import { useCareerTime } from "@/features/career/shared";
 
 const copy = z.object({ copyId: z.string() });
-const reviewer = z.object({ letter: z.string(), verdict: z.enum(["no", "maybe"]), reason: z.string().trim().min(1) });
-const round = z.object({ reviewers: z.array(z.unknown()) });
-
-const outputOf = (run: Build, key: string) =>
-	run.steps.find((step) => step.key === key && step.status === "done")?.output;
-
-/** The reviewers of the build's last round that didn't say yes, each with its reason. */
-function remarksOf(run: Build) {
-	const last = ["review_2", "review_1"].flatMap((key) => round.safeParse(outputOf(run, key)).data ?? [])[0];
-	return (last?.reviewers ?? []).flatMap((row) => reviewer.safeParse(row).data ?? []);
-}
+const copyOf = (run: Build) =>
+	copy.safeParse(run.steps.find((step) => step.key === "setup" && step.status === "done")?.output).data?.copyId;
 
 type LeftOpenProps = { applicationId: string; resumeId: string };
 
@@ -34,10 +25,9 @@ type RemarksProps = LeftOpenProps & { id: string };
 function Remarks({ id, applicationId, resumeId }: RemarksProps) {
 	const { run } = useBuild(id);
 	const time = useCareerTime();
-	if (run?.status !== "completed" || copy.safeParse(outputOf(run, "setup")).data?.copyId !== resumeId) return null;
-	const remarks = remarksOf(run);
-	if (remarks.length === 0) return null;
-	const { finishedAt } = run.display;
+	if (run?.status !== "completed" || copyOf(run) !== resumeId) return null;
+	const { finishedAt, leftOpen = [] } = run.display;
+	if (leftOpen.length === 0) return null;
 	return (
 		<section className="mb-5 grid gap-1.5 border-b border-line pb-4 text-sm/[21px] wrap-anywhere">
 			<div className="flex items-center gap-2">
@@ -48,7 +38,7 @@ function Remarks({ id, applicationId, resumeId }: RemarksProps) {
 				{finishedAt && <span className="shrink-0 text-xs text-ink-3">{time.when(finishedAt)}</span>}
 			</div>
 			<ul className="grid gap-1.5">
-				{remarks.map(({ letter, reason }) => (
+				{leftOpen.map(({ letter, remark: reason }) => (
 					<li key={letter}>
 						<Trans>
 							Reviewer {letter}: {reason}

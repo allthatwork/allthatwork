@@ -431,7 +431,6 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 // Application builds put Rebuild beside the heading. Inline conversations keep it with the results.
 export const RebuildSlot = createContext<HTMLSpanElement | null>(null);
 
-/** Whether a new build can start here: the server and the account build, with a tested connection. */
 type RebuildProps = { busy: boolean; queue: () => void };
 
 function Rebuild({ busy, queue }: RebuildProps) {

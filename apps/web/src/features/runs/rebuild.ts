@@ -5,12 +5,13 @@ import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/u
 import { useConfirm } from "@/hooks/use-confirm";
 import { orpc } from "@/libs/orpc/client";
 
-/** Whether All That Work's own builds are on for the account, with a model to run them. */
+/** Whether All That Work's own builds are on for the account, with a model to run them. Undefined until that is known. */
 export function useCanBuild() {
 	const { flags } = useRouteContext({ strict: false });
 	const profile = useQuery(orpc.career.profile.queryOptions());
-	const { hasUsableProvider } = useHasUsableAiProvider();
-	return !!flags?.builtInBuilds && profile.isSuccess && profile.data.builtInBuilds && hasUsableProvider;
+	const { hasUsableProvider, isUnavailable } = useHasUsableAiProvider();
+	if (!flags?.builtInBuilds || (profile.isSuccess && !profile.data.builtInBuilds)) return false;
+	return profile.isSuccess && !isUnavailable ? hasUsableProvider : undefined;
 }
 
 /** Every Rebuild asks first: a new build writes over the last one's resume. */

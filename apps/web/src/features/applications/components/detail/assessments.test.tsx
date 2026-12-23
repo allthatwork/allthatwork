@@ -6,7 +6,7 @@ import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const api = vi.hoisted(() => ({ update: vi.fn(), confirm: vi.fn(), builtIn: true }));
+const api = vi.hoisted(() => ({ update: vi.fn(), confirm: vi.fn(), builtIn: true as boolean | undefined }));
 vi.mock("@tanstack/react-router", () => ({
 	Link: () => null,
 	useRouteContext: () => ({ session: { user: { timezone: "Pacific/Kiritimati" } } }),
@@ -88,7 +88,11 @@ it("labels only a review that ran and says it isn't independent", () => {
 	expect(badge.previousElementSibling?.textContent).toBe("model · yes");
 });
 
-it("asks before Rebuild queues a built-in build", async () => {
+it.each<[string, boolean | undefined]>([
+	["a built-in build", true],
+	["a build while the account's settings load", undefined],
+])("asks before Rebuild queues %s", async (_name, builtIn) => {
+	api.builtIn = builtIn;
 	const application = {
 		id: "application",
 		targetingBuildStatus: "built",

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { readReviewScore } from "./scores";
+import { REVIEW_REMARK_MAX } from "./limits";
+import { readReviewRemark, readReviewScore } from "./scores";
 
 describe("readReviewScore", () => {
 	it("reads the format lines with markdown and a tilde around them", () => {
@@ -100,5 +101,54 @@ describe("readReviewScore", () => {
 			verdict: null,
 			from: null,
 		});
+	});
+});
+
+describe("readReviewRemark", () => {
+	const FORMAT = "\n\nFIT: 64%\nINTERVIEW: maybe";
+
+	it("takes the words beside the interview question", () => {
+		expect(
+			readReviewRemark(
+				`## Fit\n\nAbout 64%. Strong made-up platform work.\n\nWould I schedule an interview? Maybe, the made-up scale is never named.${FORMAT}`,
+			),
+		).toBe("Maybe, the made-up scale is never named.");
+	});
+
+	it("adds the reason below a bare answer, on the question's line or under its heading", () => {
+		const reason = "The summary never says how large the made-up farm was.";
+		expect(readReviewRemark(`Schedule an interview? **Maybe**\n\n${reason}${FORMAT}`)).toBe(`Maybe. ${reason}`);
+		expect(readReviewRemark(`## Would I Schedule an Interview?\n\n**No.**\n\n- ${reason}${FORMAT}`)).toBe(
+			`No. ${reason}`,
+		);
+	});
+
+	it("reads the line that decides when the question isn't repeated", () => {
+		expect(
+			readReviewRemark(
+				`The made-up experience is broad.\n\nI would not schedule an interview until the dates are clear.${FORMAT}`,
+			),
+		).toBe("I would not schedule an interview until the dates are clear.");
+	});
+
+	it("falls back to the first line that says something, past headings and labels", () => {
+		expect(readReviewRemark(`# Review\n\n**Concerns**\n\n1. The *made-up* certificate has \`no\` date.${FORMAT}`)).toBe(
+			"The made-up certificate has no date.",
+		);
+	});
+
+	it("keeps whole sentences within the limit, and cuts one that is longer at a word", () => {
+		const first = "Maybe, because the made-up scale is missing.";
+		const long = `It ${"goes on and ".repeat(40)}ends.`;
+		expect(readReviewRemark(`Schedule an interview? ${first} ${long}`)).toBe(first);
+		const cut = readReviewRemark(`Schedule an interview? Maybe. ${long}`) ?? "";
+		expect(cut).toMatch(/^Maybe\. It goes on .*\w…$/);
+		expect(cut.length).toBeLessThanOrEqual(REVIEW_REMARK_MAX + 1);
+	});
+
+	it("says nothing for an answer that is only its scores, or empty", () => {
+		expect(readReviewRemark("FIT: 64%\nINTERVIEW: maybe")).toBeNull();
+		expect(readReviewRemark("**Fit:** 64%\n\n**Interview:** maybe")).toBeNull();
+		expect(readReviewRemark("")).toBeNull();
 	});
 });

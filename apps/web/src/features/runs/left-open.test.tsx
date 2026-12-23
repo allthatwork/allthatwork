@@ -18,18 +18,17 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 vi.mock("@/libs/orpc/client", () => ({ client: { runs: { get: api.get, forApplication: api.list } }, orpc: {} }));
 
-const review = (letter: string, verdict: string | null, reason: string | null) => ({ letter, verdict, reason });
-type Rounds = { review_1?: unknown; review_2?: unknown; status?: string; copyId?: string };
+type Finished = { leftOpen?: { letter: string; remark: string }[]; status?: string; copyId?: string };
 
-function show({ status = "completed", copyId = "resume", ...rounds }: Rounds) {
+function show({ leftOpen, status = "completed", copyId = "resume" }: Finished) {
 	api.list.mockResolvedValue([{ id: "run", procedure: "resume-package", status }]);
 	api.get.mockResolvedValue({
 		id: "run",
 		applicationId: "job",
 		procedure: "resume-package",
 		status,
-		display: { finishedAt: new Date("2026-12-22T06:31:00Z"), pause: null },
-		steps: Object.entries({ setup: { copyId }, ...rounds }).map(([key, output]) => ({ key, output, status: "done" })),
+		display: { finishedAt: new Date("2026-12-22T06:31:00Z"), pause: null, leftOpen },
+		steps: [{ key: "setup", output: { copyId }, status: "done" }],
 	});
 	return render(<LeftOpen applicationId="job" resumeId="resume" />, {
 		wrapper: ({ children }) => (
@@ -46,21 +45,17 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const leftOpen = [
+	{ letter: "B", remark: "The summary could say more." },
+	{ letter: "C", remark: "Name the scale." },
+];
+
 it("lists what the last round's reviewers left open, with the way to the build's steps", async () => {
-	show({
-		review_1: { reviewers: [review("A", "no", "Too long.")] },
-		review_2: {
-			reviewers: [
-				review("A", "yes", "Good now."),
-				review("B", "maybe", "The summary could say more."),
-				review("C", null, null),
-				review("D", "no", " "),
-			],
-		},
-	});
+	show({ leftOpen });
 	expect(await screen.findByRole("heading", { name: "Left open by the build" })).toBeVisible();
 	expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
 		"Reviewer B: The summary could say more.",
+		"Reviewer C: Name the scale.",
 	]);
 	expect(screen.getByRole("link", { name: "See the steps" })).toHaveAttribute(
 		"href",
@@ -68,18 +63,13 @@ it("lists what the last round's reviewers left open, with the way to the build's
 	);
 });
 
-it("reads the first round when the second was skipped", async () => {
-	show({ review_1: { reviewers: [review("A", "maybe", "Name the scale.")] }, review_2: { skipped: "No edits." } });
-	expect(await screen.findByText("Reviewer A: Name the scale.")).toBeVisible();
-});
-
-it.each<[string, Rounds]>([
-	["every reviewer said yes", { review_1: { reviewers: [review("A", "yes", "Good.")] } }],
-	["the build made another resume", { copyId: "other", review_1: { reviewers: [review("A", "no", "Too long.")] } }],
-	["a newer build is running", { status: "running", review_1: { reviewers: [review("A", "no", "Too long.")] } }],
-])("shows nothing when %s", async (_name, rounds) => {
-	const { container } = show(rounds);
-	await waitFor(() => expect(rounds.status ? api.list : api.get).toHaveBeenCalled());
+it.each<[string, Finished]>([
+	["the build left nothing open", {}],
+	["the build made another resume", { copyId: "other", leftOpen }],
+	["a newer build is running", { status: "running", leftOpen }],
+])("shows nothing when %s", async (_name, finished) => {
+	const { container } = show(finished);
+	await waitFor(() => expect(finished.status ? api.list : api.get).toHaveBeenCalled());
 	await new Promise((resolve) => setTimeout(resolve, 20));
 	expect(container).toBeEmptyDOMElement();
 });

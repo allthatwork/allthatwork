@@ -181,8 +181,8 @@ function Rebuild({ queue }: RebuildProps) {
 	return (
 		<TextButton
 			onClick={async () => {
-				// An outside agent's build is its own to explain.
-				if (!builtIn || (await confirmRebuild())) queue();
+				// An outside agent's build is its own to explain, once it's known to be one.
+				if (builtIn === false || (await confirmRebuild())) queue();
 			}}
 		>
 			<Trans>Rebuild</Trans>

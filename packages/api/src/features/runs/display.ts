@@ -3,7 +3,7 @@ import type { NoteOutputs } from "../build/note";
 import type { FindOutput } from "../search/roles";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { RunNoteCode, RunPause, RunSummary } from "@reactive-resume/schema/runs";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import { reviewerLetter } from "@reactive-resume/ai/build-models";
 import {
@@ -20,6 +20,7 @@ import { buildClassificationSchema } from "@reactive-resume/schema/build";
 import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
 import { activeApplications } from "../applications/access";
 import { RESUME_PACKAGE } from "../build/procedure";
+import { readReviewRemark } from "../build/scores";
 import { isLive } from "../documents/live";
 import { INTERVIEW_PREP } from "../interview-prep/procedure";
 import { ROLE_SEARCH } from "../search/procedure";
@@ -390,6 +391,36 @@ async function deliveredResume(tx: DbOrTx, run: Run, current: ReadonlyMap<string
 	}
 }
 
+const lastRound = z.object({ round: z.int().positive(), sha256: z.string().min(1) });
+
+/**
+ * What the last review round of a finished build left open: a line from each answer that said no or maybe. The steps
+ * save only the scores, so the words come from the reviewers' own rows.
+ */
+async function leftOpen(tx: DbOrTx, run: Run, current: ReadonlyMap<string, unknown>) {
+	const last = ["review_2", "review_1"].flatMap((key) => lastRound.safeParse(current.get(key)).data ?? [])[0];
+	if (!last) return [];
+	const r = careerBuildReview;
+	const rows = await tx
+		.select({ letter: r.letter, answer: r.answer })
+		.from(r)
+		.where(
+			and(
+				eq(r.runId, run.id),
+				eq(r.userId, run.userId),
+				eq(r.round, last.round),
+				eq(r.pdfSha256, last.sha256),
+				eq(r.status, "ran"),
+				inArray(r.verdict, ["no", "maybe"]),
+			),
+		)
+		.orderBy(sql`length(${r.letter})`, r.letter);
+	return rows.flatMap(({ letter, answer }) => {
+		const remark = answer && readReviewRemark(answer);
+		return remark ? [{ letter, remark }] : [];
+	});
+}
+
 export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: ReadonlyMap<string, unknown>) {
 	const build = run.procedure === RESUME_PACKAGE;
 	const search = run.procedure === ROLE_SEARCH;
@@ -418,6 +449,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		(first, s) => (s.startedAt && (!first || s.startedAt < first) ? s.startedAt : first),
 		null,
 	);
+	const open = done ? await leftOpen(tx, run, current) : [];
 	const display = {
 		subject: job ? { company: job.company, role: job.role } : null,
 		startedAt,
@@ -431,6 +463,7 @@ export async function presentRun(tx: DbOrTx, run: Run, steps: Step[], current: R
 		...(failed && search && !(await canRetrySearch(tx, run)) ? { retryable: false } : {}),
 		pause: pause ? pauseInfo(pause, build) : null,
 		switch: await modelSwitch(tx, run, steps),
+		...(open.length ? { leftOpen: open } : {}),
 		delivered: {
 			resumeId: notes ? await deliveredResume(tx, run, current) : null,
 			targetingNote: hasNote(job?.notes, notes),

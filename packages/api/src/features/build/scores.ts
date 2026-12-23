@@ -1,4 +1,10 @@
-import { DIGITS_PER_SCRIPT, PERCENT_MAX, REVIEW_SCORE_READING as READING } from "./limits";
+import {
+	DIGITS_PER_SCRIPT,
+	PERCENT_MAX,
+	REVIEW_REMARK_MAX,
+	REVIEW_REMARK_MIN_WORDS,
+	REVIEW_SCORE_READING as READING,
+} from "./limits";
 
 /**
  * A reviewer's fit and interview verdict, read from the answer itself, ported from Dorel's `review_scores.py`
@@ -199,4 +205,69 @@ export function readReviewScore(answer: string): ReviewScore {
 	fit ??= fallbackFit(text);
 	verdict ??= fallbackVerdict(text);
 	return { fit, verdict, from: fit !== null || verdict ? "fallback" : null };
+}
+
+/** One line of an answer as plain text: no list or heading marks, no table bars, no bold. */
+const plain = (line: string) =>
+	line
+		.replace(/^\s*(?:>\s*)*(?:#+\s+|[-*+\u2022]\s+|\p{Nd}+[.)]\s+)?/u, "")
+		.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+		.replace(/[*`|]+|(?<![\p{L}\p{Nd}])_+|_+(?![\p{L}\p{Nd}])/gu, " ")
+		.replace(/\s+/g, " ")
+		.replace(/ (?=[.,;:!?])/g, "")
+		.replace(/^[\s:\u2013\u2014-]+/, "")
+		.trim();
+
+const words = (text: string) => text.split(" ").filter((word) => /\p{L}/u.test(word)).length;
+/** A line that says something: not a heading, a label, a format line or a fit. */
+const says = (line: string) => {
+	const text = plain(line);
+	if (/^\s*#/.test(line) || /[:?]$/.test(text) || /^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*$/.test(line)) return false;
+	if (FIT_LINE.test(line) || INTERVIEW_LINE.test(line)) return false;
+	return words(text) > (FIT_NEAR.test(line) ? READING.headingWords : 1);
+};
+
+/** Whole sentences up to `REVIEW_REMARK_MAX`, or the first one cut at a word. */
+function shorten(text: string) {
+	let kept = "";
+	for (const { segment } of new Intl.Segmenter("en", { granularity: "sentence" }).segment(text)) {
+		if ((kept + segment).trimEnd().length > REVIEW_REMARK_MAX) break;
+		kept += segment;
+	}
+	if (words(kept) >= REVIEW_REMARK_MIN_WORDS || kept.trimEnd() === text) return kept.trimEnd();
+	const cut = text.slice(0, REVIEW_REMARK_MAX);
+	return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}\u2026`;
+}
+
+/**
+ * What an answer says beside its interview decision, in the reviewer's own words and as one short line: the text
+ * after "Would I schedule an interview?" with the line after it when that is only a yes, no or maybe; else the line
+ * that decides; else the first line that says something. Null when the answer is nothing but its scores.
+ */
+export function readReviewRemark(answer: string): string | null {
+	const all = lines(answer.replace(TEMPLATE, ""));
+	const next = (from: number) => all.slice(from, from + READING.answerLines).find((line) => plain(line));
+	for (const [i, line] of all.entries()) {
+		if (!CUE.test(line)) continue;
+		for (const match of [...line.matchAll(QUESTION), ...line.matchAll(LABEL)]) {
+			let at = i;
+			let said = plain(line.slice(match.index + match[0].length));
+			if (!said) {
+				const below = next(i + 1);
+				if (!below) continue;
+				at = all.indexOf(below, i + 1);
+				said = plain(below);
+			}
+			if (!decision(said)) continue;
+			if (words(said) <= READING.headingWords) {
+				const why = next(at + 1);
+				if (!why || !says(why)) continue;
+				said = `${said.replace(/[\s,;:\u2013\u2014-]+$/, "").replace(/(?<![.!?])$/, ".")} ${plain(why)}`;
+			}
+			return shorten(said);
+		}
+	}
+	const deciding = all.find((line) => says(line) && /interview|schedul|\bscreen/i.test(line) && decision(line));
+	const line = deciding ?? all.find(says);
+	return line ? shorten(plain(line)) : null;
 }

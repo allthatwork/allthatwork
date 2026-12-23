@@ -107,3 +107,7 @@ export const DIGITS_PER_SCRIPT = 10;
  * lines, and how many lines after a fit heading or an interview question hold their answer.
  */
 export const REVIEW_SCORE_READING = { softeners: 3, clauses: 4, headingWords: 6, fitLines: 2, answerLines: 3 };
+/** The most characters of a reviewer's own words a finished build shows beside its no or maybe: about three lines. */
+export const REVIEW_REMARK_MAX = 280;
+/** The fewest words such a line may stop at: a bare "Maybe." says less than the start of the sentence after it. */
+export const REVIEW_REMARK_MIN_WORDS = 3;
