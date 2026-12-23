@@ -5733,7 +5733,7 @@ msgstr ""
 msgid "Build steps"
 msgstr ""
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Build this resume again?"
 msgstr ""
 
@@ -20031,6 +20031,7 @@ msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr ""
 
@@ -25547,7 +25548,7 @@ msgstr ""
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "ସାକ୍ଷାତକାର ଦିନର ସକାଳ ବିତିଯାଇଛି, ତେଣୁ ବ୍ରିଫିଂ ଏବେ ଚାଲୁଛି।"
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 msgstr ""
 

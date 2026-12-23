@@ -5733,7 +5733,7 @@ msgstr "Build status"
 msgid "Build steps"
 msgstr "Build steps"
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Build this resume again?"
 msgstr "Build this resume again?"
 
@@ -20030,6 +20030,7 @@ msgstr "Reasoning"
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr "Rebuild"
 
@@ -25546,7 +25547,7 @@ msgstr "The models chosen for this run can't be read. Start the build over."
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "The morning of the interview has passed, so the briefing runs now."
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 msgstr "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 

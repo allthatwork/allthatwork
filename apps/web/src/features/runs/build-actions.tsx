@@ -4,7 +4,7 @@ import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { ORPCError } from "@orpc/client";
 import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { createContext, use, useId, useLayoutEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
@@ -12,15 +12,15 @@ import { Textarea } from "@reactive-resume/ui/components/textarea";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { announceBuild, detailKey, refreshBuild, refreshReports } from "./build-updates";
 import { active, isSearch, latestBuild, useBuildScope, useLatestBuild } from "./queries";
+import { useCanBuild, useConfirmRebuild } from "./rebuild";
 import { SwitchModel, useModelSwitch } from "./switch-model";
 import { failureText, pauseText, stepNameOf } from "./words";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { useCareerTime } from "@/features/career/shared";
-import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { useConfirm } from "@/hooks/use-confirm";
 import { toastError } from "@/libs/error-message";
-import { client, orpc } from "@/libs/orpc/client";
+import { client } from "@/libs/orpc/client";
 
 type Action =
 	| { kind: "retry" | "cancel" | "rebuild" | "start-over" }
@@ -122,6 +122,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 	const postingId = useId();
 	const [posting, setPosting] = useState("");
 	const confirm = useConfirm();
+	const confirmRebuild = useConfirmRebuild();
 	const cache = useQueryClient();
 	const { accountId, generation, current } = useBuildScope();
 	const latest = useLatestBuild(applicationId);
@@ -160,14 +161,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 				}))
 			)
 				return;
-			if (
-				action.kind === "rebuild" &&
-				!(await confirm(t`Build this resume again?`, {
-					description: t`The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history.`,
-					confirmText: t`Rebuild`,
-				}))
-			)
-				return;
+			if (action.kind === "rebuild" && !(await confirmRebuild())) return;
 			if (!mounted.current || !current()) return;
 			const options = { context: { accountId } };
 			// A second window may have resumed this step, saved a posting or queued another package.
@@ -438,13 +432,6 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 export const RebuildSlot = createContext<HTMLSpanElement | null>(null);
 
 /** Whether a new build can start here: the server and the account build, with a tested connection. */
-function useCanBuild() {
-	const { flags } = useRouteContext({ strict: false });
-	const profile = useQuery(orpc.career.profile.queryOptions());
-	const { hasUsableProvider } = useHasUsableAiProvider();
-	return !!flags?.builtInBuilds && profile.isSuccess && profile.data.builtInBuilds && hasUsableProvider;
-}
-
 type RebuildProps = { busy: boolean; queue: () => void };
 
 function Rebuild({ busy, queue }: RebuildProps) {

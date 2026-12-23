@@ -5789,7 +5789,7 @@ msgstr ""
 msgid "Build steps"
 msgstr "Schritte der Erstellung"
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Build this resume again?"
 msgstr ""
 
@@ -20161,6 +20161,7 @@ msgstr ""
 # machine-translated
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr "Neu erstellen"
 
@@ -25736,7 +25737,7 @@ msgstr "Die für diesen Lauf gewählten Modelle sind nicht lesbar. Beginnen Sie 
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "Der Morgen des Interviews ist vorbei, daher läuft das Briefing jetzt."
 
-#: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 msgstr ""
 
