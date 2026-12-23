@@ -220,6 +220,10 @@ export function CheckPageLayer({ pageIndex, pageMap, document, pageScale }: Chec
 	);
 }
 
+/** The canvas's own color behind what floats over it, a little past its text: unseen until a page scrolls under it. */
+const OVER_PAGE =
+	"rounded-xs bg-(--canvas) shadow-[0_0_0_6px_var(--canvas)] [--canvas:var(--sunken)] hover:bg-(--canvas) active:bg-(--canvas) dark:[--canvas:var(--raised)]";
+
 /** "What a person sees / What a parser reads", floating over the canvas in Check. Switching is instant. */
 export function PageViewToggle() {
 	const view = useEditorStore((state) => state.pageView);
@@ -246,7 +250,10 @@ export function PageViewToggle() {
 			{writing && (
 				<span
 					data-check-writing-caption
-					className="pointer-events-none absolute inset-x-0 top-3.5 text-center t-mono text-ink-3"
+					className={cn(
+						"pointer-events-none absolute inset-x-0 top-3.5 z-10 mx-auto w-fit text-center t-mono text-ink-3",
+						OVER_PAGE,
+					)}
 				>
 					<Plural
 						value={pending}
@@ -256,7 +263,12 @@ export function PageViewToggle() {
 				</span>
 			)}
 			{view === "parser" && (
-				<span className="pointer-events-none absolute inset-x-0 top-3.5 text-center t-mono text-ink-3">
+				<span
+					className={cn(
+						"pointer-events-none absolute inset-x-0 top-3.5 z-10 mx-auto w-fit text-center t-mono text-ink-3",
+						OVER_PAGE,
+					)}
+				>
 					<Trans>What a parser reads · page 1 of {i18n.number(Math.max(1, count))}</Trans>
 				</span>
 			)}
@@ -264,7 +276,7 @@ export function PageViewToggle() {
 			{tab === "match" && view === "page" && highlightTerm ? (
 				<span
 					data-check-page-toggle
-					className="absolute end-[calc(50%-310px)] top-[13px] t-small text-ink-2 max-sm:end-4"
+					className={cn("absolute end-[calc(50%-310px)] top-[13px] z-10 t-small text-ink-2 max-sm:end-4", OVER_PAGE)}
 				>
 					<Trans>“{highlightTerm}”</Trans>
 					{" · "}
@@ -277,6 +289,7 @@ export function PageViewToggle() {
 					size="sm"
 					className={cn(
 						"absolute end-[calc(50%-310px)] top-3 z-10 h-5 gap-1.5 p-0 text-[13px]/5 text-accent-text max-sm:end-4",
+						OVER_PAGE,
 						view === "parser" && "end-[calc(50%-350px)]",
 						// Beside the caption at the canvas's end when there's room, under it when there isn't.
 						writing && "top-10 xl:end-4 xl:top-3",
