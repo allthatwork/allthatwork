@@ -220,16 +220,16 @@ async function assertCardStillFailed(tx: DbOrTx, run: typeof tables.careerRun.$i
 }
 
 /**
- * Lets a build's round paused on its limited reviewers ask them again at once instead of at the time the provider gave:
+ * Lets a round paused on its limited reviewers ask them again at once instead of at the time the provider gave:
  * the person may have raised the limit. `limitedSince` and `failures` stay, so the 24 hours still count from the first.
  */
-async function askLimitedReviewersNow(tx: DbOrTx, runId: string, stepKey: string) {
+async function askLimitedReviewersNow(tx: DbOrTx, runId: string, procedure: string, stepKey: string) {
 	const step = tables.careerRunStep;
 	const [setup] = await tx
 		.select({ output: step.output })
 		.from(step)
 		.where(and(eq(step.runId, runId), eq(step.key, "setup")));
-	const round = reviewRound(stepKey, setup?.output);
+	const round = reviewRound(procedure, stepKey, setup?.output);
 	if (round === null) return;
 	const review = tables.careerBuildReview;
 	await tx
@@ -339,8 +339,7 @@ export const runsService = {
 				}
 				// A switch asks only the reviewer it names; the others wait for their own limits.
 				if (model) await switchModel(tx, run, await stepsOf(tx, run.id), model, to);
-				else if (run.procedure === RESUME_PACKAGE && pause.kind === "provider-limit")
-					await askLimitedReviewersNow(tx, run.id, pause.step);
+				else if (pause.kind === "provider-limit") await askLimitedReviewersNow(tx, run.id, run.procedure, pause.step);
 				const deliver = await reportRun(tx, userId, runId, conversation ? "posting-reply" : "resume");
 				await tx
 					.update(step)

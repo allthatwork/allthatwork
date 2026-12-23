@@ -484,7 +484,11 @@ export const interviewReviewSchema = z.object({
 		source: z.enum(["sent", "picked"]),
 		name: z.string(),
 		date: z.iso.datetime({ offset: true }),
+		/** The picked resume. Missing for the sent one, which the application names, and on reviews from before it was kept. */
+		id: z.string().optional(),
 	}),
+	/** When the resume was sent, which the changes count from. Missing on reviews from before it was kept. */
+	since: z.iso.datetime({ offset: true }).optional(),
 	/** Every reviewer of the round; fit and verdict are null for one that gave no answer. */
 	reviewers: z
 		.array(

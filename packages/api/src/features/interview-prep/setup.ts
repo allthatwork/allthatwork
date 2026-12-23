@@ -11,7 +11,7 @@ import { runReviewRound } from "../build/reviews";
 import { readLineup } from "../build/setup";
 import { careerService } from "../career/service";
 import { StepFailed } from "../runs/procedure";
-import { NO_POSTING, NO_SENT_RESUME } from "./procedure";
+import { INTERVIEW_GONE, NO_POSTING, NO_SENT_RESUME, RESUME_GONE, REVIEW_ROUND } from "./procedure";
 
 export type SetupOutput = Awaited<ReturnType<typeof setup>>["output"];
 
@@ -28,8 +28,6 @@ export const startInputSchema = z.object({
 /** Whether the run was started by a schedule. */
 export const isScheduled = (run: StepContext["run"]) => startInputSchema.parse(run.input).scheduled;
 
-export const REVIEW_ROUND = 1;
-
 /** Knowledge as the AI may read it for this application now; the run fails when the job or the interview is gone. */
 export async function readKnowledge(userId: string, applicationId: string | null, interviewId: string) {
 	if (!applicationId) throw new StepFailed("This review has no application.");
@@ -38,8 +36,7 @@ export async function readKnowledge(userId: string, applicationId: string | null
 		const context = await careerService.context({ userId, applicationId });
 		if (!context.application) throw new StepFailed("The application is gone.");
 		const interview = context.application.activity.find((entry) => entry.id === interviewId);
-		if (interview?.type !== "interview")
-			throw new StepFailed("The interview is no longer on this application. Start the review again.");
+		if (interview?.type !== "interview") throw new StepFailed(INTERVIEW_GONE);
 		return { ...context, application: context.application, interview };
 	} catch (error) {
 		if (error instanceof ORPCError && error.code === "NOT_FOUND") throw new StepFailed("The application is gone.");
@@ -75,7 +72,7 @@ async function readResume(userId: string, sentVersionId: string | null, pickedId
 		db.select({ pages: user.resumePages }).from(user).where(eq(user.id, userId)),
 	]);
 	const read = pickedId ? picked : sent;
-	if (!read) throw new StepFailed(pickedId ? "The resume you picked is gone. Pick another one." : NO_SENT_RESUME);
+	if (!read) throw new StepFailed(pickedId ? RESUME_GONE : NO_SENT_RESUME);
 	const data = parseResumeData(read.data);
 	return {
 		since: (sent ?? read).date.toISOString(),

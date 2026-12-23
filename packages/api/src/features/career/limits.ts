@@ -37,6 +37,9 @@ export const RUN_REVIEWERS_MAX = 20;
 export const CHAT_POSTING_MIN_CHARS = 120;
 export const POSTING_LINK_LABEL_MAX = 40;
 
+/** The user's own words that ask for a resume review, as the assistant quotes them: a request, not a whole message. */
+export const REVIEW_REQUEST_MAX = 500;
+
 /** Roles of each kind, shown and left out, that one chat lookup returns, and the JSON characters they may take. */
 export const FOUND_ROLES_MAX = 50;
 export const FOUND_ROLES_CHARS = 20_000;

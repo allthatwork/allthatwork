@@ -12,7 +12,7 @@ import { cutText } from "../ai/tolerant";
 import { activeApplications } from "../applications/access";
 import { companyOf } from "../search/visible";
 import { FOUND_ROLES_CHARS, FOUND_ROLES_MAX, POSTING_START_CHARS } from "./limits";
-import { runTools, canResume, type RunContext } from "./run-tools";
+import { runTools, canResume, canStartReview, reviewTools, type RunContext } from "./run-tools";
 import { careerService, modelFact } from "./service";
 
 type CareerToolsInput = RunContext & {
@@ -154,6 +154,14 @@ export function buildCareerInstructions(
 			/{{#RESUME_RUN}}([\s\S]*?){{\/RESUME_RUN}}/g,
 			input.shareMemory && canResume({ ...input, applicationId: context.application?.id }) ? "$1" : "",
 		)
+		.replace(
+			/{{#START_REVIEW}}([\s\S]*?){{\/START_REVIEW}}/g,
+			input.shareApplication &&
+				input.shareMemory &&
+				canStartReview({ ...input, applicationId: context.application?.id })
+				? "$1"
+				: "",
+		)
 		.replace(/\{\{(\w+)\}\}/g, (match, key: string) => fill[key] ?? match);
 }
 
@@ -185,6 +193,8 @@ export function buildCareerTools(input: CareerToolsInput): ToolSet {
 					.limit(input.context.limits.coachInterviews);
 			},
 		});
+	// The review reads the application and Knowledge, so both are shared with the message that asks for it.
+	if (input.shareApplication && input.shareMemory) Object.assign(tools, reviewTools({ ...input, ...scope }));
 	if (input.shareMemory) {
 		Object.assign(tools, runTools({ ...input, ...scope }));
 		tools.read_found_roles = tool({

@@ -17,6 +17,7 @@ import { getLocaleMessages } from "@/libs/locale";
 /** Stands in for the server's English, so a sentence can't pass by falling back to it. */
 const FALLBACK = "The server's own sentence";
 const count = fc.nat({ max: 5000 });
+const company = fc.constantFrom("Halden", "Fennel & Söhne", "{0} <b>");
 
 const failureValues: fc.Arbitrary<Required<RunFailureValues>> = fc.record({
 	status: fc.integer({ min: 400, max: 599 }),
@@ -63,6 +64,14 @@ const summaries: { [C in Code]: fc.Arbitrary<Omit<Extract<RunSummary, { code: C 
 		failed: count,
 		left: count,
 	}),
+	"review-read": fc.record({
+		resume: company,
+		sent: fc.boolean(),
+		month: fc.integer({ min: 1, max: 12 }),
+		day: fc.integer({ min: 1, max: 28 }),
+	}),
+	"reviewers-done": fc.record({ done: count, total: count }),
+	"review-scores": fc.record({ scores: fc.array(fc.nat({ max: 100 }), { minLength: 1, maxLength: 5 }) }),
 };
 const summaryOf = (code: Code) => summaries[code].map((values) => ({ code, ...values }) as RunSummary);
 const summaryCodes = runSummarySchema.options.map((option) => option.shape.code.value);
@@ -71,7 +80,6 @@ const steps = Object.entries(STEP_LABELS).flatMap(([procedure, labels]) =>
 );
 
 type Kind = ReportEvent["kind"];
-const company = fc.constantFrom("Halden", "Fennel & Söhne", "{0} <b>");
 const step = fc.record({
 	key: fc.constantFrom(...Object.keys(STEP_LABELS["resume-package"] ?? {}), "older"),
 	position: fc.nat({ max: 20 }),

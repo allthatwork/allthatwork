@@ -1,4 +1,5 @@
 import type { latestBuild } from "../runs/service";
+import type { ToolSet } from "ai";
 import { ORPCError } from "@orpc/client";
 import { tool } from "ai";
 import { and, desc, eq, sql } from "drizzle-orm";
@@ -17,6 +18,7 @@ import {
 	RUN_HISTORY_MAX,
 	RUN_REVIEWERS_MAX,
 	RUN_STEPS_MAX,
+	REVIEW_REQUEST_MAX,
 } from "./limits";
 
 export type LatestBuild = Awaited<ReturnType<typeof latestBuild>>;
@@ -71,7 +73,52 @@ export type RunContext = {
 	userText?: string | undefined;
 	recordRun?: (run: UsedRun) => void;
 	onResume?: () => void;
+	/** The language the user reads the app in, for what a tool has written for them. */
+	locale?: string | undefined;
 };
+
+type ReviewContext = {
+	threadId?: string | undefined;
+	userText?: string | undefined;
+	applicationId?: string | null | undefined;
+};
+
+/** A review starts only from a job's conversation, on a message the user just sent there. */
+export const canStartReview = ({ threadId, userText, applicationId }: ReviewContext) =>
+	Boolean(threadId && applicationId && userText);
+
+const words = (text: string) => text.normalize("NFC").replace(/\s+/gu, " ").trim();
+
+/**
+ * Starts the resume review the user asks for. The model passes the user's own words that ask for it, and the server
+ * checks them against its copy of the latest message, so an earlier message, a posting or the model itself starts nothing.
+ */
+export function reviewTools(input: ReviewContext & Pick<RunContext, "locale"> & { userId: string }): ToolSet {
+	const { userId, applicationId, userText } = input;
+	if (!canStartReview(input) || !applicationId || !userText) return {};
+	const start_interview_review = tool({
+		description:
+			"Start the review of the resume the user sent for this application, before its next interview: their reviewers read it again and it is compared with their Knowledge. Only when the user asks for this review in their latest message, with `request` the words that ask for it, copied exactly. It works in the background, and its result opens on the Interview prep tab.",
+		inputSchema: z.strictObject({ request: z.string().trim().min(1).max(REVIEW_REQUEST_MAX) }),
+		execute: async ({ request }) => {
+			if (!words(userText).includes(words(request)))
+				return { started: false, reason: "The user didn't ask for this review in their latest message." };
+			const { startInterviewReview } = await import("../interview-prep/start");
+			try {
+				const { id } = await startInterviewReview({ userId, applicationId, locale: input.locale ?? "en-US" });
+				return { started: true, runId: id };
+			} catch (error) {
+				if (!(error instanceof ORPCError)) throw error;
+				if (error.code === "CONFLICT")
+					return { started: false, reason: "A review of this application is already under way." };
+				// What is missing: the sent resume, an interview, the posting or an AI connection.
+				if (error.code === "PRECONDITION_FAILED") return { started: false, reason: error.message };
+				throw error;
+			}
+		},
+	});
+	return { start_interview_review };
+}
 
 export function canResume({
 	threadId,

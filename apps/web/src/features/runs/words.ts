@@ -68,17 +68,31 @@ function searchStep(key: string) {
 	}
 }
 
+function reviewStep(key: string) {
+	switch (key) {
+		case "setup":
+			return t`Read the job`;
+		case "review":
+			return t`Review the resume`;
+		case "brief":
+			return t`Compare with Knowledge`;
+		case "finish":
+			return t`Save the review`;
+		default:
+			return null;
+	}
+}
+
+const stepNames: Partial<Record<string, (key: string) => string | null>> = {
+	"resume-package": buildStep,
+	"role-search": searchStep,
+	"interview-prep": reviewStep,
+};
+
 /** A step's name. Two procedures can share a key, so it takes the run's procedure too. */
 export function stepName(procedure: string, step: { key: string | null; position: number; label: string }) {
 	const { key, position, label } = step;
-	const known =
-		key === null
-			? null
-			: procedure === "resume-package"
-				? buildStep(key)
-				: procedure === "role-search"
-					? searchStep(key)
-					: null;
+	const known = key === null ? null : stepNames[procedure]?.(key);
 	const number = position + 1;
 	// The server names a step it has no name for by its position.
 	return known ?? (label === `Step ${number}` ? t`Step ${number}` : label);
@@ -94,7 +108,13 @@ const counted = (counts: [number, string][]) =>
 		.map(([, text]) => text)
 		.join(", ")}.`;
 
-/** What a finished step did. */
+/** "86%, 78% and 90%". The server's English has no comma before "and", so American English takes the British list. */
+export const percentages = (values: number[]) =>
+	new Intl.ListFormat(i18n.locale === "en-US" ? "en-GB" : i18n.locale, { type: "conjunction" }).format(
+		values.map((score) => t`${score}%`),
+	);
+
+/** What a step did. */
 export function stepSummary({ summary, summaryCode: did }: Pick<Step["display"], "summary" | "summaryCode">) {
 	switch (did?.code) {
 		case "skipped":
@@ -219,6 +239,27 @@ export function stepSummary({ summary, summaryCode: did }: Pick<Step["display"],
 				[left, t`${left} left for the next search`],
 			]);
 		}
+		case "review-read": {
+			const { resume, sent, month, day } = did;
+			// Any leap year: only the day shows.
+			const date = new Intl.DateTimeFormat(i18n.locale, { month: "short", day: "numeric", timeZone: "UTC" }).format(
+				Date.UTC(2000, month - 1, day),
+			);
+			return sent
+				? t`${resume}, sent ${date}, and the saved posting`
+				: t`${resume}, edited ${date}, and the saved posting`;
+		}
+		case "reviewers-done": {
+			const { done, total } = did;
+			return plural(total, {
+				one: `${done} of ${total} reviewer is done`,
+				other: `${done} of ${total} reviewers are done`,
+			});
+		}
+		case "review-scores": {
+			const scores = percentages(did.scores);
+			return t`Fit ${scores}`;
+		}
 		default:
 			return summary;
 	}
@@ -327,6 +368,22 @@ export function failureText({ failure, failureCode, failureValues }: Failed) {
 			return month === undefined || day === undefined
 				? failure
 				: serverBudgetText({ resetAt: new Date(Date.UTC(2000, month - 1, day)).toISOString(), timeZone: "UTC" });
+		case "review-unreadable":
+			return t`The review's reply couldn't be read twice.`;
+		case "review-request-failed":
+			return t`The AI request failed. Check your connection and retry the review.`;
+		case "review-no-connection":
+			return t`Add an AI connection and test it, then retry the review.`;
+		case "review-no-resume":
+			return t`No sent resume is saved for this application. Pick the resume you sent to review it.`;
+		case "review-no-posting":
+			return t`Add the job posting to this application first.`;
+		case "review-resume-gone":
+			return t`The resume you picked is gone. Pick another one.`;
+		case "review-resume-changed":
+			return t`The resume's picture or fonts changed while it was being reviewed. Start the review again.`;
+		case "review-interview-gone":
+			return t`The interview is no longer on this application. Start the review again.`;
 	}
 	// The rest are about the resume's length and need its page counts.
 	if (pages === undefined || target === undefined) return failure;

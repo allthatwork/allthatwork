@@ -1,4 +1,5 @@
 import { expect, it } from "vite-plus/test";
+import { APICallError } from "ai";
 import fc from "fast-check";
 import { RESUME_PAGES } from "@reactive-resume/utils/resume-pages";
 import { budgetUsedUp } from "../ai/errors";
@@ -8,12 +9,15 @@ import {
 	LAYOUT_FAILS,
 	NO_FACTS,
 	nothingToRemove,
+	PDF_CHANGED,
+	REVIEW_TIMEOUT,
 	SHARED_ID,
 	stillTooLong,
 	stillTooShort,
 } from "../build/errors";
 import { CallTimedOut } from "../build/model";
 import { resumePackage } from "../build/procedure";
+import * as reviewErrors from "../interview-prep/procedure";
 import * as searchErrors from "../search/errors";
 import { roleSearch } from "../search/procedure";
 import { OVERRIDES_UNREADABLE, StepFailed } from "./procedure";
@@ -90,6 +94,35 @@ it("shows each error an AI search can end with as it was saved, a bare status as
 		expect(failure(error)).toBe(error.startsWith("Status ") ? `${error}.` : error);
 		expect(error).not.toMatch(/build|resume|Start over/i);
 	}
+});
+
+it("shows what stopped an interview review, with nothing about a build", () => {
+	const { stepError } = reviewErrors.interviewPrep;
+	if (!stepError) throw new Error("Missing the review's own words");
+	const saved = [
+		reviewErrors.NO_SENT_RESUME,
+		reviewErrors.NO_POSTING,
+		reviewErrors.RESUME_GONE,
+		reviewErrors.INTERVIEW_GONE,
+		"The application is gone.",
+	];
+	for (const error of saved) expect(failure(stepError(new StepFailed(error)))).toBe(error);
+	const shown = (error: Error) => failure(stepError(error));
+	expect(shown(new StepFailed(PDF_CHANGED))).toBe(reviewErrors.REVIEWED_PDF_CHANGED);
+	expect(shown(new StepFailed("Add an AI connection and test it, then retry the build."))).toBe(
+		"Add an AI connection and test it, then retry the review.",
+	);
+	expect(shown(new APICallError({ message: "PRIVATE", url: "https://ai.example.test", requestBodyValues: {} }))).toBe(
+		"The AI request failed. Check your connection and retry the review.",
+	);
+	// The rule it broke can repeat the model's reply, so it stays off the screen.
+	expect(shown(new StepFailed(`${reviewErrors.REPLY_UNREADABLE} PRIVATE`))).toBe(
+		"The review's reply couldn't be read twice.",
+	);
+	expect(shown(new StepFailed(`reviewer A (PRIVATE) ${REVIEW_TIMEOUT}, since`))).toBe(
+		"Too few reviews came in after 24 hours. Check your provider limits before retrying.",
+	);
+	expect(shown(new Error("PRIVATE"))).toBe("The run could not finish.");
 });
 
 it("gives an AI search that timed out before the settings page was renamed the code and words of one that times out now", () => {

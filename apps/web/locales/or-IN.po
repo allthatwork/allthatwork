@@ -343,10 +343,20 @@ msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇ�
 msgid "{0, plural, one {# document} other {# documents}}"
 msgstr "{0, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍} other {# ଡକ୍ୟୁମେଣ୍ଟ୍}}"
 
+#. placeholder {0}: doubts.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# doubt} other {# doubts}}"
+msgstr ""
+
 #. placeholder {0}: stale.length
 #: src/features/resume/editor/proposals/proposals.ts
 msgid "{0, plural, one {# edit couldn't be placed: its text changed. Ask again to redo it.} other {# edits couldn't be placed: their text changed. Ask again to redo them.}}"
 msgstr "{0, plural, one {# ସମ୍ପାଦନା ସ୍ଥାନିତ ହୋଇପାରିବ ନାହିଁ: ଏହାର ପାଠ ବଦଳିଗଲା | ଏହାକୁ ପୁନର୍ବାର କରିବାକୁ କୁହନ୍ତୁ |} other {# ସମ୍ପାଦନା ସ୍ଥାନିତ ହୋଇପାରିବ ନାହିଁ: ସେମାନଙ୍କର ପାଠ ବଦଳିଗଲା | ସେମାନଙ୍କୁ ପୁନର୍ବାର କରିବାକୁ କୁହନ୍ତୁ |}}"
+
+#. placeholder {0}: empty.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# empty field} other {# empty fields}}"
+msgstr ""
 
 #. placeholder {0}: section.entries
 #. placeholder {0}: step.entries
@@ -374,6 +384,11 @@ msgstr ""
 #. placeholder {2}: n(budget.facts.budget)
 #: src/features/career/knowledge/budget.tsx
 msgid "{0, plural, one {# fact switched on} other {# facts switched on}} · {1} of {2} characters"
+msgstr ""
+
+#. placeholder {0}: missing.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# fact to add} other {# facts to add}}"
 msgstr ""
 
 #. placeholder {0}: current.applications.linked
@@ -591,6 +606,7 @@ msgstr "{0, plural, one {# ବିଭାଗ} other {# ବିଭାଗ}} · {1, pl
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{0, plural, one {# story} other {# stories}}"
@@ -858,11 +874,6 @@ msgstr "{0} · {1}"
 #: src/features/templates/gallery.tsx
 msgid "{0} · {1} of {2}"
 msgstr "{0} · {2} ମଧ୍ୟରୁ {1}"
-
-#. placeholder {0}: when(runAt)
-#: src/features/career/workspace/prepare.tsx
-msgid "{0} · {providerLabel}"
-msgstr "{0} · {providerLabel}"
 
 #. placeholder {0}: missing.length
 #: src/features/career/workspace/fit-local.tsx
@@ -1709,6 +1720,10 @@ msgstr "{count, plural, one {# ଡିଭାଇସ୍ · ଏହା} other {ଆପ
 msgid "{count, plural, one {# entry} other {# entries}}"
 msgstr "{count, plural, one {# ପ୍ରବେଶ} other {# ଭରଣଗୁଡ଼ିକ |}}"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "{count, plural, one {# fact changed in Knowledge since this review.} other {# facts changed in Knowledge since this review.}}"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{count, plural, one {# fact forgotten} other {# facts forgotten}}"
 msgstr "{count, plural, one {#ଟି ତଥ୍ୟ ଭୁଲିଯାଇଛି} other {#ଟି ତଥ୍ୟ ଭୁଲିଯାଇଛି}}"
@@ -1819,6 +1834,18 @@ msgstr ""
 
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, {outside} of them not in the resume"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, at least {outside} of them not in the resume"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, not in the resume"
 msgstr ""
 
 #: src/routes/dashboard/applications/index.tsx
@@ -1941,6 +1968,7 @@ msgstr "{entry} ଭୂମିକା ନାମ କରେ କିନ୍ତୁ ତୁ
 
 #: src/features/career/knowledge/stories.tsx
 #: src/features/career/role-suggestions.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "{factCount, plural, one {# fact} other {# facts}}"
 msgstr "{factCount, plural, one {#ଟି ତଥ୍ୟ} other {#ଟି ତଥ୍ୟ}}"
 
@@ -1966,6 +1994,10 @@ msgstr "{failing, plural, one {ସମୀକ୍ଷା କରିବାକୁ # |} 
 
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "{field}, {lower}"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{first} and {second}"
 msgstr ""
 
 #. placeholder {0}: met[0] ?? ""
@@ -2208,6 +2240,10 @@ msgstr "ଘଣ୍ଟାକୁ {money}"
 msgid "{money} minimum"
 msgstr "ସର୍ବନିମ୍ନ {money}"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "{more, plural, one {# more change in Knowledge} other {# more changes in Knowledge}}"
+msgstr ""
+
 #: src/features/settings/profile.tsx
 msgid "{moreCountries, plural, one {and # more} other {and # more}}"
 msgstr "{moreCountries, plural, one {ଓ ଆଉ #} other {ଓ ଆଉ #}}"
@@ -2390,6 +2426,14 @@ msgstr "{removed, plural, one {ଆପଣଙ୍କର # ବାକ୍ୟ ବଦଳ
 msgid "{restored, plural, one {# document restored} other {# documents restored}}"
 msgstr "{restored, plural, one {# ଡକ୍ୟୁମେଣ୍ଟ୍ ପୁନଃସ୍ଥାପିତ ହେଲା} other {# ଡକ୍ୟୁମେଣ୍ଟ୍ ପୁନଃସ୍ଥାପିତ ହେଲା}}"
 
+#: src/features/runs/words.ts
+msgid "{resume}, edited {date}, and the saved posting"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "{resume}, sent {date}, and the saved posting"
+msgstr ""
+
 #: src/features/documents/documents-page.tsx
 msgid "{resumes, plural, =0 {Letters have no public link.} one {Applies to the # resume selected. Letters have no public link.} other {Applies to the # resumes selected. Letters have no public link.}}"
 msgstr "{resumes, plural, =0 {ଚିଠିର କୌଣସି ସାର୍ବଜନିକ ଲିଙ୍କ୍ ନାହିଁ।} one {ଚୟନିତ # ରେଜ୍ୟୁମେରେ ଲାଗୁ ହୁଏ। ଚିଠିର କୌଣସି ସାର୍ବଜନିକ ଲିଙ୍କ୍ ନାହିଁ।} other {ଚୟନିତ # ରେଜ୍ୟୁମେରେ ଲାଗୁ ହୁଏ। ଚିଠିର କୌଣସି ସାର୍ବଜନିକ ଲିଙ୍କ୍ ନାହିଁ।}}"
@@ -2410,9 +2454,11 @@ msgstr ""
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {ଦୁଇଟି ନିୟମ କାଢ଼େ; ପୂର୍ବବତ୍ ସେଗୁଡ଼ିକୁ ଫେରାଇ ଆଣେ, ଓ ଇତିହାସ ପ୍ରତ୍ୟେକ ସେଭ୍ ସଂସ୍କରଣ ରଖେ। ଡିଜାଇନ୍ ରିସେଟ୍ ଆପଣଙ୍କ CSS କୁ କେବେ ଛୁଏଁ ନାହିଁ।} one {ନିୟମଟି କାଢ଼େ; ପୂର୍ବବତ୍ ଏହାକୁ ଫେରାଇ ଆଣେ, ଓ ଇତିହାସ ପ୍ରତ୍ୟେକ ସେଭ୍ ସଂସ୍କରଣ ରଖେ। ଡିଜାଇନ୍ ରିସେଟ୍ ଆପଣଙ୍କ CSS କୁ କେବେ ଛୁଏଁ ନାହିଁ।} other {ସମସ୍ତ # ନିୟମ କାଢ଼େ; ପୂର୍ବବତ୍ ସେଗୁଡ଼ିକୁ ଫେରାଇ ଆଣେ, ଓ ଇତିହାସ ପ୍ରତ୍ୟେକ ସେଭ୍ ସଂସ୍କରଣ ରଖେ। ଡିଜାଇନ୍ ରିସେଟ୍ ଆପଣଙ୍କ CSS କୁ କେବେ ଛୁଏଁ ନାହିଁ।}}"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/words.ts
 msgid "{score}%"
 msgstr ""
 
@@ -2498,6 +2544,7 @@ msgstr ""
 msgid "{start}–{end} of {total}"
 msgstr "{total} ମଧ୍ୟରୁ {start}–{end}"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
 msgstr ""
@@ -2592,6 +2639,10 @@ msgstr "{toCheck, plural, one {ଯାଞ୍ଚ କରିବାକୁ # |} other 
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{toConfirm, plural, one {# edit adds a new detail, so accept it on its own once you've checked it.} other {# edits add new details, so accept each on its own once you've checked it.}}"
 msgstr "{toConfirm, plural, one {# ସମ୍ପାଦନ ଏକ ନୂତନ ବିବରଣୀ ଯୋଗ କରେ, ତେଣୁ ଯାଞ୍ଚ କରିସାରିବା ପରେ ଏହାକୁ ଅଲଗା ଭାବରେ ଗ୍ରହଣ କରନ୍ତୁ।} other {# ସମ୍ପାଦନ ନୂତନ ବିବରଣୀ ଯୋଗ କରନ୍ତି, ତେଣୁ ଯାଞ୍ଚ କରିସାରିବା ପରେ ପ୍ରତ୍ୟେକକୁ ଅଲଗା ଭାବରେ ଗ୍ରହଣ କରନ୍ତୁ।}}"
+
+#: src/features/runs/words.ts
+msgid "{total, plural, one {{done} of {total} reviewer is done} other {{done} of {total} reviewers are done}}"
+msgstr ""
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{total, plural, one {# fact} other {# facts}}"
@@ -3165,6 +3216,10 @@ msgctxt "What a resume build delivered"
 msgid "a resume"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "A review of this application is already on its way."
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "A review of your answer needs AI."
 msgstr "ଆପଣଙ୍କ ଉତ୍ତରର ସମୀକ୍ଷା ପାଇଁ AI ଦରକାର।"
@@ -3250,8 +3305,8 @@ msgid "A tailored copy, linked to the job"
 msgstr "ଚାକିରି ସହିତ ଲିଙ୍କ୍ ହୋଇଥିବା ଏକ ଅନୁକୂଳିତ କପି"
 
 #: src/features/career/workspace/prepare.tsx
-msgid "A timed plan, your opening and likely questions need AI."
-msgstr "ସମୟବଦ୍ଧ ଯୋଜନା, ଆପଣଙ୍କ ଆରମ୍ଭ ଓ ସମ୍ଭାବ୍ୟ ପ୍ରଶ୍ନ ପାଇଁ AI ଦରକାର।"
+msgid "A timed plan, your opening, likely questions and the resume review need AI."
+msgstr ""
 
 #: src/features/career/workspace/prepare.tsx
 msgid "A timed plan, your opening, the stories to bring and questions to ask. It becomes your checklist 10 minutes before the call."
@@ -3421,6 +3476,7 @@ msgstr "କାର୍ଯ୍ୟକଳାପ"
 #: src/features/applications/components/list-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/resume/editor/write/improve.tsx
 #: src/features/settings/profile.tsx
 msgid "Add"
@@ -3622,6 +3678,10 @@ msgstr "ଏକ ଠିକଣା ଯୋଡନ୍ତୁ |"
 msgid "Add an AI connection and test it, then retry the build."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "Add an AI connection and test it, then retry the review."
+msgstr ""
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/schedule-sheet.tsx
 msgid "Add an application first"
@@ -3631,7 +3691,7 @@ msgstr "ପ୍ରଥମେ ଏକ ଆବେଦନ ଯୋଡ଼ନ୍ତୁ"
 msgid "Add an email"
 msgstr "ଏକ ଇମେଲ୍ ଯୋଡନ୍ତୁ |"
 
-#: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Add an interview"
 msgstr "ଏକ ସାକ୍ଷାତକାର ଯୋଡ଼ନ୍ତୁ"
 
@@ -3639,7 +3699,7 @@ msgstr "ଏକ ସାକ୍ଷାତକାର ଯୋଡ଼ନ୍ତୁ"
 msgid "Add an interview in an application first"
 msgstr "ପ୍ରଥମେ ଏକ ଆବେଦନରେ ସାକ୍ଷାତକାର ଯୋଡ଼ନ୍ତୁ"
 
-#: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Add an interview to plan for it"
 msgstr "ଯୋଜନା କରିବାକୁ ଏକ ସାକ୍ଷାତକାର ଯୋଡ଼ନ୍ତୁ"
 
@@ -3774,6 +3834,7 @@ msgstr "ପୃଷ୍ଠା {next} ଯୋଗ କରନ୍ତୁ"
 msgid "Add photo"
 msgstr "ଫଟୋ ଯୋଡନ୍ତୁ"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Add posting"
 msgstr "ବିଜ୍ଞାପନ ଯୋଗ କରନ୍ତୁ"
@@ -3822,6 +3883,14 @@ msgstr "@ ପରେ ଡୋମେନ୍ ଯୋଡନ୍ତୁ, ଯେପରିକ
 msgid "Add the domain ending, like {domain}.com"
 msgstr "{domain}.com ପରି ଡୋମେନ୍ ଶେଷକୁ ଯୋଡନ୍ତୁ |"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Add the job posting first"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Add the job posting to this application first."
+msgstr ""
+
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/applications/next-step.ts
 #: src/features/applications/use-application-actions.ts
@@ -3854,6 +3923,10 @@ msgstr "ଏହା ଯେଉଁଠାରେ ଖାପ ଖାଏ ମୋର ରେ�
 #: src/features/career/workspace/overview.tsx
 msgid "Add to calendar"
 msgstr "କ୍ୟାଲେଣ୍ଡରରେ ଯୋଡନ୍ତୁ |"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Add to Knowledge"
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Add to mine"
@@ -3915,6 +3988,10 @@ msgstr "{1} ରେ {0} ଯୋଗ କରାଯାଇଛି |"
 msgid "Added {0}d"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Added {date}"
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "Added by you"
@@ -3941,6 +4018,7 @@ msgid "Added to Knowledge as an experience."
 msgstr "ଅନୁଭବ ଭାବେ ଜ୍ଞାନରେ ଯୋଡ଼ାଗଲା।"
 
 #: src/features/assistant/remember-message.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Added to Knowledge."
 msgstr "ଜ୍ଞାନରେ ଯୋଡ଼ାଗଲା।"
 
@@ -4385,6 +4463,10 @@ msgstr "ଆପଣଙ୍କର ଅନ୍ୟ ଏକ ରେଜୁମ୍ ଏହି �
 #: src/libs/error-message.ts
 msgid "Another resume already uses this address. Choose a different one."
 msgstr "ଅନ୍ୟ ଏକ ରିଜ୍ୟୁମ୍ ଏହି ଠିକଣା ପୂର୍ବରୁ ବ୍ୟବହାର କରୁଛି। ଅନ୍ୟ ଏକ ଠିକଣା ବାଛନ୍ତୁ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Another reviewer uses it too"
+msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
@@ -5881,10 +5963,12 @@ msgstr "ସଂଯୋଗ ବାତିଲ୍ କରନ୍ତୁ"
 msgid "Cancel correction"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Cancel this run"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Cancel this run?"
 msgstr ""
@@ -6034,6 +6118,14 @@ msgstr "ଉପଭୋକ୍ତା ନାମ ବଦଳାନ୍ତୁ"
 #: src/dialogs/auth/change-password.tsx
 msgid "Change your password"
 msgstr "ଆପଣଙ୍କ ପାସୱାର୍ଡ ବଦଳାନ୍ତୁ"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Changed {date}"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Changed since you sent it"
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "Changed the resume directly (an earlier conversation)"
@@ -6391,6 +6483,7 @@ msgstr "ଏକ PDF ଫାଇଲ୍ ବାଛନ୍ତୁ।"
 
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Choose a resume"
 msgstr "ଏକ ଜୀବନବୃତ୍ତାନ୍ତ ବାଛନ୍ତୁ"
@@ -6654,6 +6747,7 @@ msgstr "ବନ୍ଦ କରନ୍ତୁ"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
@@ -6712,6 +6806,11 @@ msgstr "ବନ୍ଦ"
 #: src/features/career/offers.tsx
 msgid "Closed"
 msgstr "ବନ୍ଦ |"
+
+#: src/features/career/workspace/interview-review.tsx
+msgctxt "A gap the user has closed"
+msgid "Closed"
+msgstr ""
 
 #: src/features/applications/next-step.ts
 msgid "Closed {closed}"
@@ -6930,6 +7029,10 @@ msgstr "ଏହାକୁ ଆପଣଙ୍କ ଅନ୍ୟ ଅଫର୍‌ଗୁଡ
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Compare offers"
 msgstr "ଅଫର୍ ତୁଳନା କରନ୍ତୁ"
+
+#: src/features/runs/words.ts
+msgid "Compare with Knowledge"
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Compared with your stories and the posting."
@@ -7521,6 +7624,7 @@ msgid "Could not read contacts from this export."
 msgstr ""
 
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Couldn't add that fact. Try again."
 msgstr "ସେହି ତଥ୍ୟ ଯୋଡି ପାରିଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
@@ -7840,6 +7944,10 @@ msgstr "ୱେବ୍ ଆକସେସ୍ ସେଟିଂସ ଲୋଡ୍ କି�
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Couldn't load the linked posting."
 msgstr "ଲିଙ୍କ୍ ହୋଇଥିବା ଚାକିରି ପୋଷ୍ଟିଂ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't load the review's steps."
+msgstr ""
 
 #: src/features/ats-checker/checker.tsx
 msgid "Couldn't load the sample file. Try again."
@@ -8378,6 +8486,10 @@ msgstr ""
 msgid "Couldn't start the conversation. Try again."
 msgstr "ବାର୍ତ୍ତାଳାପ ଆରମ୍ଭ କରିପାରିଲା ନାହିଁ | ପୁନର୍ବାର ଚେଷ୍ଟା କରନ୍ତୁ |"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't start the review. Try again."
+msgstr ""
+
 #: src/features/directory/boards.tsx
 #: src/features/directory/watch.tsx
 msgid "Couldn't stop watching."
@@ -8507,6 +8619,10 @@ msgstr "ବିଜ୍ଞାପନ ଅପଡେଟ୍ କରାଯାଇପାର�
 #: src/features/resume/preview/preview.browser.tsx
 msgid "Couldn't update the preview. The last working version is still shown. Edit anything to try again."
 msgstr "ପୂର୍ବାବଲୋକନ ଅଦ୍ୟତନ କରିହେଲା ନାହିଁ। ଶେଷ କାର୍ଯ୍ୟକାରୀ ସଂସ୍କରଣ ଏବେ ବି ଦେଖାଯାଉଛି। ପୁଣି ଚେଷ୍ଟା କରିବାକୁ କିଛି ବି ସମ୍ପାଦନା କରନ୍ତୁ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't update the review. Try again."
+msgstr ""
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Couldn't update the timeline. Try again."
@@ -10111,6 +10227,15 @@ msgstr "ସମ୍ପାଦିତ |"
 msgid "edited {0}"
 msgstr "{0} ରେ ସମ୍ପାଦିତ"
 
+#. placeholder {0}: time.date(resume.updatedAt)
+#: src/features/career/workspace/interview-review.tsx
+msgid "Edited {0}"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "edited {date}"
+msgstr ""
+
 #. When a document was last edited, in the Split list: Edited 16 minutes ago
 #: src/features/documents/document-card.tsx
 msgid "Edited {edited}"
@@ -10266,6 +10391,10 @@ msgstr "ନିଯୁକ୍ତକର୍ତ୍ତା-ଫର୍ମ ପ୍ୟାକ�
 #: src/features/documents/document-card.tsx
 msgid "Empty letter"
 msgstr "ଖାଲି ଚିଠି"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Empty on this application"
+msgstr ""
 
 #: src/features/trash/trash-page.tsx
 msgid "Empty Trash"
@@ -10782,6 +10911,7 @@ msgstr ""
 
 #: src/features/assistant/remember-message.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Fact type"
 msgstr "ତଥ୍ୟର ପ୍ରକାର"
 
@@ -11121,6 +11251,11 @@ msgstr "ଫିଟ୍ |"
 msgctxt "Application workspace tab: how well a job fits your experience"
 msgid "Fit"
 msgstr "ଉପଯୁକ୍ତତା"
+
+#: src/features/career/workspace/interview-review.tsx
+#: src/features/runs/words.ts
+msgid "Fit {scores}"
+msgstr ""
 
 #: src/features/career/workspace/saved.tsx
 msgid "Fit checks, briefings, practice feedback, debriefs, answers, replies and offers land here as you save them."
@@ -11741,6 +11876,10 @@ msgstr ""
 msgid "Gaps"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Gaps and your honest answer"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
 msgstr "ସାଧାରଣ ପ୍ରଶ୍ନ"
@@ -12187,6 +12326,10 @@ msgstr "ଭୂସମାନ୍ତର ରେଖା"
 #: src/features/settings/profile.tsx
 msgid "Hour"
 msgstr "ଘଣ୍ଟା"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Housekeeping"
+msgstr ""
 
 #. placeholder {0}: labels[area]
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12721,6 +12864,10 @@ msgstr ""
 msgid "In the Offer stage, terms not added"
 msgstr "ଅଫର୍ ପର୍ଯ୍ୟାୟରେ, ଶର୍ତ୍ତ ଯୋଗ ହୋଇନାହିଁ"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "In the resume"
+msgstr ""
+
 #. placeholder {0}: time.format(interview.at, { weekday: "long" })
 #: src/features/career/workspace/saved.tsx
 msgid "In use for {0}'s interview"
@@ -12928,6 +13075,10 @@ msgstr "14 ଜଣ ଗ୍ରାହକଙ୍କ ସାକ୍ଷାତକାର ନ
 msgid "Interviewer"
 msgstr "ସାକ୍ଷାତକାର"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Interviewers"
+msgstr ""
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "interviews"
 msgstr ""
@@ -13009,6 +13160,10 @@ msgstr "ଇସ୍ୟୁ ଏବଂ ଚାକିରି ମ୍ୟାଚ୍ ଏପ�
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Issues and Job match work without it."
 msgstr "ସମସ୍ୟା ଓ ଚାକିରି ମେଳ ଏହା ବିନା କାମ କରେ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "It also writes your resumes"
+msgstr ""
 
 #: src/features/career/workspace/reach-out.tsx
 msgid "It becomes this job's next step."
@@ -13382,6 +13537,10 @@ msgstr "ପ୍ରୋଫାଇଲ୍ ରଖନ୍ତୁ"
 msgid "Keep resume content as real text rather than as pictures of text."
 msgstr "ରେଜ୍ୟୁମେ ବିଷୟବସ୍ତୁକୁ ଟେକ୍ସଟର ଛବି ପରିବର୍ତ୍ତେ ପ୍ରକୃତ ଟେକ୍ସଟ୍ ଭାବରେ ରଖନ୍ତୁ।"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Keep reviewing"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep running heads short, or drop them. They repeat in the extracted text too."
 msgstr "ରନିଙ୍ଗ ହେଡ୍‌କୁ ଛୋଟ ରଖନ୍ତୁ, କିମ୍ବା ହଟାନ୍ତୁ। ସେଗୁଡ଼ିକ ବାହାର କରାଯାଇଥିବା ଟେକ୍ସଟ୍‌ରେ ମଧ୍ୟ ପୁନରାବୃତ୍ତି ହୁଅନ୍ତି।"
@@ -13564,6 +13723,10 @@ msgstr ""
 #: src/features/career/coach-chat.tsx
 msgid "Knowledge changed on {0}. Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
 msgstr "ଜ୍ଞାନ {0} ରେ ବଦଳିଗଲା। ଉପରୋକ୍ତ ସନ୍ଦେଶଗୁଡ଼ିକ ଆଉ AI ପାଖକୁ ପଠାଯାଏ ନାହିଁ, ତେଣୁ ଏହା ସେଗୁଡ଼ିକ ମନେ ରଖିବ ନାହିଁ। ପ୍ରସଙ୍ଗ ଏକାଠି ରଖିବାକୁ ଏକ ନୂତନ ବାର୍ତ୍ତାଳାପ ଆରମ୍ଭ କରନ୍ତୁ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Knowledge changed since this review."
+msgstr ""
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Knowledge choices for applications"
@@ -14460,6 +14623,7 @@ msgstr "ଲୋଡିଂ…"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/interview-dialog.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/features/resume/editor/write/entries.tsx
@@ -14632,6 +14796,10 @@ msgstr "ମାଜେଣ୍ଟା ଆକ୍ସେଣ୍ଟ"
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Main"
 msgstr "ମୁଖ୍ୟ"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Main doubts"
+msgstr ""
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Make a copy"
@@ -14914,6 +15082,7 @@ msgstr ""
 msgid "May be available"
 msgstr "ଉପଲବ୍ଧ ହୋଇପାରେ"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Maybe"
 msgstr ""
@@ -15529,6 +15698,11 @@ msgstr "ସଂକୀର୍ଣ୍ଣ ମାର୍ଜିନ"
 msgid "Narrower"
 msgstr "ଅଧିକ ସଂକୀର୍ଣ୍ଣ"
 
+#: src/features/career/workspace/interview-review.tsx
+msgctxt "A gap the user has partly closed"
+msgid "Narrower"
+msgstr ""
+
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
 msgstr "ଧଳା ଉପରେ ପ୍ରାୟ କଳା ପାଠ"
@@ -15691,6 +15865,7 @@ msgid "New document"
 msgstr "ନୂତନ ଡକ୍ୟୁମେଣ୍ଟ୍ |"
 
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "New fact"
 msgstr "ନୂଆ ତଥ୍ୟ"
 
@@ -15891,6 +16066,7 @@ msgstr ""
 msgid "Next version"
 msgstr "ପରବର୍ତ୍ତୀ ସଂସ୍କରଣ"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
@@ -15915,6 +16091,10 @@ msgstr "ଏହି ସପ୍ତାହରେ କୌଣସି AI ଅନୁରୋଧ
 #: src/features/career/offers.tsx
 msgid "No amount stated · value uncertain"
 msgstr "କୌଣସି ରାଶି ଉଲ୍ଲେଖ ନାହିଁ · ମୂଲ୍ୟ ଅନିଶ୍ଚିତ"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "No answer"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "No answers drafted."
@@ -16365,6 +16545,7 @@ msgstr "କୌଣସି ଫଳାଫଳ ମିଳିଲା ନାହିଁ।"
 msgid "No resume"
 msgstr "କ No ଣସି ରେଜୁମ୍ ନାହିଁ |"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/documents/documents-page.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "No resumes yet"
@@ -16405,6 +16586,11 @@ msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ�
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
 msgstr "ବଛାଯାଇଥିବା କୌଣସି ଡକ୍ୟୁମେଣ୍ଟ୍ ଆର୍କାଇଭ୍‌ରୁ ବାହାରିଲା ନାହିଁ। କେଉଁଗୁଡ଼ିକ ବାକି ଅଛି ଦେଖିବା ପାଇଁ ପୃଷ୍ଠା ରିଫ୍ରେସ୍ କରନ୍ତୁ।"
+
+#: src/features/career/workspace/interview-review.tsx
+#: src/features/runs/words.ts
+msgid "No sent resume is saved for this application. Pick the resume you sent to review it."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -16673,6 +16859,10 @@ msgstr "ସନ୍ଦେଶରେ ମିଳିଲା ନାହିଁ"
 msgid "Not in a group: {0} on · {1} off"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Not in the resume"
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Not in your resume"
@@ -16683,6 +16873,7 @@ msgid "Not in your resume · add only if true"
 msgstr "ତୁମର ରେଜୁମ୍ ରେ ନୁହେଁ · କେବଳ ସତ ହେଲେ ଯୋଗ କର |"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
@@ -16904,10 +17095,12 @@ msgstr "ଆପଣ ନ ବାଛିବା ପର୍ଯ୍ୟନ୍ତ କିଛ�
 msgid "Nothing is created until you have checked what was read."
 msgstr "କ’ଣ ପଢ଼ାଗଲା ଆପଣ ଯାଞ୍ଚ ନକରିବା ପର୍ଯ୍ୟନ୍ତ କିଛି ତିଆରି ହୁଏ ନାହିଁ।"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Nothing is needed from you. I go on at {until} when the limit resets."
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Nothing is needed from you. I go on when the limit resets."
 msgstr ""
@@ -17233,6 +17426,10 @@ msgstr "ଗୋଟିଏ ଧାଡ଼ିରେ"
 msgid "On the page"
 msgstr "ପେଜରେ"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "On the resume, in no fact"
+msgstr ""
+
 #: src/features/career/workspace/debrief.tsx
 msgid "On this application, with the question, your answer and how it landed"
 msgstr "ଏହି ଆବେଦନରେ, ପ୍ରଶ୍ନ, ଆପଣଙ୍କ ଉତ୍ତର ଓ ଏହା କିପରି ଗଲା ସହିତ"
@@ -17262,9 +17459,9 @@ msgstr ""
 msgid "Onboarding story"
 msgstr "ଅନବୋର୍ଡିଂ କାହାଣୀ"
 
-#: src/features/career/workspace/prepare.tsx
-msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
-msgstr "ଏକ ରାଉଣ୍ଡ ସମୟସୂଚୀବଦ୍ଧ ହେଲେ, ସାକ୍ଷାତକାର ପ୍ରସ୍ତୁତି ଏକ ସମୟଯୁକ୍ତ ଯୋଜନା, ଆପଣଙ୍କ ଉଦ୍ଘାଟନ ଏବଂ ପଚାରିବାକୁ ଥିବା ପ୍ରଶ୍ନ ତିଆରିଦିଏ।"
+#: src/features/career/workspace/interview-review.tsx
+msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask, and reviews the resume you sent."
+msgstr ""
 
 #: src/features/settings/reminders.tsx
 msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
@@ -18662,6 +18859,10 @@ msgstr ""
 msgid "Posting in each build call"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Posting link"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "Posting saved."
 msgstr ""
@@ -19550,6 +19751,10 @@ msgstr "ପ୍ରଶ୍ନ ପଢ଼ିବା ପାଇଁ"
 msgid "Read the attachment"
 msgstr "ସଂଲଗ୍ନକ ପ Read ଼ନ୍ତୁ |"
 
+#: src/features/runs/words.ts
+msgid "Read the job"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the letter"
 msgstr "ଚିଠି ପ Read ଼ନ୍ତୁ |"
@@ -19625,6 +19830,11 @@ msgstr "ପଢ଼ିବା, ଲେଖିବା ଓ ବିଲୋପ କରିବ�
 #: src/features/ats-checker/messages.ts
 msgid "Readability"
 msgstr "ପଠନୀୟତା"
+
+#: src/features/runs/build-steps.tsx
+msgctxt "A reviewer is reading the resume now"
+msgid "Reading"
+msgstr ""
 
 #: src/features/career/workspace/messages.tsx
 msgid "Reading a message and drafting a reply need AI."
@@ -20818,6 +21028,7 @@ msgstr ""
 msgid "Resume links"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Resume now"
 msgstr ""
@@ -20857,6 +21068,7 @@ msgstr "ରେଜ୍ୟୁମେ ପ୍ରସ୍ତାବଗୁଡ଼ିକ"
 msgid "Resume recorded as sent"
 msgstr "ରେଜ୍ୟୁମେ ପଠାଯାଇଥିବା ଭାବେ ରେକର୍ଡ ହେଲା"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "Resume review"
 msgstr ""
@@ -20883,6 +21095,7 @@ msgid "Resume versions"
 msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Resume you sent"
 msgstr "ଆପଣ ପଠାଇଥିବା ରେଜ୍ୟୁମେ"
 
@@ -20931,6 +21144,7 @@ msgstr ""
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/panel.tsx
@@ -20979,6 +21193,10 @@ msgstr "ପୁନର୍ବାର ସଞ୍ଚୟ କରନ୍ତୁ |"
 msgid "Retry starts at {step} with what this build read at the start."
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Retry starts at step {number}."
+msgstr ""
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Retry with {nativeSearchLabel}"
@@ -21012,6 +21230,7 @@ msgstr "ସମୀକ୍ଷା · ଆପଣଙ୍କ ଜ୍ଞାନ ଓ ଟି�
 
 #: src/features/career/knowledge/review.tsx
 #: src/features/career/workspace/debrief.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Review again"
 msgstr "ପୁଣି ସମୀକ୍ଷା କରନ୍ତୁ"
 
@@ -21085,6 +21304,10 @@ msgstr ""
 msgid "Review saved version"
 msgstr "ସେଭ୍ ହୋଇଥିବା ସଂସ୍କରଣ ଯାଞ୍ଚ କରନ୍ତୁ"
 
+#: src/features/runs/build-steps.tsx
+msgid "Review steps"
+msgstr ""
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Review the edits on the copy."
 msgstr ""
@@ -21096,6 +21319,10 @@ msgstr ""
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
 msgstr "ଫର୍ମ ଉତ୍ତର ସମୀକ୍ଷା କରନ୍ତୁ ଓ ଆପଣ ସମର୍ଥନ କରିପାରୁନଥିବା କିଛି କାଢ଼ନ୍ତୁ"
+
+#: src/features/runs/words.ts
+msgid "Review the resume"
+msgstr ""
 
 #: src/features/career/workspace/preparation.tsx
 msgid "Review with {ASSISTANT_NAME}"
@@ -21144,9 +21371,21 @@ msgstr ""
 msgid "Reviewers {reviewers}"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since {date}."
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since you sent it."
+msgstr ""
+
 #. placeholder {0}: scores.join(", ")
 #: src/features/career/workspace/saved.tsx
 msgid "Reviewers: {0}."
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewing"
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -21375,6 +21614,7 @@ msgstr ""
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Salary"
 msgstr "ଦରମା"
@@ -21613,6 +21853,10 @@ msgstr "ଚାକିରି ବିଜ୍ଞାପନ ସେଭ୍ କରନ୍ତ
 
 #: src/features/runs/words.ts
 msgid "Save the posting"
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "Save the review"
 msgstr ""
 
 #: src/features/career/workspace/messages.tsx
@@ -22328,6 +22572,10 @@ msgstr ""
 msgid "See all"
 msgstr "ସବୁ ଦେଖନ୍ତୁ"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "See how the resume you sent holds up"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "ମେଳ ଖାଉଥିବା ପଦବୀ ଦେଖନ୍ତୁ"
@@ -22588,6 +22836,10 @@ msgstr "ପଠାଗଲା"
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "{0} ରେ ପଠାଗଲା"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "sent {date}"
+msgstr ""
 
 #. A document's status: the day it was sent with its application
 #: src/features/documents/document-status.tsx
@@ -23780,6 +24032,10 @@ msgstr "ଏହାରୁ ପରବର୍ତ୍ତୀଟି ଆରମ୍ଭ କର
 msgid "Start the resume with your name on its own line."
 msgstr "ରେଜ୍ୟୁମେକୁ ଆପଣଙ୍କ ନାମ ସହିତ ଏକ ପୃଥକ ଧାଡ଼ିରେ ଆରମ୍ଭ କରନ୍ତୁ।"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Start the review"
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start typing, or connect an AI provider to draft from the {company} posting and your resume."
 msgstr "ଲେଖିବା ଆରମ୍ଭ କରନ୍ତୁ, କିମ୍ବା {company} ବିଜ୍ଞାପନ ଏବଂ ଆପଣଙ୍କ ରେଜ୍ୟୁମେରୁ ଡ୍ରାଫ୍ଟ ପାଇଁ ଏକ AI ପ୍ରଦାନକାରୀ ସଂଯୋଗ କରନ୍ତୁ।"
@@ -23900,6 +24156,10 @@ msgstr ""
 
 #: src/features/runs/build-actions.tsx
 msgid "Steps 1 to {last} are kept."
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Still open"
 msgstr ""
 
 #. placeholder {0}: open.join(" · ")
@@ -24063,6 +24323,10 @@ msgstr "କାହାଣୀ ବିଲୋପ ହେଲା"
 #: src/features/career/knowledge/stories.tsx
 msgid "Story not found"
 msgstr "କାହାଣୀ ମିଳିଲା ନାହିଁ"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Story: {title}"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "street and postal code not added"
@@ -24387,6 +24651,10 @@ msgstr ""
 
 #: src/features/career/career-page.tsx
 msgid "Talk to {ASSISTANT_NAME}"
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Talking points"
 msgstr ""
 
 #: src/libs/locale.ts
@@ -24848,6 +25116,10 @@ msgid "The AI request failed. Check your connection and retry the build."
 msgstr ""
 
 #: src/features/runs/words.ts
+msgid "The AI request failed. Check your connection and retry the review."
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
 msgstr ""
 
@@ -25078,6 +25350,10 @@ msgstr "ସମ୍ବୋଧନ ପ୍ରାପକଙ୍କ ନାମ ଅନୁସ
 msgid "The import stopped. Try again."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The interview is no longer on this application. Start the review again."
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The job titles, companies and dates on one of your resumes"
 msgstr ""
@@ -25294,6 +25570,14 @@ msgstr "ପୃଷ୍ଠାଗୁଡ଼ିକ ଛବି, ପଛରେ କୌଣ�
 msgid "The people you know here and their profiles work without it."
 msgstr ""
 
+#: src/features/career/workspace/prepare.tsx
+msgid "The plan and the resume review"
+msgstr ""
+
+#: src/features/career/workspace/prepare.tsx
+msgid "The plan only"
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The posting"
 msgstr "ଚାକିରି ବିଜ୍ଞାପନ"
@@ -25423,6 +25707,10 @@ msgstr ""
 msgid "The resume linked to this job"
 msgstr "ଏହି ଚାକିରି ସହିତ ଲିଙ୍କ୍ ହୋଇଥିବା ରେଜ୍ୟୁମେ"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "The resume review needs AI."
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
 msgstr ""
@@ -25435,6 +25723,10 @@ msgstr ""
 msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
 msgstr ""
 
+#: src/features/runs/words.ts
+msgid "The resume you picked is gone. Pick another one."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent}"
 msgstr "ଆପଣ {sent} ରେ ପଠାଇଥିବା ରେଜ୍ୟୁମେ"
@@ -25442,6 +25734,14 @@ msgstr "ଆପଣ {sent} ରେ ପଠାଇଥିବା ରେଜ୍ୟୁମ�
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent} · locked"
 msgstr "ଆପଣ {sent} ରେ ପଠାଇଥିବା ରେଜ୍ୟୁମେ · ଲକ୍ ହୋଇଛି"
+
+#: src/features/runs/words.ts
+msgid "The resume's picture or fonts changed while it was being reviewed. Start the review again."
+msgstr ""
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "The review changed since. Check its steps before trying again."
+msgstr ""
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "The review couldn't finish. Try again."
@@ -25451,8 +25751,16 @@ msgstr "ସମୀକ୍ଷା ସମାପ୍ତ ହୋଇପାରିଲା ନ
 msgid "The review didn't finish."
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "The review failed"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
+msgstr ""
+
+#: src/features/runs/words.ts
+msgid "The review's reply couldn't be read twice."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -25462,6 +25770,10 @@ msgstr ""
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "ସମୀକ୍ଷକ ପ୍ରତ୍ୟେକର ପର୍ଯ୍ୟାୟ ଏବଂ ତାରିଖ ଦେଖନ୍ତି। ଟିପ୍ପଣୀ, ସମ୍ପର୍କ ଏବଂ ବେତନ ବ୍ୟକ୍ତିଗତ ରହିବ।"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "The reviewers read your resume against what the posting asks for."
+msgstr ""
 
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "the reviewers' median, after a build"
@@ -26222,6 +26534,10 @@ msgstr ""
 msgid "This stops the build for this application."
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "This stops the review. What it found so far isn't saved."
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "ଏହି କାହାଣୀରେ ଏଠାରେ ବ୍ୟବହୃତ କୌଣସି ତଥ୍ୟ ନାହିଁ। ଏହାର ଅଭ୍ୟାସ ପାଇଁ ଜ୍ଞାନରେ ଏହା ସହ ଏକ ତଥ୍ୟ ଲିଙ୍କ୍ କରନ୍ତୁ, ବା ଏହାର ତଥ୍ୟ ଚାଲୁ କରନ୍ତୁ।"
@@ -26470,6 +26786,8 @@ msgid "today at {at}"
 msgstr ""
 
 #. placeholder {0}: time(item.createdAt)
+#. placeholder {0}: time.time(review.createdAt)
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
 msgstr "ଆଜି, {0}"
@@ -26676,6 +26994,7 @@ msgstr "ଏକ ନମୁନା ଚେଷ୍ଟା କରନ୍ତୁ |"
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/shared.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/shell.tsx
@@ -27803,6 +28122,7 @@ msgstr "ସ୍ୱେଚ୍ଛାସେବକ"
 msgid "Volunteering"
 msgstr ""
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Waiting for {provider}"
 msgstr ""
@@ -27811,6 +28131,7 @@ msgstr ""
 msgid "Waiting for interview feedback"
 msgstr "ସାକ୍ଷାତକାର ମତାମତ ପାଇଁ ଅପେକ୍ଷା"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Waiting for the provider"
 msgstr ""
@@ -28261,6 +28582,10 @@ msgstr "ଆପଣ ପଠାଉଥିବା PDF ରେ ଫାଇଲ୍ ସ୍ତ�
 msgid "What the list shows now"
 msgstr "ତାଲିକା ବର୍ତ୍ତମାନ କ’ଣ ଦେଖାଉଛି"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "What the reviewers said"
+msgstr ""
+
 #: src/features/applications/components/detail/assessments.tsx
 msgid "What the search found: strengths, gaps, unknowns"
 msgstr ""
@@ -28443,6 +28768,10 @@ msgstr "ଆପଣ କେବେ ଆରମ୍ଭ କରିବେ, ଓ ମୋ ଉ�
 msgid "When would you start?"
 msgstr "ଆପଣ କେବେ ଆରମ୍ଭ କରିବେ?"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "When you sent it: “{before}”"
+msgstr ""
+
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "ଆପଣ ପ୍ରସ୍ତୁତ ହେଲେ"
@@ -28512,6 +28841,10 @@ msgstr "କେଉଁ ଅଫର୍ ମୋର ଆବଶ୍ୟକତା ସହ ଅ�
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"
 msgstr "ପେନସନ୍ କିମ୍ବା ଭତ୍ତା ପରି ଏହା ସହ ଅନ୍ୟ କେଉଁ ସୁବିଧା ମିଳେ?"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Which resume did you send?"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -28898,6 +29231,7 @@ msgstr ""
 msgid "Year"
 msgstr "ବର୍ଷ"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
@@ -28993,6 +29327,10 @@ msgstr "ଆପଣ ଏଡିଟିଂ ଜାରି ରଖିପାରିବେ | 
 msgid "You can keep up to 30 application questions."
 msgstr "ଆପଣ 30ଟି ପର୍ଯ୍ୟନ୍ତ ଆବେଦନ ପ୍ରଶ୍ନ ରଖିପାରିବେ।"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "You can leave this page. {ASSISTANT_NAME} posts in this job's conversation when the review is ready."
+msgstr ""
+
 #: src/features/settings/account/security.tsx
 msgid "You can no longer sign in with this passkey. Your password and other passkeys still work."
 msgstr "ଆପଣ ଆଉ ଏହି ପାସକି ସହିତ ସାଇନ୍ ଇନ୍ କରିପାରିବେ ନାହିଁ। ଆପଣଙ୍କ ପାସୱାର୍ଡ ଓ ଅନ୍ୟ ପାସକି ଏବେ ବି କାମ କରେ।"
@@ -29018,6 +29356,7 @@ msgid "You enter the terms yourself and no AI request is made. Leave unknown amo
 msgstr "ଆପଣ ନିଜେ ସର୍ତ୍ତ ଦିଅନ୍ତି ଓ କୌଣସି AI ଅନୁରୋଧ ହୁଏ ନାହିଁ। ଅଜଣା ରାଶି ଖାଲି ରଖନ୍ତୁ।"
 
 #: src/features/career/workspace/debrief.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "ଆପଣ ଏହାକୁ ପୂର୍ବରୁ ଭୁଲାଇ ଦେଇଥିଲେ, ତେଣୁ ଏହା ପୁଣି ସେଭ୍ ହେଲା ନାହିଁ।"
 

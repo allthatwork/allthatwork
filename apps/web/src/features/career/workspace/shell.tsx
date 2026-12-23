@@ -23,7 +23,7 @@ import { FitTab } from "./fit";
 import { MessagesTab } from "./messages";
 import { ApplicationOverview, workspaceIcons } from "./overview";
 import { PractiseTab } from "./practise";
-import { PrepareTab } from "./prepare";
+import { PrepareTab, type PrepareTabProps } from "./prepare";
 import { QuestionsTab } from "./questions";
 import { ReachOut, ReachOutRecord } from "./reach-out";
 import { SavedTab } from "./saved";
@@ -81,16 +81,18 @@ export type WorkspaceTabProps = {
 };
 
 const DAY = 86_400_000;
-const archiveKinds = {
-	fit: "fit",
-	questions: null,
-	apply: "answers",
-	prepare: "briefing",
-	practise: "practice",
-	debrief: "debrief",
-	messages: "reply",
-	saved: null,
-} satisfies Record<WorkspaceTab, SavedItem["data"]["kind"] | null>;
+/** The saved items each tab opens read-only. */
+const archiveKinds: Record<WorkspaceTab, SavedItem["data"]["kind"][]> = {
+	fit: ["fit"],
+	questions: [],
+	apply: ["answers"],
+	prepare: ["briefing", "interview-review"],
+	practise: ["practice"],
+	debrief: ["debrief"],
+	// Messages also holds what was sent to contacts.
+	messages: ["reply", "outreach"],
+	saved: [],
+};
 
 /** The interview a workspace is about: the next one to come, else the latest one if it ended in the last day. */
 function currentInterview(application: Application, now: Date) {
@@ -217,9 +219,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const interview = search.warmup && search.round ? named : (named ?? currentInterview(application, now));
 	const version = search.version ? saved.data?.find((item) => item.id === search.version) : undefined;
 	const archived = search.version !== undefined;
-	// Messages also holds what was sent to contacts.
-	const belongs = version?.data.kind === archiveKinds[tab] || (tab === "messages" && version?.data.kind === "outreach");
-	const archiveUnavailable = archived && (!version || !belongs);
+	const archiveUnavailable = archived && (!version || !archiveKinds[tab].includes(version.data.kind));
 	const waiting = saved.isPending || (!archived && tab !== "saved" && workspace.isPending);
 	const failed =
 		(saved.isError && saved.data === undefined) ||
@@ -419,7 +419,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 																</Button>
 															</div>
 														)}
-														<TabBody tab={value} {...props} />
+														<TabBody tab={value} {...props} onEditDetails={() => setEditDetails(application)} />
 													</>
 												)}
 											</m.div>
@@ -456,7 +456,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	);
 }
 
-function TabBody({ tab, ...props }: WorkspaceTabProps & { tab: WorkspaceTab }) {
+function TabBody({ tab, onEditDetails, ...props }: PrepareTabProps & { tab: WorkspaceTab }) {
 	switch (tab) {
 		case "fit":
 			return <FitTab {...props} />;
@@ -465,7 +465,7 @@ function TabBody({ tab, ...props }: WorkspaceTabProps & { tab: WorkspaceTab }) {
 		case "apply":
 			return <ApplyTab {...props} />;
 		case "prepare":
-			return <PrepareTab {...props} />;
+			return <PrepareTab {...props} onEditDetails={onEditDetails} />;
 		case "practise":
 			return <PractiseTab {...props} />;
 		case "debrief":

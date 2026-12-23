@@ -1,10 +1,16 @@
-import { expect, it, vi } from "vite-plus/test";
+import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { ORPCError } from "@orpc/client";
 import { RUN_REVIEWERS_MAX, RUN_STEPS_MAX } from "./limits";
-import { runTools } from "./run-tools";
+import { reviewTools, runTools } from "./run-tools";
 
-const { getRun, resumeRun } = vi.hoisted(() => ({ getRun: vi.fn(), resumeRun: vi.fn() }));
+const { getRun, resumeRun, startInterviewReview } = vi.hoisted(() => ({
+	getRun: vi.fn(),
+	resumeRun: vi.fn(),
+	startInterviewReview: vi.fn(),
+}));
 vi.mock("@reactive-resume/db/client", () => ({ db: {} }));
 vi.mock("../runs/service", () => ({ runsService: { getRun, resumeRun } }));
+vi.mock("../interview-prep/start", () => ({ startInterviewReview }));
 const latestBuild = {
 	id: "build",
 	attempts: 1,
@@ -139,5 +145,64 @@ it("names the resume receipt for the paused attempt, including after another pau
 		resumed: true,
 		runId: "build",
 		reportId: "build:build:2:resume",
+	});
+});
+
+describe("the resume review the user asks for", () => {
+	const asked = {
+		userId: "alice",
+		applicationId: "job",
+		threadId: "thread",
+		userText: "Thanks!\nCan you review the resume\n I sent before Monday?",
+		locale: "de-DE",
+	};
+	const ask = (request: string, input = asked) =>
+		reviewTools(input).start_interview_review?.execute?.({ request }, options);
+	beforeEach(() => {
+		startInterviewReview.mockReset();
+		startInterviewReview.mockResolvedValue({ id: "review" });
+	});
+
+	it("starts it on the words of the latest message, in the language the user reads", async () => {
+		expect(await ask("review the resume I sent")).toEqual({ started: true, runId: "review" });
+		expect(startInterviewReview).toHaveBeenCalledExactlyOnceWith({
+			userId: "alice",
+			applicationId: "job",
+			locale: "de-DE",
+		});
+	});
+
+	it("starts nothing on words the latest message doesn't have", async () => {
+		const latest = { ...asked, userText: "What would a review tell me?" };
+		expect(await ask("review the resume I sent", latest)).toEqual({
+			started: false,
+			reason: "The user didn't ask for this review in their latest message.",
+		});
+		expect(startInterviewReview).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		["no message was just sent", { userText: undefined }],
+		["the message is empty", { userText: "" }],
+		["the conversation is about no job", { applicationId: null }],
+		["there is no conversation", { threadId: undefined }],
+	])("isn't offered when %s", (_when, missing) => {
+		expect(reviewTools({ ...asked, ...missing })).toEqual({});
+	});
+
+	it.each([
+		[
+			new ORPCError("PRECONDITION_FAILED", { message: "Add the interview first, then start the review." }),
+			"Add the interview first, then start the review.",
+		],
+		[new ORPCError("CONFLICT"), "A review of this application is already under way."],
+	])("says what is missing instead of failing the reply (%s)", async (error, reason) => {
+		startInterviewReview.mockRejectedValue(error);
+		expect(await ask("review the resume")).toEqual({ started: false, reason });
+	});
+
+	it("doesn't hide an unexpected failure", async () => {
+		startInterviewReview.mockRejectedValue(new Error("made up"));
+		await expect(ask("review the resume")).rejects.toThrow("made up");
 	});
 });

@@ -25,7 +25,9 @@ type Start = {
 	scheduled?: boolean | undefined;
 };
 
-const refuse = (message: string) => new ORPCError("PRECONDITION_FAILED", { message });
+/** What is missing, as a code too: the web shows each one as its own empty state. */
+const refuse = (reason: "no-resume" | "no-interview" | "no-posting" | "no-connection", message: string) =>
+	new ORPCError("PRECONDITION_FAILED", { message, data: { reason } });
 
 /** Starts the review in the caller's transaction, or refuses with what is missing. */
 async function startReviewIn(
@@ -40,7 +42,7 @@ async function startReviewIn(
 	if (!application) throw new ORPCError("NOT_FOUND");
 	if (resumeId && !(await isLiveResume(tx, userId, resumeId)))
 		throw new ORPCError("NOT_FOUND", { message: "This resume is no longer available. Pick another one." });
-	if (!resumeId && !application.sentResumeVersionId) throw refuse(NO_SENT_RESUME);
+	if (!resumeId && !application.sentResumeVersionId) throw refuse("no-resume", NO_SENT_RESUME);
 
 	if (interviewId && !application.activity.some((entry) => entry.type === "interview" && entry.id === interviewId))
 		throw new ORPCError("NOT_FOUND", {
@@ -50,9 +52,9 @@ async function startReviewIn(
 		(event) => event.kind === "interview",
 	);
 	const chosen = interviewId ?? next?.interview.id;
-	if (!chosen) throw refuse(NO_INTERVIEW);
-	if (!application.jobDescription?.trim()) throw refuse(NO_POSTING);
-	if (!(await hasUsableConnection(tx, userId))) throw refuse(NO_CONNECTION);
+	if (!chosen) throw refuse("no-interview", NO_INTERVIEW);
+	if (!application.jobDescription?.trim()) throw refuse("no-posting", NO_POSTING);
+	if (!(await hasUsableConnection(tx, userId))) throw refuse("no-connection", NO_CONNECTION);
 
 	const input: z.infer<typeof startInputSchema> = {
 		interviewId: chosen,

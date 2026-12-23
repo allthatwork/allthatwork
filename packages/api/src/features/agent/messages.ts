@@ -77,6 +77,7 @@ export const messagesRouter = {
 				userId: context.user.id,
 				nativeSearchFallback: context.reqHeaders.get("x-ai-native-search") === "1",
 				deviceTimeZone: context.reqHeaders.get("x-client-timezone") ?? undefined,
+				locale: context.locale,
 				threadId: input.threadId,
 				expectedProviderId: input.expectedProviderId,
 				expectedDocument: input.expectedDocument,

@@ -30,7 +30,7 @@ import { client, orpc, prepareRpc } from "@/libs/orpc/client";
 const KINDS: { kind: SavedItemKind; icon: IconName; tab: WorkspaceTab | null }[] = [
 	{ kind: "fit", icon: "list-checks", tab: "fit" },
 	{ kind: "briefing", icon: "clipboard-text", tab: "prepare" },
-	{ kind: "interview-review", icon: "list-magnifying-glass", tab: null },
+	{ kind: "interview-review", icon: "list-magnifying-glass", tab: "prepare" },
 	{ kind: "practice", icon: "user-sound", tab: "practise" },
 	{ kind: "debrief", icon: "chat-centered-text", tab: "debrief" },
 	{ kind: "answers", icon: "pencil-line", tab: "apply" },

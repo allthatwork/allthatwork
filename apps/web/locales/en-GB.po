@@ -343,10 +343,20 @@ msgstr "{0, plural, one {# document unarchived} other {# documents unarchived}}"
 msgid "{0, plural, one {# document} other {# documents}}"
 msgstr "{0, plural, one {# document} other {# documents}}"
 
+#. placeholder {0}: doubts.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# doubt} other {# doubts}}"
+msgstr "{0, plural, one {# doubt} other {# doubts}}"
+
 #. placeholder {0}: stale.length
 #: src/features/resume/editor/proposals/proposals.ts
 msgid "{0, plural, one {# edit couldn't be placed: its text changed. Ask again to redo it.} other {# edits couldn't be placed: their text changed. Ask again to redo them.}}"
 msgstr "{0, plural, one {# edit couldn't be placed: its text changed. Ask again to redo it.} other {# edits couldn't be placed: their text changed. Ask again to redo them.}}"
+
+#. placeholder {0}: empty.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# empty field} other {# empty fields}}"
+msgstr "{0, plural, one {# empty field} other {# empty fields}}"
 
 #. placeholder {0}: section.entries
 #. placeholder {0}: step.entries
@@ -375,6 +385,11 @@ msgstr "{0, plural, one {# fact selected} other {# facts selected}}"
 #: src/features/career/knowledge/budget.tsx
 msgid "{0, plural, one {# fact switched on} other {# facts switched on}} · {1} of {2} characters"
 msgstr "{0, plural, one {# fact switched on} other {# facts switched on}} · {1} of {2} characters"
+
+#. placeholder {0}: missing.length
+#: src/features/career/workspace/interview-review.tsx
+msgid "{0, plural, one {# fact to add} other {# facts to add}}"
+msgstr "{0, plural, one {# fact to add} other {# facts to add}}"
 
 #. placeholder {0}: current.applications.linked
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -591,6 +606,7 @@ msgstr "{0, plural, one {# section} other {# sections}} · {1, plural, one {# en
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit-local.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/overview.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "{0, plural, one {# story} other {# stories}}"
@@ -858,11 +874,6 @@ msgstr "{0} · {1}"
 #: src/features/templates/gallery.tsx
 msgid "{0} · {1} of {2}"
 msgstr "{0} · {1} of {2}"
-
-#. placeholder {0}: when(runAt)
-#: src/features/career/workspace/prepare.tsx
-msgid "{0} · {providerLabel}"
-msgstr "{0} · {providerLabel}"
 
 #. placeholder {0}: missing.length
 #: src/features/career/workspace/fit-local.tsx
@@ -1709,6 +1720,10 @@ msgstr "{count, plural, one {# device · this one} other {# devices signed in to
 msgid "{count, plural, one {# entry} other {# entries}}"
 msgstr "{count, plural, one {# entry} other {# entries}}"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "{count, plural, one {# fact changed in Knowledge since this review.} other {# facts changed in Knowledge since this review.}}"
+msgstr "{count, plural, one {# fact changed in Knowledge since this review.} other {# facts changed in Knowledge since this review.}}"
+
 #: src/features/career/knowledge/facts.tsx
 msgid "{count, plural, one {# fact forgotten} other {# facts forgotten}}"
 msgstr "{count, plural, one {# fact forgotten} other {# facts forgotten}}"
@@ -1820,6 +1835,18 @@ msgstr "{count} new"
 #: src/features/applications/components/views/manage-views-sheet.tsx
 msgid "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
 msgstr "{count} of {APPLICATION_VIEWS_MAX} views. Names up to {APPLICATION_VIEW_NAME_MAX} characters."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, {outside} of them not in the resume"
+msgstr "{counted}, {outside} of them not in the resume"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, at least {outside} of them not in the resume"
+msgstr "{counted}, at least {outside} of them not in the resume"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{counted}, not in the resume"
+msgstr "{counted}, not in the resume"
 
 #: src/routes/dashboard/applications/index.tsx
 msgid "{days, plural, one {{company}: no reply for # day. A short follow-up is usually fine now.} other {{company}: no reply for # days. A short follow-up is usually fine now.}}"
@@ -1941,6 +1968,7 @@ msgstr "{entry} names the role but not what you did, so it adds no keywords."
 
 #: src/features/career/knowledge/stories.tsx
 #: src/features/career/role-suggestions.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "{factCount, plural, one {# fact} other {# facts}}"
 msgstr "{factCount, plural, one {# fact} other {# facts}}"
 
@@ -1967,6 +1995,10 @@ msgstr "{failing, plural, one {# to review} other {# to review}}"
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "{field}, {lower}"
 msgstr "{field}, {lower}"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "{first} and {second}"
+msgstr "{first} and {second}"
 
 #. placeholder {0}: met[0] ?? ""
 #. placeholder {1}: met[1] ?? ""
@@ -2208,6 +2240,10 @@ msgstr "{money} an hour"
 msgid "{money} minimum"
 msgstr "{money} minimum"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "{more, plural, one {# more change in Knowledge} other {# more changes in Knowledge}}"
+msgstr "{more, plural, one {# more change in Knowledge} other {# more changes in Knowledge}}"
+
 #: src/features/settings/profile.tsx
 msgid "{moreCountries, plural, one {and # more} other {and # more}}"
 msgstr "{moreCountries, plural, one {and # more} other {and # more}}"
@@ -2390,6 +2426,14 @@ msgstr "{removed, plural, one {changes or removes # of your sentences} other {ch
 msgid "{restored, plural, one {# document restored} other {# documents restored}}"
 msgstr "{restored, plural, one {# document restored} other {# documents restored}}"
 
+#: src/features/runs/words.ts
+msgid "{resume}, edited {date}, and the saved posting"
+msgstr "{resume}, edited {date}, and the saved posting"
+
+#: src/features/runs/words.ts
+msgid "{resume}, sent {date}, and the saved posting"
+msgstr "{resume}, sent {date}, and the saved posting"
+
 #: src/features/documents/documents-page.tsx
 msgid "{resumes, plural, =0 {Letters have no public link.} one {Applies to the # resume selected. Letters have no public link.} other {Applies to the # resumes selected. Letters have no public link.}}"
 msgstr "{resumes, plural, =0 {Letters have no public link.} one {Applies to the # CV selected. Letters have no public link.} other {Applies to the # CVs selected. Letters have no public link.}}"
@@ -2410,9 +2454,11 @@ msgstr "{roles, plural, one {Looking for {roles} target role.} other {Looking fo
 msgid "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 msgstr "{rules, plural, =2 {Removes both rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.} one {Removes the rule; Undo brings it back, and History keeps every saved version. Reset design never touches your CSS.} other {Removes all # rules; Undo brings them back, and History keeps every saved version. Reset design never touches your CSS.}}"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/dorel/attention.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
+#: src/features/runs/words.ts
 msgid "{score}%"
 msgstr "{score}%"
 
@@ -2498,6 +2544,7 @@ msgstr "{standIn} writes until you pick another."
 msgid "{start}–{end} of {total}"
 msgstr "{start}–{end} of {total}"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "{step} failed"
 msgstr "{step} failed"
@@ -2592,6 +2639,10 @@ msgstr "{toCheck, plural, one {# to check} other {# to check}}"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "{toConfirm, plural, one {# edit adds a new detail, so accept it on its own once you've checked it.} other {# edits add new details, so accept each on its own once you've checked it.}}"
 msgstr "{toConfirm, plural, one {# edit adds a new detail, so accept it on its own once you've checked it.} other {# edits add new details, so accept each on its own once you've checked it.}}"
+
+#: src/features/runs/words.ts
+msgid "{total, plural, one {{done} of {total} reviewer is done} other {{done} of {total} reviewers are done}}"
+msgstr "{total, plural, one {{done} of {total} reviewer is done} other {{done} of {total} reviewers are done}}"
 
 #: src/features/career/knowledge/groups.tsx
 msgid "{total, plural, one {# fact} other {# facts}}"
@@ -3165,6 +3216,10 @@ msgctxt "What a resume build delivered"
 msgid "a resume"
 msgstr "a resume"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "A review of this application is already on its way."
+msgstr "A review of this application is already on its way."
+
 #: src/features/career/workspace/debrief.tsx
 msgid "A review of your answer needs AI."
 msgstr "A review of your answer needs AI."
@@ -3250,8 +3305,8 @@ msgid "A tailored copy, linked to the job"
 msgstr "A tailored copy, linked to the job"
 
 #: src/features/career/workspace/prepare.tsx
-msgid "A timed plan, your opening and likely questions need AI."
-msgstr "A timed plan, your opening and likely questions need AI."
+msgid "A timed plan, your opening, likely questions and the resume review need AI."
+msgstr "A timed plan, your opening, likely questions and the resume review need AI."
 
 #: src/features/career/workspace/prepare.tsx
 msgid "A timed plan, your opening, the stories to bring and questions to ask. It becomes your checklist 10 minutes before the call."
@@ -3421,6 +3476,7 @@ msgstr "Activity"
 #: src/features/applications/components/list-view.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/stories.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/resume/editor/write/improve.tsx
 #: src/features/settings/profile.tsx
 msgid "Add"
@@ -3622,6 +3678,10 @@ msgstr "Add an address."
 msgid "Add an AI connection and test it, then retry the build."
 msgstr "Add an AI connection and test it, then retry the build."
 
+#: src/features/runs/words.ts
+msgid "Add an AI connection and test it, then retry the review."
+msgstr "Add an AI connection and test it, then retry the review."
+
 #: src/features/career/offer-entry.tsx
 #: src/features/career/schedule-sheet.tsx
 msgid "Add an application first"
@@ -3631,7 +3691,7 @@ msgstr "Add an application first"
 msgid "Add an email"
 msgstr "Add an email"
 
-#: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Add an interview"
 msgstr "Add an interview"
 
@@ -3639,7 +3699,7 @@ msgstr "Add an interview"
 msgid "Add an interview in an application first"
 msgstr "Add an interview in an application first"
 
-#: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Add an interview to plan for it"
 msgstr "Add an interview to plan for it"
 
@@ -3774,6 +3834,7 @@ msgstr "Add page {next}"
 msgid "Add photo"
 msgstr "Add photo"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "Add posting"
 msgstr "Add posting"
@@ -3822,6 +3883,14 @@ msgstr "Add the domain after the @, like {name}@example.com"
 msgid "Add the domain ending, like {domain}.com"
 msgstr "Add the domain ending, like {domain}.com"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Add the job posting first"
+msgstr "Add the job posting first"
+
+#: src/features/runs/words.ts
+msgid "Add the job posting to this application first."
+msgstr "Add the job posting to this application first."
+
 #: src/features/applications/components/detail/next-step-card.tsx
 #: src/features/applications/next-step.ts
 #: src/features/applications/use-application-actions.ts
@@ -3854,6 +3923,10 @@ msgstr "Add this to my resume where it fits. Propose the edits for me to review:
 #: src/features/career/workspace/overview.tsx
 msgid "Add to calendar"
 msgstr "Add to calendar"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Add to Knowledge"
+msgstr "Add to Knowledge"
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Add to mine"
@@ -3915,6 +3988,10 @@ msgstr "Added {0} at {1}"
 msgid "Added {0}d"
 msgstr "Added {0}d"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Added {date}"
+msgstr "Added {date}"
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/workspace/fit.tsx
 msgid "Added by you"
@@ -3941,6 +4018,7 @@ msgid "Added to Knowledge as an experience."
 msgstr "Added to Knowledge as an experience."
 
 #: src/features/assistant/remember-message.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Added to Knowledge."
 msgstr "Added to Knowledge."
 
@@ -4385,6 +4463,10 @@ msgstr "Another of your resumes uses this address."
 #: src/libs/error-message.ts
 msgid "Another resume already uses this address. Choose a different one."
 msgstr "Another resume already uses this address. Choose a different one."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Another reviewer uses it too"
+msgstr "Another reviewer uses it too"
 
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
@@ -5881,10 +5963,12 @@ msgstr "Cancel connection"
 msgid "Cancel correction"
 msgstr "Cancel correction"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Cancel this run"
 msgstr "Cancel this run"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Cancel this run?"
 msgstr "Cancel this run?"
@@ -6034,6 +6118,14 @@ msgstr "Change username"
 #: src/dialogs/auth/change-password.tsx
 msgid "Change your password"
 msgstr "Change your password"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Changed {date}"
+msgstr "Changed {date}"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Changed since you sent it"
+msgstr "Changed since you sent it"
 
 #: src/features/assistant/conversation.tsx
 msgid "Changed the resume directly (an earlier conversation)"
@@ -6391,6 +6483,7 @@ msgstr "Choose a PDF file."
 
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "Choose a resume"
 msgstr "Choose a resume"
@@ -6654,6 +6747,7 @@ msgstr "close"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/application-packet.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
@@ -6710,6 +6804,11 @@ msgstr "closed"
 #: src/features/applications/stages.ts
 #: src/features/career/offer-entry.tsx
 #: src/features/career/offers.tsx
+msgid "Closed"
+msgstr "Closed"
+
+#: src/features/career/workspace/interview-review.tsx
+msgctxt "A gap the user has closed"
 msgid "Closed"
 msgstr "Closed"
 
@@ -6930,6 +7029,10 @@ msgstr "Compare it with your other offers"
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Compare offers"
 msgstr "Compare offers"
+
+#: src/features/runs/words.ts
+msgid "Compare with Knowledge"
+msgstr "Compare with Knowledge"
 
 #: src/features/career/workspace/practise.tsx
 msgid "Compared with your stories and the posting."
@@ -7521,6 +7624,7 @@ msgid "Could not read contacts from this export."
 msgstr "Could not read contacts from this export."
 
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Couldn't add that fact. Try again."
 msgstr "Couldn't add that fact. Try again."
 
@@ -7840,6 +7944,10 @@ msgstr "Couldn't load or save web access settings. Try again."
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Couldn't load the linked posting."
 msgstr "Couldn't load the linked posting."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't load the review's steps."
+msgstr "Couldn't load the review's steps."
 
 #: src/features/ats-checker/checker.tsx
 msgid "Couldn't load the sample file. Try again."
@@ -8378,6 +8486,10 @@ msgstr "Couldn't start the AI search. Try again."
 msgid "Couldn't start the conversation. Try again."
 msgstr "Couldn't start the conversation. Try again."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't start the review. Try again."
+msgstr "Couldn't start the review. Try again."
+
 #: src/features/directory/boards.tsx
 #: src/features/directory/watch.tsx
 msgid "Couldn't stop watching."
@@ -8507,6 +8619,10 @@ msgstr "Couldn't update the posting. Try again."
 #: src/features/resume/preview/preview.browser.tsx
 msgid "Couldn't update the preview. The last working version is still shown. Edit anything to try again."
 msgstr "Couldn't update the preview. The last working version is still shown. Edit anything to try again."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Couldn't update the review. Try again."
+msgstr "Couldn't update the review. Try again."
 
 #: src/features/applications/components/detail/activity.tsx
 msgid "Couldn't update the timeline. Try again."
@@ -10111,6 +10227,15 @@ msgstr "Edited"
 msgid "edited {0}"
 msgstr "edited {0}"
 
+#. placeholder {0}: time.date(resume.updatedAt)
+#: src/features/career/workspace/interview-review.tsx
+msgid "Edited {0}"
+msgstr "Edited {0}"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "edited {date}"
+msgstr "edited {date}"
+
 #. When a document was last edited, in the Split list: Edited 16 minutes ago
 #: src/features/documents/document-card.tsx
 msgid "Edited {edited}"
@@ -10266,6 +10391,10 @@ msgstr "Employer-form packet"
 #: src/features/documents/document-card.tsx
 msgid "Empty letter"
 msgstr "Empty letter"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Empty on this application"
+msgstr "Empty on this application"
 
 #: src/features/trash/trash-page.tsx
 msgid "Empty Trash"
@@ -10782,6 +10911,7 @@ msgstr "Fact text"
 
 #: src/features/assistant/remember-message.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Fact type"
 msgstr "Fact type"
 
@@ -11121,6 +11251,11 @@ msgstr "Fit"
 msgctxt "Application workspace tab: how well a job fits your experience"
 msgid "Fit"
 msgstr "Fit"
+
+#: src/features/career/workspace/interview-review.tsx
+#: src/features/runs/words.ts
+msgid "Fit {scores}"
+msgstr "Fit {scores}"
 
 #: src/features/career/workspace/saved.tsx
 msgid "Fit checks, briefings, practice feedback, debriefs, answers, replies and offers land here as you save them."
@@ -11741,6 +11876,10 @@ msgstr "Gap: {gap}"
 msgid "Gaps"
 msgstr "Gaps"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Gaps and your honest answer"
+msgstr "Gaps and your honest answer"
+
 #: src/features/career/workspace/practise.tsx
 msgid "General question"
 msgstr "General question"
@@ -12187,6 +12326,10 @@ msgstr "Horizontal line"
 #: src/features/settings/profile.tsx
 msgid "Hour"
 msgstr "Hour"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Housekeeping"
+msgstr "Housekeeping"
 
 #. placeholder {0}: labels[area]
 #: src/features/settings/account/import/import-account-dialog.tsx
@@ -12721,6 +12864,10 @@ msgstr "In the last"
 msgid "In the Offer stage, terms not added"
 msgstr "In the Offer stage, terms not added"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "In the resume"
+msgstr "In the resume"
+
 #. placeholder {0}: time.format(interview.at, { weekday: "long" })
 #: src/features/career/workspace/saved.tsx
 msgid "In use for {0}'s interview"
@@ -12928,6 +13075,10 @@ msgstr "Interviewed 14 customers, mapped three drop-off points and prototyped a 
 msgid "Interviewer"
 msgstr "Interviewer"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Interviewers"
+msgstr "Interviewers"
+
 #: src/features/settings/ai/ai-limits.tsx
 msgid "interviews"
 msgstr "interviews"
@@ -13009,6 +13160,10 @@ msgstr "Issues and Job match still work without AI."
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Issues and Job match work without it."
 msgstr "Issues and Job match work without it."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "It also writes your resumes"
+msgstr "It also writes your resumes"
 
 #: src/features/career/workspace/reach-out.tsx
 msgid "It becomes this job's next step."
@@ -13382,6 +13537,10 @@ msgstr "Keep profile"
 msgid "Keep resume content as real text rather than as pictures of text."
 msgstr "Keep resume content as real text rather than as pictures of text."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Keep reviewing"
+msgstr "Keep reviewing"
+
 #: src/features/ats-checker/messages.ts
 msgid "Keep running heads short, or drop them. They repeat in the extracted text too."
 msgstr "Keep running heads short, or drop them. They repeat in the extracted text too."
@@ -13564,6 +13723,10 @@ msgstr "Knowledge budget"
 #: src/features/career/coach-chat.tsx
 msgid "Knowledge changed on {0}. Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
 msgstr "Knowledge changed on {0}. Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Knowledge changed since this review."
+msgstr "Knowledge changed since this review."
 
 #: src/features/settings/account/import/import-account-dialog.tsx
 msgid "Knowledge choices for applications"
@@ -14460,6 +14623,7 @@ msgstr "Loading…"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/interview-dialog.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/features/resume/editor/write/entries.tsx
@@ -14632,6 +14796,10 @@ msgstr "Magenta accent"
 #: src/routes/dashboard/-components/app-shell.tsx
 msgid "Main"
 msgstr "Main"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Main doubts"
+msgstr "Main doubts"
 
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Make a copy"
@@ -14914,6 +15082,7 @@ msgstr "Max"
 msgid "May be available"
 msgstr "May be available"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 msgid "Maybe"
 msgstr "Maybe"
@@ -15529,6 +15698,11 @@ msgstr "narrow margins"
 msgid "Narrower"
 msgstr "Narrower"
 
+#: src/features/career/workspace/interview-review.tsx
+msgctxt "A gap the user has partly closed"
+msgid "Narrower"
+msgstr "Narrower"
+
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "near-black text on white"
 msgstr "near-black text on white"
@@ -15691,6 +15865,7 @@ msgid "New document"
 msgstr "New document"
 
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "New fact"
 msgstr "New fact"
 
@@ -15891,6 +16066,7 @@ msgstr "Next up"
 msgid "Next version"
 msgstr "Next version"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
@@ -15915,6 +16091,10 @@ msgstr "No AI request attempts recorded this week."
 #: src/features/career/offers.tsx
 msgid "No amount stated · value uncertain"
 msgstr "No amount stated · value uncertain"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "No answer"
+msgstr "No answer"
 
 #: src/features/runs/words.ts
 msgid "No answers drafted."
@@ -16365,6 +16545,7 @@ msgstr "No results found."
 msgid "No resume"
 msgstr "No resume"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/documents/documents-page.tsx
 #: src/features/settings/ai/next-steps.tsx
 msgid "No resumes yet"
@@ -16405,6 +16586,11 @@ msgstr "No selected documents were restored. Refresh to see what remains."
 #: src/features/documents/document-actions.tsx
 msgid "No selected documents were unarchived. Refresh to see what remains."
 msgstr "No selected documents were unarchived. Refresh to see what remains."
+
+#: src/features/career/workspace/interview-review.tsx
+#: src/features/runs/words.ts
+msgid "No sent resume is saved for this application. Pick the resume you sent to review it."
+msgstr "No sent resume is saved for this application. Pick the resume you sent to review it."
 
 #: src/features/ats-checker/messages.ts
 msgid "No skills section was found."
@@ -16673,6 +16859,10 @@ msgstr "Not found in the message"
 msgid "Not in a group: {0} on · {1} off"
 msgstr "Not in a group: {0} on · {1} off"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Not in the resume"
+msgstr "Not in the resume"
+
 #: src/features/career/workspace/fit-local.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Not in your resume"
@@ -16683,6 +16873,7 @@ msgid "Not in your resume · add only if true"
 msgstr "Not in your resume · add only if true"
 
 #: src/features/applications/components/detail/assessments.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/switch-model.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Not independent"
@@ -16904,10 +17095,12 @@ msgstr "Nothing is applied for or created until you choose."
 msgid "Nothing is created until you have checked what was read."
 msgstr "Nothing is created until you have checked what was read."
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Nothing is needed from you. I go on at {until} when the limit resets."
 msgstr "Nothing is needed from you. I go on at {until} when the limit resets."
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Nothing is needed from you. I go on when the limit resets."
 msgstr "Nothing is needed from you. I go on when the limit resets."
@@ -17233,6 +17426,10 @@ msgstr "On a row"
 msgid "On the page"
 msgstr "On the page"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "On the resume, in no fact"
+msgstr "On the resume, in no fact"
+
 #: src/features/career/workspace/debrief.tsx
 msgid "On this application, with the question, your answer and how it landed"
 msgstr "On this application, with the question, your answer and how it landed"
@@ -17262,9 +17459,9 @@ msgstr "On. Queuing a job for a build starts it here, and an outside agent can't
 msgid "Onboarding story"
 msgstr "Onboarding story"
 
-#: src/features/career/workspace/prepare.tsx
-msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
-msgstr "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask."
+#: src/features/career/workspace/interview-review.tsx
+msgid "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask, and reviews the resume you sent."
+msgstr "Once a round is scheduled, Interview prep builds a timed plan, your opening and the questions to ask, and reviews the resume you sent."
 
 #: src/features/settings/reminders.tsx
 msgid "Once a week, {APP_NAME} opens the postings of your Saved and Applied applications. When a posting is gone, a Saved application is closed as No response, and an Applied one gets a note."
@@ -18662,6 +18859,10 @@ msgstr "Posting in each action"
 msgid "Posting in each build call"
 msgstr "Posting in each build call"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Posting link"
+msgstr "Posting link"
+
 #: src/features/runs/words.ts
 msgid "Posting saved."
 msgstr "Posting saved."
@@ -19549,6 +19750,10 @@ msgstr "Read questions with"
 msgid "Read the attachment"
 msgstr "Read the attachment"
 
+#: src/features/runs/words.ts
+msgid "Read the job"
+msgstr "Read the job"
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the letter"
 msgstr "Read the letter"
@@ -19624,6 +19829,11 @@ msgstr "Read, write and delete"
 #: src/features/ats-checker/messages.ts
 msgid "Readability"
 msgstr "Readability"
+
+#: src/features/runs/build-steps.tsx
+msgctxt "A reviewer is reading the resume now"
+msgid "Reading"
+msgstr "Reading"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Reading a message and drafting a reply need AI."
@@ -20817,6 +21027,7 @@ msgstr "Resume length, reminders, the Applications layout, and your account pict
 msgid "Resume links"
 msgstr "Resume links"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Resume now"
 msgstr "Resume now"
@@ -20856,6 +21067,7 @@ msgstr "Resume proposals"
 msgid "Resume recorded as sent"
 msgstr "CV recorded as sent"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "Resume review"
 msgstr "Resume review"
@@ -20882,6 +21094,7 @@ msgid "Resume versions"
 msgstr "Resume versions"
 
 #: src/features/applications/components/add-application-dialog.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Resume you sent"
 msgstr "CV you sent"
 
@@ -20930,6 +21143,7 @@ msgstr "Retries when the model fails"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/dorel/application-conversation.tsx
 #: src/features/dorel/dorel-conversation.tsx
 #: src/features/dorel/panel.tsx
@@ -20978,6 +21192,10 @@ msgstr "Retry saving"
 msgid "Retry starts at {step} with what this build read at the start."
 msgstr "Retry starts at {step} with what this build read at the start."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Retry starts at step {number}."
+msgstr "Retry starts at step {number}."
+
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/features/career/coach-thread.tsx
 msgid "Retry with {nativeSearchLabel}"
@@ -21011,6 +21229,7 @@ msgstr "Review · compared with your Knowledge and your notes"
 
 #: src/features/career/knowledge/review.tsx
 #: src/features/career/workspace/debrief.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "Review again"
 msgstr "Review again"
 
@@ -21084,6 +21303,10 @@ msgstr "Review round 2"
 msgid "Review saved version"
 msgstr "Review saved version"
 
+#: src/features/runs/build-steps.tsx
+msgid "Review steps"
+msgstr "Review steps"
+
 #: src/features/assistant/accept-on-copy.ts
 msgid "Review the edits on the copy."
 msgstr "Review the edits on the copy."
@@ -21095,6 +21318,10 @@ msgstr "Review the edits on the original and try again."
 #: src/features/career/workspace/apply.tsx
 msgid "Review the form answers and remove anything you can't support"
 msgstr "Review the form answers and remove anything you can't support"
+
+#: src/features/runs/words.ts
+msgid "Review the resume"
+msgstr "Review the resume"
 
 #: src/features/career/workspace/preparation.tsx
 msgid "Review with {ASSISTANT_NAME}"
@@ -21143,10 +21370,22 @@ msgstr "Reviewers · round {round}"
 msgid "Reviewers {reviewers}"
 msgstr "Reviewers {reviewers}"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since {date}."
+msgstr "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since {date}."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since you sent it."
+msgstr "Reviewers read it against the posting, then compare it with your Knowledge. You get talking points, the gaps with an honest answer, and what changed since you sent it."
+
 #. placeholder {0}: scores.join(", ")
 #: src/features/career/workspace/saved.tsx
 msgid "Reviewers: {0}."
 msgstr "Reviewers: {0}."
+
+#: src/features/runs/build-steps.tsx
+msgid "Reviewing"
+msgstr "Reviewing"
 
 #: src/features/runs/words.ts
 msgid "Revised the draft."
@@ -21374,6 +21613,7 @@ msgstr "salary"
 #: src/features/applications/components/application-form-sheet.tsx
 #: src/features/applications/components/import-applications-sheet.tsx
 #: src/features/applications/components/list-columns.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/command-palette/pages/navigation.tsx
 msgid "Salary"
 msgstr "Salary"
@@ -21613,6 +21853,10 @@ msgstr "Save the job posting"
 #: src/features/runs/words.ts
 msgid "Save the posting"
 msgstr "Save the posting"
+
+#: src/features/runs/words.ts
+msgid "Save the review"
+msgstr "Save the review"
 
 #: src/features/career/workspace/messages.tsx
 msgid "Save these offer terms to compare"
@@ -22327,6 +22571,10 @@ msgstr "security clearance"
 msgid "See all"
 msgstr "See all"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "See how the resume you sent holds up"
+msgstr "See how the resume you sent holds up"
+
 #: src/features/career/today.tsx
 msgid "See matching roles"
 msgstr "See matching roles"
@@ -22587,6 +22835,10 @@ msgstr "Sent"
 #: src/features/resume/editor/save-status.tsx
 msgid "Sent {0}"
 msgstr "Sent {0}"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "sent {date}"
+msgstr "sent {date}"
 
 #. A document's status: the day it was sent with its application
 #: src/features/documents/document-status.tsx
@@ -23779,6 +24031,10 @@ msgstr "Start the next one from this. The copy opens unlocked, with its own reci
 msgid "Start the resume with your name on its own line."
 msgstr "Start the resume with your name on its own line."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "Start the review"
+msgstr "Start the review"
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Start typing, or connect an AI provider to draft from the {company} posting and your resume."
 msgstr "Start typing, or connect an AI provider to draft from the {company} posting and your resume."
@@ -23900,6 +24156,10 @@ msgstr "Steps {first} to {last} haven't started."
 #: src/features/runs/build-actions.tsx
 msgid "Steps 1 to {last} are kept."
 msgstr "Steps 1 to {last} are kept."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Still open"
+msgstr "Still open"
 
 #. placeholder {0}: open.join(" · ")
 #: src/features/career/workspace/saved.tsx
@@ -24062,6 +24322,10 @@ msgstr "Story deleted"
 #: src/features/career/knowledge/stories.tsx
 msgid "Story not found"
 msgstr "Story not found"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Story: {title}"
+msgstr "Story: {title}"
 
 #: src/features/settings/profile.tsx
 msgid "street and postal code not added"
@@ -24387,6 +24651,10 @@ msgstr "Talk it through with {ASSISTANT_NAME}"
 #: src/features/career/career-page.tsx
 msgid "Talk to {ASSISTANT_NAME}"
 msgstr "Talk to {ASSISTANT_NAME}"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Talking points"
+msgstr "Talking points"
 
 #: src/libs/locale.ts
 msgid "Tamil"
@@ -24847,6 +25115,10 @@ msgid "The AI request failed. Check your connection and retry the build."
 msgstr "The AI request failed. Check your connection and retry the build."
 
 #: src/features/runs/words.ts
+msgid "The AI request failed. Check your connection and retry the review."
+msgstr "The AI request failed. Check your connection and retry the review."
+
+#: src/features/runs/words.ts
 msgid "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
 msgstr "The AI request timed out. Raise the time limit for one build call in Settings → AI → AI limits, or use a faster model, then retry this step."
 
@@ -25077,6 +25349,10 @@ msgstr "The greeting follows the recipient's name. Clear either one to leave it 
 msgid "The import stopped. Try again."
 msgstr "The import stopped. Try again."
 
+#: src/features/runs/words.ts
+msgid "The interview is no longer on this application. Start the review again."
+msgstr "The interview is no longer on this application. Start the review again."
+
 #: src/features/career/schedule-sheet.tsx
 msgid "The job titles, companies and dates on one of your resumes"
 msgstr "The job titles, companies and dates on one of your resumes"
@@ -25293,6 +25569,14 @@ msgstr "The pages are pictures, with no text behind them."
 msgid "The people you know here and their profiles work without it."
 msgstr "The people you know here and their profiles work without it."
 
+#: src/features/career/workspace/prepare.tsx
+msgid "The plan and the resume review"
+msgstr "The plan and the resume review"
+
+#: src/features/career/workspace/prepare.tsx
+msgid "The plan only"
+msgstr "The plan only"
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The posting"
 msgstr "The posting"
@@ -25422,6 +25706,10 @@ msgstr "The resume is still too short after three tries: {pages, plural, one {{p
 msgid "The resume linked to this job"
 msgstr "The CV linked to this job"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "The resume review needs AI."
+msgstr "The resume review needs AI."
+
 #: src/features/runs/words.ts
 msgid "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
 msgstr "The resume runs to {pages, plural, one {{pages} page} other {{pages} pages}} with nothing left this build may remove, and its length is set to {target}. Raise Resume length in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten the parts a build doesn't change, such as education, custom sections and the sidebar. Then choose Start over."
@@ -25434,6 +25722,10 @@ msgstr "The resume still runs to {pages, plural, one {{pages} page} other {{page
 msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
 msgstr "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
 
+#: src/features/runs/words.ts
+msgid "The resume you picked is gone. Pick another one."
+msgstr "The resume you picked is gone. Pick another one."
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent}"
 msgstr "The CV you sent {sent}"
@@ -25441,6 +25733,14 @@ msgstr "The CV you sent {sent}"
 #: src/features/career/workspace/fit-local.tsx
 msgid "The resume you sent {sent} · locked"
 msgstr "The CV you sent {sent} · locked"
+
+#: src/features/runs/words.ts
+msgid "The resume's picture or fonts changed while it was being reviewed. Start the review again."
+msgstr "The resume's picture or fonts changed while it was being reviewed. Start the review again."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "The review changed since. Check its steps before trying again."
+msgstr "The review changed since. Check its steps before trying again."
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "The review couldn't finish. Try again."
@@ -25450,9 +25750,17 @@ msgstr "The review couldn't finish. Try again."
 msgid "The review didn't finish."
 msgstr "The review didn't finish."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "The review failed"
+msgstr "The review failed"
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "The review round counts once {answered} of the {total} reviewers have answered."
 msgstr "The review round counts once {answered} of the {total} reviewers have answered."
+
+#: src/features/runs/words.ts
+msgid "The review's reply couldn't be read twice."
+msgstr "The review's reply couldn't be read twice."
 
 #: src/features/runs/words.ts
 msgid "The reviewed resume changed. Start a new build."
@@ -25461,6 +25769,10 @@ msgstr "The reviewed resume changed. Start a new build."
 #: src/features/resume/share/feedback-links.tsx
 msgid "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
 msgstr "The reviewer sees each one's stage and dates. Notes, contacts and pay stay private."
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "The reviewers read your resume against what the posting asks for."
+msgstr "The reviewers read your resume against what the posting asks for."
 
 #: src/features/applications/components/filters/filter-panel.tsx
 msgid "the reviewers' median, after a build"
@@ -26221,6 +26533,10 @@ msgstr "This step's AI connection is no longer available. Choose another model, 
 msgid "This stops the build for this application."
 msgstr "This stops the build for this application."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "This stops the review. What it found so far isn't saved."
+msgstr "This stops the review. What it found so far isn't saved."
+
 #: src/features/career/workspace/practise.tsx
 msgid "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practice it."
 msgstr "This story has no facts in use here. Link a fact to it in Knowledge, or switch its facts on, to practise it."
@@ -26468,6 +26784,8 @@ msgid "today at {at}"
 msgstr "today at {at}"
 
 #. placeholder {0}: time(item.createdAt)
+#. placeholder {0}: time.time(review.createdAt)
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/saved.tsx
 msgid "today, {0}"
 msgstr "today, {0}"
@@ -26674,6 +26992,7 @@ msgstr "Try a sample"
 #: src/features/career/knowledge/resume-facts.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/shared.tsx
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/shell.tsx
@@ -27801,6 +28120,7 @@ msgstr "Volunteer"
 msgid "Volunteering"
 msgstr "Volunteering"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Waiting for {provider}"
 msgstr "Waiting for {provider}"
@@ -27809,6 +28129,7 @@ msgstr "Waiting for {provider}"
 msgid "Waiting for interview feedback"
 msgstr "Waiting for interview feedback"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-actions.tsx
 msgid "Waiting for the provider"
 msgstr "Waiting for the provider"
@@ -28259,6 +28580,10 @@ msgstr "What the file-level check found in the PDF you'd send. It ran in this ta
 msgid "What the list shows now"
 msgstr "What the list shows now"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "What the reviewers said"
+msgstr "What the reviewers said"
+
 #: src/features/applications/components/detail/assessments.tsx
 msgid "What the search found: strengths, gaps, unknowns"
 msgstr "What the search found: strengths, gaps, unknowns"
@@ -28441,6 +28766,10 @@ msgstr "When would you start, and when do you need my answer?"
 msgid "When would you start?"
 msgstr "When would you start?"
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "When you sent it: “{before}”"
+msgstr "When you sent it: “{before}”"
+
 #: src/features/career/today.tsx
 msgid "When you're ready"
 msgstr "When you're ready"
@@ -28510,6 +28839,10 @@ msgstr "Which offer fits my requirements better?"
 #: src/features/career/offers.tsx
 msgid "Which other benefits come with it, like pension or allowances?"
 msgstr "Which other benefits come with it, like pension or allowances?"
+
+#: src/features/career/workspace/interview-review.tsx
+msgid "Which resume did you send?"
+msgstr "Which resume did you send?"
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -28896,6 +29229,7 @@ msgstr "Wrote to {0} today"
 msgid "Year"
 msgstr "Year"
 
+#: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/settings/profile.tsx
 msgid "Yes"
@@ -28991,6 +29325,10 @@ msgstr "You can keep editing. Changes sync when you're back online. Download and
 msgid "You can keep up to 30 application questions."
 msgstr "You can keep up to 30 application questions."
 
+#: src/features/career/workspace/interview-review.tsx
+msgid "You can leave this page. {ASSISTANT_NAME} posts in this job's conversation when the review is ready."
+msgstr "You can leave this page. {ASSISTANT_NAME} posts in this job's conversation when the review is ready."
+
 #: src/features/settings/account/security.tsx
 msgid "You can no longer sign in with this passkey. Your password and other passkeys still work."
 msgstr "You can no longer sign in with this passkey. Your password and other passkeys still work."
@@ -29016,6 +29354,7 @@ msgid "You enter the terms yourself and no AI request is made. Leave unknown amo
 msgstr "You enter the terms yourself and no AI request is made. Leave unknown amounts blank."
 
 #: src/features/career/workspace/debrief.tsx
+#: src/features/career/workspace/interview-review.tsx
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "You forgot this before, so it wasn't saved again."
 

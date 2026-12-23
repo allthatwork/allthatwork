@@ -21,6 +21,7 @@ import {
 	TALKING_POINTS_MAX,
 } from "./limits";
 import { INTERVIEW_PREP } from "./procedure";
+import { startInputSchema } from "./setup";
 
 type Card = Pick<typeof tables.application.$inferSelect, "sourceUrl" | "location" | "salary" | "activity">;
 
@@ -56,6 +57,7 @@ export async function finish({ run, inputs, lockRun }: StepContext): Promise<Ste
 	const review = inputs.review as ReviewOutput;
 	const brief = inputs.brief as BriefOutput;
 	const { userId, applicationId } = run;
+	const pickedId = startInputSchema.parse(run.input).resumeId;
 	const id = stableId(`${INTERVIEW_PREP}:${run.id}`);
 	if (!applicationId) throw new StepFailed("This review has no application.");
 	await db.transaction(async (tx) => {
@@ -75,7 +77,13 @@ export async function finish({ run, inputs, lockRun }: StepContext): Promise<Ste
 			// The headline names no facts, so once one is gone it can't be trusted not to repeat it. An empty one repeated
 			// a number that only an earlier round had.
 			headline: shortHeadline((reaching.size === cited.length && brief.headline) || `${card.company} · ${card.role}`),
-			resume: { source: setup.resume.source, name: setup.resume.name, date: setup.resume.date },
+			resume: {
+				source: setup.resume.source,
+				name: setup.resume.name,
+				date: setup.resume.date,
+				...(pickedId ? { id: pickedId } : {}),
+			},
+			since: setup.since,
 			reviewers: review.reviewers.map(({ answeredModel, model, fit, verdict, independent }) => ({
 				model: answeredModel ?? model,
 				fit,
@@ -119,7 +127,7 @@ export async function finish({ run, inputs, lockRun }: StepContext): Promise<Ste
 				applicationId,
 				key: id,
 				notice: { type: "interview-review", company: card.company, role: card.role },
-				url: `/dashboard/applications/${encodeURIComponent(applicationId)}/saved`,
+				url: `/dashboard/applications/${encodeURIComponent(applicationId)}/prepare?round=${encodeURIComponent(setup.interviewId)}#review`,
 			})
 			.onConflictDoNothing();
 		await checkRun();
