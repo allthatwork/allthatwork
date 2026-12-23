@@ -68,3 +68,45 @@ it("reports a lost session when a call comes back unauthorized, for the account 
 	await expect(client.career.saveProfile({} as never, { context: { accountId: "alice" } })).rejects.toThrow();
 	expect(reportSessionLoss).toHaveBeenCalledWith("alice");
 });
+
+// Chrome runs a keepalive request to its end after it was stopped, and a batch disconnects only when all of it is.
+describe("an AI call that can be stopped", () => {
+	const sent = () =>
+		fetchMock.mock.calls.map(([input, init]) => ({
+			call: new URL(String(input)).pathname.split("/").at(-1),
+			keepalive: init?.keepalive,
+			signal: init?.signal,
+		}));
+
+	it("goes out alone and disconnects", async () => {
+		const { client } = await import("./client");
+		const stop = new AbortController();
+		await Promise.allSettled([
+			client.career.generate({} as never, { signal: stop.signal }),
+			client.career.saveFact({} as never),
+			client.career.saveProfile({} as never),
+		]);
+		const generate = sent().find(({ call }) => call === "generate");
+		expect(generate?.keepalive).toBe(false);
+		stop.abort();
+		expect(generate?.signal?.aborted).toBe(true);
+		expect(sent()).toHaveLength(2);
+		expect(sent().find(({ call }) => call !== "generate")?.keepalive).toBe(true);
+	});
+
+	it("disconnects a streamed letter draft", async () => {
+		const { streamClient } = await import("./client");
+		await streamClient.coverLetters.draft({} as never, { signal: new AbortController().signal }).catch(() => undefined);
+		expect(sent()).toMatchObject([{ call: "draft", keepalive: false }]);
+	});
+
+	it("leaves a save with a signal, and an AI call without one, to survive leaving the page", async () => {
+		const { client } = await import("./client");
+		await client.resume.update({} as never, { signal: new AbortController().signal }).catch(() => undefined);
+		await client.career.generate({} as never).catch(() => undefined);
+		expect(sent()).toMatchObject([
+			{ call: "update", keepalive: true },
+			{ call: "generate", keepalive: true },
+		]);
+	});
+});

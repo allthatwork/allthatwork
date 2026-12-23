@@ -8,7 +8,7 @@ let stagingUnavailable = false;
 export async function rpcFetch(
 	input: RequestInfo | URL,
 	init?: RequestInit,
-	options?: { context: { defer?: DeferredFetch; aiDestination?: string } },
+	options?: { context: { defer?: DeferredFetch; aiDestination?: string; stoppable?: boolean } },
 ): Promise<Response> {
 	const defer = options?.context.defer;
 	const request = new Request(input, { ...init, credentials: "include" });
@@ -27,8 +27,9 @@ export async function rpcFetch(
 			method: "POST",
 			headers: request.headers,
 			body,
-			// Cancel must disconnect AI work; ordinary small writes still survive leaving the page.
-			keepalive: !options?.context.aiDestination && body.byteLength <= 60 * 1024,
+			// Cancel must disconnect AI work, and Chrome never disconnects a keepalive request; ordinary small writes still
+			// survive leaving the page.
+			keepalive: !options?.context.aiDestination && !options?.context.stoppable && body.byteLength <= 60 * 1024,
 			credentials: "include",
 			signal: request.signal,
 		});

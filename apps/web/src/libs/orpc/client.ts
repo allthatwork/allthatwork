@@ -5,6 +5,7 @@ import { createORPCClient, onError, ORPCError } from "@orpc/client";
 import { RPCLink } from "@orpc/client/fetch";
 import { BatchLinkPlugin } from "@orpc/client/plugins";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
+import { endsWithItsRequest } from "@reactive-resume/ai/calls";
 import { prepareRequest } from "@reactive-resume/utils/deferred-request";
 import { rpcFetch } from "./fetch";
 import { nativeSearchContext } from "./native-search";
@@ -17,6 +18,7 @@ import { reportSessionLoss } from "@/libs/auth/session-recovery";
  * whose caller named its account explicitly: those never batch, so a mixed batch can never hide one under another.
  * `aiDestination` and `nativeSearchFallback` name the connection allowed to use its own web search (native-search.ts).
  * The fork asks no per-request AI consent; `webDestination` stays for callers that pin a web access revision.
+ * `stoppable` marks an AI call with a stop signal: it goes out alone and without `keepalive`, so Stop reaches the server.
  */
 export type ClientContext = {
 	defer?: DeferredFetch;
@@ -25,7 +27,18 @@ export type ClientContext = {
 	aiDestination?: string;
 	webDestination?: string;
 	nativeSearchFallback?: boolean;
+	stoppable?: boolean;
 };
+
+/** Marks an AI call its caller can stop. */
+const markStoppable = <
+	Options extends { context: ClientContext; path: readonly string[]; signal?: AbortSignal | undefined },
+>(
+	options: Options,
+): Options =>
+	options.signal && endsWithItsRequest(options.path)
+		? { ...options, context: { ...options.context, stoppable: true } }
+		: options;
 
 const getRpcUrl = () => `${window.location.origin}/api/rpc`;
 
@@ -46,8 +59,10 @@ export const client: RouterClient<typeof router, ClientContext> = createORPCClie
 				mode: "streaming",
 				groups: [{ condition: () => true, context: {} }],
 				// A call carrying its own AI destination and an explicitly bound call must each keep their own request envelope.
+				// A batch disconnects only when every call in it is stopped, so a stoppable one goes out alone.
 				exclude: ({ context }) =>
 					context.bound === true ||
+					context.stoppable === true ||
 					Boolean(context.defer || context.aiDestination || context.webDestination || context.nativeSearchFallback),
 			}),
 		],
@@ -62,6 +77,7 @@ export const client: RouterClient<typeof router, ClientContext> = createORPCClie
 					context: accountId ? { ...options.context, accountId, ...(bound ? { bound: true } : {}) } : options.context,
 				});
 			},
+			(options) => options.next(markStoppable(options)),
 			async (options) => {
 				const destination = await nativeSearchContext(options.path, options.input, client, options.signal);
 				return options.next(destination ? { ...options, context: { ...options.context, ...destination } } : options);
@@ -90,6 +106,7 @@ export const streamClient: RouterClient<typeof router, ClientContext> = createOR
 					context: accountId ? { ...options.context, accountId, ...(bound ? { bound: true } : {}) } : options.context,
 				});
 			},
+			(options) => options.next(markStoppable(options)),
 			async (options) => {
 				const destination = await nativeSearchContext(options.path, options.input, client, options.signal);
 				return options.next(destination ? { ...options, context: { ...options.context, ...destination } } : options);
