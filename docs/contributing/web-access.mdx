@@ -35,7 +35,9 @@ the built-in search (`builtin-search.ts`), then none (`unavailable`). The built-
 connection that is failing never falls back to it. It fetches DuckDuckGo's HTML results page through the built-in
 reader's fetch (`fetchBuiltinPage`, which also returns the status), decodes its `uddg` redirect links and skips ads.
 HTTP 202 and the `anomaly` bot check page become `rate-limit`; a page without results is an empty result. Its region
-searches run one after another with a one second gap, and stop at the first block. Its parser tests use a recorded
+searches run one after another with a one second gap, and stop at the first block. A posting search
+(`searchJobPostings`) first asks it for the applicant tracking sites whose pages are postings, because DuckDuckGo ranks
+job boards' lists above any posting, then everywhere when those have none. Its parser tests use a recorded
 results page in `fixtures/`; never call DuckDuckGo from tests.
 
 A personal SearXNG (`provider: "searxng"`, its address in `web_access_credentials.api_url`) must be public HTTPS.

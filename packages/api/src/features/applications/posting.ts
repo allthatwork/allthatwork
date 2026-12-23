@@ -43,54 +43,87 @@ export const postingSearchResult = z.object({
 	description: z.string().max(5_000).default(""),
 });
 
-type PostingSearchContext = WebAccessContext & { locations?: string[] | undefined };
+type PostingSearchContext = WebAccessContext & {
+	locations?: string[] | undefined;
+	/** Search every site with the built-in search, for a page on the employer's own site. */
+	anySite?: boolean | undefined;
+};
 
 /**
- * Each region's query names its country ("designer in Frankreich job posting"), in the user's UI language or English
- * without one, unless the query already names one of the user's countries or Preferences locations, asks for remote
- * work, or would pass the search length limit. Naming the place moves Exa's `auto` search to local postings where its
- * location parameter barely does.
+ * The query with its country ("designer in Frankreich"), in the user's UI language or English without one, unless the
+ * query already names one of the user's countries or Preferences locations or asks for remote work. Naming the place
+ * moves Exa's `auto` search to local postings where its location parameter barely does.
  */
-function postingQueryFor(query: string, { regions = [], locale = "en", locations = [] }: PostingSearchContext) {
+function placedQuery(query: string, { regions = [], locale = "en", locations = [] }: PostingSearchContext) {
 	const text = query.toLocaleLowerCase();
 	const places = [...regions.flatMap((code) => [countryName(code, locale), countryName(code, "en")]), ...locations];
 	const keep =
 		/remote/i.test(query) ||
 		locations.some((place) => place.trim().toLowerCase() === "remote") ||
 		places.some((place) => place.trim() && text.includes(place.trim().toLocaleLowerCase()));
-	return (region: string) => {
-		const placed = `${query} in ${countryName(region, locale)} job posting`;
-		return keep || placed.length > MAX_SEARCH_QUERY_CHARS ? `${query} job posting` : placed;
-	};
+	return (region?: string) => (keep || !region ? query : `${query} in ${countryName(region, locale)}`);
 }
 
+/** The query as it fits the search length limit: with its place, or without it when that would be too long. */
+const fitting = (placed: string, query: string, ending: string) =>
+	placed.length + ending.length > MAX_SEARCH_QUERY_CHARS ? `${query}${ending}` : `${placed}${ending}`;
+
+/**
+ * Where the built-in search looks first: sites whose pages are postings (`POSTING_URLS`). DuckDuckGo ranks the job
+ * boards' own lists of results above any posting, so a plain search for a role finds little else.
+ */
+const POSTING_SITES = [
+	"boards.greenhouse.io",
+	"job-boards.greenhouse.io",
+	"jobs.lever.co",
+	"jobs.ashbyhq.com",
+	"apply.workable.com",
+	"jobs.smartrecruiters.com",
+]
+	.map((site) => `site:${site}`)
+	.join(" OR ");
+
 /** Job-specific query intent belongs here, never in the generic retrieval service. */
-export async function searchJobPostings(query: string, { locations, ...context }: PostingSearchContext) {
-	return (await searchWeb(`${query} job posting`, context, postingQueryFor(query, { ...context, locations })))
-		.filter(({ url, title }) => !isListingUrl(url) && !/\b\d[\d,]*\+?\s+(?:[\w-]+\s+){0,4}jobs\b/i.test(title))
-		.map(({ url, title, snippet }) => ({
-			url,
-			title,
-			description: snippet ?? "",
-		}));
+export async function searchJobPostings(query: string, { locations, anySite, ...context }: PostingSearchContext) {
+	const placed = placedQuery(query, { ...context, locations });
+	const results = await searchWeb(`${query} job posting`, context, {
+		queryFor: (region) => fitting(placed(region), query, " job posting"),
+		keep: isPostingResult,
+		builtInQuery: anySite ? undefined : (region) => fitting(placed(region), query, ` (${POSTING_SITES})`),
+	});
+	return results.map(({ url, title, snippet }) => ({ url, title, description: snippet ?? "" }));
 }
+
+/** A search result that can be one posting: not a job board's list, by its address or its title. */
+function isPostingResult({ url, title }: { url: string; title: string }) {
+	return !isListingUrl(url) && !/\b\d[\d,]*\+?\s+(?:[\w-]+\s+){0,4}jobs\b|\bjobs (?:in|near)\b/i.test(title);
+}
+
+/** Job boards' pages that list many roles, by host and path. Their single postings live at other paths. */
+const LISTING_PATHS: readonly [host: RegExp, path: RegExp][] = [
+	[/(^|\.)linkedin\.com$/, /^\/jobs(?!\/view\/)/],
+	[/(^|\.)indeed\.[a-z.]+$/, /^\/(?:jobs$|q-)/],
+	[/(^|\.)glassdoor\.[a-z.]+$/, /^\/Job\//],
+	[/(^|\.)simplyhired\.[a-z.]+$/, /^\/(?:search|browse-jobs)(?:\/|$)/],
+	// Lowercase `/jobs/` holds single postings there.
+	[/(^|\.)ziprecruiter\.[a-z.]+$/, /^\/(?:Jobs(?:\/|$)|jobs-search)/],
+	[/(^|\.)monster\.[a-z.]+$/, /^\/jobs\/(?:search|q-)/],
+	[/(^|\.)careerbuilder\.[a-z.]+$/, /^\/jobs(?:[-/]|$)/],
+	[/(^|\.)dice\.com$/, /^\/jobs(?:\/|$)/],
+	[/(^|\.)talent\.com$/, /^\/jobs(?:\/|$)/],
+	[/(^|\.)jooble\.org$/, /^\/jobs-/],
+	[/(^|\.)wellfound\.com$/, /^\/role\//],
+	[
+		/^(?:jobs\.(?:eu\.)?lever\.co|jobs\.ashbyhq\.com|(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io)$/,
+		/^\/*(?:[^/]+\/*)?$/,
+	],
+	[/^(?:apply\.workable\.com|jobs\.smartrecruiters\.com)$/, /^\/*(?:[^/]+\/*)?$/],
+];
 
 /** Exclude known board/search pages; unknown sites still get a chance to describe one posting. */
 function isListingUrl(url: string) {
-	try {
-		const { hostname, pathname } = new URL(url);
-		if (/(^|\.)linkedin\.com$/.test(hostname))
-			return pathname.startsWith("/jobs") && !pathname.startsWith("/jobs/view/");
-		if (/(^|\.)indeed\.com$/.test(hostname)) return pathname === "/jobs";
-		if (/(^|\.)glassdoor\.[a-z.]+$/.test(hostname)) return pathname.startsWith("/Job/");
-		if (
-			/^(?:jobs\.(?:eu\.)?lever\.co|jobs\.ashbyhq\.com|(?:boards|job-boards)(?:\.eu)?\.greenhouse\.io)$/.test(hostname)
-		)
-			return pathname.split("/").filter(Boolean).length < 2;
-		return false;
-	} catch {
-		return true;
-	}
+	const page = URL.parse(url);
+	return !page || LISTING_PATHS.some(([host, path]) => host.test(page.hostname) && path.test(page.pathname));
 }
 
 /**

@@ -473,7 +473,7 @@ describe.each(PROVIDERS)("%s adapter at shared boundary", (provider) => {
 				...context(provider),
 				...(regions ? { regions } : {}),
 			},
-			(region) => `designer in ${region}`,
+			{ queryFor: (region) => `designer in ${region}` },
 		);
 		expect(requests).toHaveLength(1);
 		expect(requests[0]?.raw).toBe(JSON.stringify(plainSearchBody(provider)));
@@ -531,7 +531,11 @@ describe.each(PROVIDERS)("%s adapter at shared boundary", (provider) => {
 	});
 
 	it("sends each region the query built for it", async () => {
-		await searchWeb("designer", { ...context(provider), regions: ["DE", "FR"] }, (region) => `designer in ${region}`);
+		await searchWeb(
+			"designer",
+			{ ...context(provider), regions: ["DE", "FR"] },
+			{ queryFor: (region) => `designer in ${region}` },
+		);
 		expect(
 			Object.fromEntries(requests.map((request) => [regionOf(provider, request.body), request.body.query])),
 		).toEqual({ DE: "designer in DE", FR: "designer in FR" });
@@ -656,7 +660,7 @@ describe("search through a self-hosted SearXNG", () => {
 		const results = await searchWeb(
 			"designer",
 			{ userId: "user", connection: null, regions: ["AU", "SG"], locale: "de-DE" },
-			(region) => `designer in ${region}`,
+			{ queryFor: (region) => `designer in ${region}` },
 		);
 		expect(results).toEqual([{ url: URL, title: "Designer", snippet: "Berlin" }]);
 		expect(Object.fromEntries(searxng().map((request) => [language(request), request.url]))).toEqual({
@@ -940,7 +944,7 @@ describe("explicit alternate search", () => {
 			await searchWeb(
 				"designer",
 				{ ...context("tavily"), regions: ["DE", "FR"], fallbackSearch },
-				(region) => `designer ${region}`,
+				{ queryFor: (region) => `designer ${region}` },
 			),
 		).toEqual([job("Germany"), job("France")]);
 		expect(fallbackSearch).toHaveBeenCalledTimes(1);
@@ -987,6 +991,41 @@ describe("built-in DuckDuckGo search when no search service is set up", () => {
 			"[web-access]",
 			expect.objectContaining({ provider: "builtin", operation: "search", outcome: "success" }),
 		);
+	});
+
+	const page = (...results: [url: string, title: string][]) =>
+		results.map(([url, title]) => `<div class="result"><a class="result__a" href="${url}">${title}</a></div>`).join("");
+	const posting = ["https://jobs.lever.co/acme/4d1f0c1e-0000-4000-8000-000000000001", "Acme - Designer"] as const;
+
+	it("looks for postings on the sites that hold them, in the region's country", async () => {
+		fixtures.directHtml = page(["https://jobs.lever.co/acme", "Acme"], [...posting]);
+		expect(await searchJobPostings("designer", { userId: "user", connection: null, regions: ["DE"] })).toEqual([
+			{ url: posting[0], title: posting[1], description: "" },
+		]);
+		const [asked, ...more] = ddg().map((url) => url.searchParams.get("q"));
+		expect(asked).toMatch(/^designer in Germany \(site:\S+(?: OR site:\S+)+\)$/);
+		expect(more).toEqual([]);
+	});
+
+	it("searches everywhere, a second later, when those sites have none, and past the job boards' lists", async () => {
+		const started: number[] = [];
+		fixtures.direct.mockImplementation(() => {
+			// The recorded page holds ten lists and articles; a posting ranks below them.
+			if (started.push(Date.now()) === 2) fixtures.directHtml = resultsPage + page([...posting]);
+		});
+		fixtures.directHtml = page(["https://jobs.lever.co/acme", "Acme"]);
+		const results = await searchJobPostings("designer", { userId: "user", connection: null });
+		expect(results.map((result) => result.url)).toEqual([
+			"https://fred.stlouisfed.org/series/IHLIDXUSTPSOFTDEVE",
+			posting[0],
+		]);
+		expect(ddg()[1]?.searchParams.get("q")).toBe("designer job posting");
+		expect((started[1] ?? 0) - (started[0] ?? 0)).toBeGreaterThanOrEqual(1_000);
+	});
+
+	it("searches everywhere at once for a page on the employer's own site", async () => {
+		await searchJobPostings("designer Acme", { userId: "user", connection: null, anySite: true });
+		expect(ddg().map((url) => url.searchParams.get("q"))).toEqual(["designer Acme job posting"]);
 	});
 
 	it("leaves search off when the server turns it off", async () => {
