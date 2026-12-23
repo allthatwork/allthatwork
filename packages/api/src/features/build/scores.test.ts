@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import fc from "fast-check";
 import { REVIEW_REMARK_MAX } from "./limits";
 import { readReviewRemark, readReviewScore } from "./scores";
 
@@ -134,6 +135,60 @@ describe("readReviewRemark", () => {
 	it("falls back to the first line that says something, past headings and labels", () => {
 		expect(readReviewRemark(`# Review\n\n**Concerns**\n\n1. The *made-up* certificate has \`no\` date.${FORMAT}`)).toBe(
 			"The made-up certificate has no date.",
+		);
+	});
+
+	it("reads the reason under a label below a bare answer, never the question alone", () => {
+		for (const why of ["Why:", "**Why?**", "**Why not yes**", "### Reasons", "My reasoning:"])
+			expect(
+				readReviewRemark(
+					`Would I schedule an interview? Maybe.\n\n${why}\n\n- The made-up scale is missing.\n- Dates are vague.${FORMAT}`,
+				),
+			).toBe("Maybe. The made-up scale is missing.");
+	});
+
+	it("doesn't take the next section's advice for the reason", () => {
+		expect(
+			readReviewRemark(
+				`**Concerns**\n- The made-up scale is missing.\n\n**Interview?** Maybe.\n\n## Resume feedback\n- Keep the first bullet.${FORMAT}`,
+			),
+		).toBe("Maybe. The made-up scale is missing.");
+	});
+
+	it("reads a table's row, and passes over its header and a greeting", () => {
+		const table = "| Question | Answer | Note |\n| --- | :-: | --- |\n| Fit | 64% | Broad |";
+		expect(
+			readReviewRemark(
+				`Hi, thanks for sharing this resume.\n\n${table}\n| Interview | Maybe | The made-up scale is missing |${FORMAT}`,
+			),
+		).toBe("Maybe. The made-up scale is missing.");
+		expect(readReviewRemark(`Hello there, happy to help.\n\nThe dates overlap in two made-up jobs.${FORMAT}`)).toBe(
+			"The dates overlap in two made-up jobs.",
+		);
+	});
+
+	it("finds the reason however the answer is laid out, without its question, labels or marks", () => {
+		const REASON = "The made-up scale is never named.";
+		const open = fc.constantFrom("", "Hi there, here is my take.\n\n", "# Review\n\n", "**Fit:** about 64%\n\n");
+		const question = fc.constantFrom(
+			"Would I schedule an interview?",
+			"## Would I schedule an interview?\n\n",
+			"**Interview decision:**",
+			"Schedule an interview?",
+		);
+		const said = fc.constantFrom("Maybe.", "**Maybe**", "No.", "Not yet.", "Probably not");
+		const why = fc.constantFrom(" ", "\n", "\n\n", "\n\nWhy:\n", "\n\n**Why:**\n\n", "\n\n### Concerns\n\n");
+		const mark = fc.constantFrom("", "- ", "* ", "1. ");
+		const rest = fc.constantFrom("", "\n- Dates are vague.", "\n\n## Resume feedback\n\nKeep the first bullet.");
+		fc.assert(
+			fc.property(open, question, said, why, mark, rest, (o, q, v, w, m, r) => {
+				// A list mark only starts a line.
+				const answer = `${o}${q} ${v}${w}${w === " " ? "" : m}${REASON}${r}${FORMAT}`;
+				const remark = readReviewRemark(answer) ?? "";
+				expect(remark).toContain(REASON);
+				expect(remark).toMatch(/^(?:Maybe|No|Not yet|Probably not)\b/);
+				expect(remark).not.toMatch(/[*#|?]|Why|Concerns|feedback|64%/);
+			}),
 		);
 	});
 

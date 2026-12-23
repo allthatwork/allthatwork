@@ -24,6 +24,8 @@ export function refreshApplication(cache: QueryClient, { accountId, generation }
 			applicationsListQueryKey(),
 			applicationsFullListQueryOptions().queryKey,
 			orpc.career.workspace.queryKey({ input: { applicationId } }),
+			// The resume a build made is new to it.
+			orpc.documents.list.key(),
 		].map((queryKey) => cache.invalidateQueries({ queryKey })),
 	);
 }

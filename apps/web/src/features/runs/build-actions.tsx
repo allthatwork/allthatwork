@@ -18,6 +18,7 @@ import { failureText, pauseText, stepNameOf } from "./words";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { useCareerTime } from "@/features/career/shared";
+import { useShowPage } from "@/features/dorel/window-frame";
 import { useConfirm } from "@/hooks/use-confirm";
 import { toastError } from "@/libs/error-message";
 import { client } from "@/libs/orpc/client";
@@ -139,6 +140,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 		};
 	}, []);
 	const canBuild = useCanBuild();
+	const showPage = useShowPage();
 	const modelSwitch = useModelSwitch(run);
 	const slot = use(RebuildSlot);
 	const showRefusalToast = (action: Action, error: unknown) =>
@@ -305,6 +307,7 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 							className={buttonVariants({ variant: "link", size: "sm" })}
 							to="/dashboard/applications/$applicationId/{-$tab}"
 							params={{ applicationId, tab: "apply" }}
+							onClick={showPage}
 						>
 							<Trans>Read the answers</Trans>
 						</Link>

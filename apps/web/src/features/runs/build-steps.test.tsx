@@ -8,10 +8,12 @@ import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
 import { failure, NOTES, STEP_LABELS, summaryText } from "@reactive-resume/api/features/runs/words";
+import { detailKey } from "./build-updates";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { ApplicationConversation } from "@/features/dorel/application-conversation";
+import { useDorelPanel } from "@/features/dorel/store";
 import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
 import { getLocaleMessages } from "@/libs/locale";
 import { getQueryClient } from "@/libs/query/client";
@@ -30,13 +32,17 @@ const api = vi.hoisted(() => ({
 	profile: vi.fn(),
 	providers: vi.fn(),
 	enabled: true,
+	breakpoint: "wide" as "mobile" | "wide",
 }));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast } }));
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useRouteContext: () => ({ flags: { builtInBuilds: api.enabled }, session: { user: { timezone: "UTC" } } }),
-	Link: ({ children, params }: { children: string; params: { resumeId: string } }) => (
-		<a href={`/builder/${params.resumeId}`}>{children}</a>
+	Link: (props: { children: string; params: { resumeId: string }; onClick?: () => void }) => (
+		<a href={`/builder/${props.params.resumeId}`} onClick={props.onClick}>
+			{props.children}
+		</a>
 	),
 	createLink: (component: unknown) => component,
 }));
@@ -78,6 +84,7 @@ vi.mock("@/libs/orpc/client", () => {
 			},
 			career: { workspace: endpoint("workspace", api.job), profile: endpoint("profile", api.profile) },
 			aiProviders: { list: endpoint("providers", api.providers) },
+			documents: { list: { key: () => ["documents"] } },
 		},
 	};
 });
@@ -190,6 +197,7 @@ beforeEach(() => {
 	setAccountScope("alice");
 	vi.resetAllMocks();
 	api.enabled = true;
+	api.breakpoint = "wide";
 	api.list.mockResolvedValue([
 		{ id: "other", procedure: "search" },
 		{ id: "run", procedure: "resume-package" },
@@ -385,6 +393,30 @@ it("links to the answers a build drafted, and only then", async () => {
 	last.display.summaryCode = { code: "answers", drafted: 3 };
 	mount(run);
 	expect(await screen.findByText("Read the answers")).toBeVisible();
+});
+it.each([
+	["mobile", false],
+	["wide", true],
+] as const)("closes the panel for the answers only where it covers their page (%s)", async (breakpoint, open) => {
+	api.breakpoint = breakpoint;
+	useDorelPanel.setState({ open: true });
+	const run = build("completed");
+	const last = run.steps.at(-1);
+	if (!last) throw new Error("No steps");
+	last.display.summaryCode = { code: "answers", drafted: 3 };
+	mount(run);
+	fireEvent.click(await screen.findByText("Read the answers"));
+	expect(useDorelPanel.getState().open).toBe(open);
+});
+it("reads the documents again when a build ends, for the resume it made", async () => {
+	const cache = getQueryClient();
+	cache.setQueryData(["documents"], []);
+	mount(build("running"), section, cache);
+	await button("Cancel this run");
+	expect(cache.getQueryState(["documents"])?.isInvalidated).toBe(false);
+	api.get.mockResolvedValue(build("completed"));
+	await act(async () => void (await cache.refetchQueries({ queryKey: detailKey(getAccountGeneration(), "run") })));
+	await waitFor(() => expect(cache.getQueryState(["documents"])?.isInvalidated).toBe(true));
 });
 it("says No model for a step that asked none, and Not recorded where a model's name is missing", async () => {
 	const run = build("completed");

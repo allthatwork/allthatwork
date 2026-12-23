@@ -1,6 +1,7 @@
 import {
 	DIGITS_PER_SCRIPT,
 	PERCENT_MAX,
+	REVIEW_REASON_LINES,
 	REVIEW_REMARK_MAX,
 	REVIEW_REMARK_MIN_WORDS,
 	REVIEW_SCORE_READING as READING,
@@ -219,13 +220,38 @@ const plain = (line: string) =>
 		.trim();
 
 const words = (text: string) => text.split(" ").filter((word) => /\p{L}/u.test(word)).length;
-/** A line that says something: not a heading, a label, a format line or a fit. */
-const says = (line: string) => {
-	const text = plain(line);
-	if (/^\s*#/.test(line) || /[:?]$/.test(text) || /^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*$/.test(line)) return false;
-	if (FIT_LINE.test(line) || INTERVIEW_LINE.test(line)) return false;
-	return words(text) > (FIT_NEAR.test(line) ? READING.headingWords : 1);
-};
+const isHeading = (line: string) => /^\s*(?:>\s*)*#/.test(line);
+/** A heading, a line in bold or one that ends in a colon or a question mark: it names what comes below it. */
+const isLabel = (line: string) =>
+	isHeading(line) || /[:?]$/.test(plain(line)) || /^\s*(?:\*\*|__)[^*_]+(?:\*\*|__)\s*$/.test(line);
+/** A fit, or an interview answer with nothing beside it. */
+const isScore = (line: string) =>
+	FIT_LINE.test(line) || (INTERVIEW_LINE.test(line) && /(?:yes|no|maybe)\W*$/i.test(line));
+const asks = (line: string) => line.search(QUESTION) >= 0 || line.search(LABEL) >= 0;
+/** A label a reviewer's doubts stand under. */
+const DOUBTS =
+	/\b(?:why|because|reason(?:s|ing)?|rationale|concerns?|gaps?|weak(?:ness(?:es)?|er)?|risks?|doubts?|missing|lacks?|hesitations?|cons|hold(?:s|ing)? (?:me|it|you) back)\b/i;
+/** Small talk an answer may open with. */
+const GREETING =
+	/^(?:hi|hello|hey|dear|greetings|thanks|thank you|sure|certainly|of course|absolutely|happy to|here(?:'s|\u2019s| is| are))\b/i;
+/** A line that says something: not a label, a question, a format line or a fit. */
+const says = (line: string) =>
+	!isLabel(line) &&
+	!isScore(line) &&
+	!asks(line) &&
+	words(plain(line)) > (FIT_NEAR.test(line) ? READING.headingWords : 1);
+
+/** Table rows as sentences ("Interview: Maybe. The scale is missing"), without their header and rule. */
+function untable(all: string[]) {
+	const isRow = (line = "") => /^\s*\|.*\|\s*$/.test(line);
+	const isRule = (line = "") => isRow(line) && /^[\s|:-]+$/.test(line);
+	return all.flatMap((line, i) => {
+		if (!isRow(line)) return [line];
+		if (isRule(line) || isRule(all[i + 1])) return [];
+		const [first = "", ...rest] = line.split("|").map(plain).filter(Boolean);
+		return [[/[:?]$/.test(first) ? first : `${first}:`, rest.join(". ")].join(" ")];
+	});
+}
 
 /** Whole sentences up to `REVIEW_REMARK_MAX`, or the first one cut at a word. */
 function shorten(text: string) {
@@ -239,35 +265,49 @@ function shorten(text: string) {
 	return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 1)).replace(/[\s,;:.\u2013\u2014-]+$/, "")}\u2026`;
 }
 
+/** The first line that says something from `from` on, past labels a reason stands under, up to any other label. */
+function reasonBelow(all: string[], from: number) {
+	for (const line of all.slice(from, from + REVIEW_REASON_LINES)) {
+		if (says(line)) return plain(line);
+		if (isScore(line) || (isLabel(line) && plain(line) && !DOUBTS.test(line))) return null;
+	}
+	return null;
+}
+
 /**
- * What an answer says beside its interview decision, in the reviewer's own words and as one short line: the text
- * after "Would I schedule an interview?" with the line after it when that is only a yes, no or maybe; else the line
- * that decides; else the first line that says something. Null when the answer is nothing but its scores.
+ * What an answer says beside its interview decision, in the reviewer's own words and as one short line: the text after
+ * "Would I schedule an interview?", with the reason below it when that is only a yes, no or maybe; else the line that
+ * decides; else the first of the reviewer's doubts, or the first line that says something. Never the question itself.
+ * Null when the answer is nothing but its scores.
  */
 export function readReviewRemark(answer: string): string | null {
-	const all = lines(answer.replace(TEMPLATE, ""));
-	const next = (from: number) => all.slice(from, from + READING.answerLines).find((line) => plain(line));
+	const all = untable(lines(answer.replace(TEMPLATE, "")));
+	let bare = "";
+	const withReason = (reason: string) => shorten(bare ? `${bare} ${reason}` : reason);
 	for (const [i, line] of all.entries()) {
-		if (!CUE.test(line)) continue;
+		if (!CUE.test(line) || isScore(line)) continue;
 		for (const match of [...line.matchAll(QUESTION), ...line.matchAll(LABEL)]) {
 			let at = i;
 			let said = plain(line.slice(match.index + match[0].length));
 			if (!said) {
-				const below = next(i + 1);
-				if (!below) continue;
-				at = all.indexOf(below, i + 1);
-				said = plain(below);
+				at = all.findIndex((below, j) => j > i && j <= i + READING.answerLines && plain(below));
+				if (at < 0 || isScore(all[at] ?? "")) continue;
+				said = plain(all[at] ?? "");
 			}
 			if (!decision(said)) continue;
-			if (words(said) <= READING.headingWords) {
-				const why = next(at + 1);
-				if (!why || !says(why)) continue;
-				said = `${said.replace(/[\s,;:\u2013\u2014-]+$/, "").replace(/(?<![.!?])$/, ".")} ${plain(why)}`;
-			}
-			return shorten(said);
+			if (words(said) > READING.headingWords) return shorten(said);
+			bare = `${said.replace(/[\s,;:.\u2013\u2014-]+$/, "")}.`;
+			const reason = reasonBelow(all, at + 1);
+			if (reason) return withReason(reason);
 		}
 	}
 	const deciding = all.find((line) => says(line) && /interview|schedul|\bscreen/i.test(line) && decision(line));
-	const line = deciding ?? all.find(says);
-	return line ? shorten(plain(line)) : null;
+	if (deciding) return shorten(plain(deciding));
+	for (const [i, line] of all.entries()) {
+		const doubt = isLabel(line) && DOUBTS.test(line) && reasonBelow(all, i + 1);
+		if (doubt) return withReason(doubt);
+	}
+	const first = all.find((line) => says(line) && !GREETING.test(plain(line)));
+	if (first) return withReason(plain(first));
+	return words(bare) >= REVIEW_REMARK_MIN_WORDS ? bare : null;
 }

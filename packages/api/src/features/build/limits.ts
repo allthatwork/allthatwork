@@ -111,3 +111,5 @@ export const REVIEW_SCORE_READING = { softeners: 3, clauses: 4, headingWords: 6,
 export const REVIEW_REMARK_MAX = 280;
 /** The fewest words such a line may stop at: a bare "Maybe." says less than the start of the sentence after it. */
 export const REVIEW_REMARK_MIN_WORDS = 3;
+/** How many lines below a bare "Maybe." are read for its reason, "Why:" and empty lines included. */
+export const REVIEW_REASON_LINES = 6;
