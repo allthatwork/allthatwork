@@ -1,9 +1,9 @@
-import { DIGITS_PER_SCRIPT, PERCENT_MAX, REVIEW_SCORE_READING as READING } from "./limits";
+import { DIGITS_PER_SCRIPT, PERCENT_MAX, REVIEW_REASON_MAX, REVIEW_SCORE_READING as READING } from "./limits";
 
 /**
  * A reviewer's fit and interview verdict, read from the answer itself, ported from Dorel's `review_scores.py`
- * (`parse_review` and its fallback). Every reviewer prompt ends with the two format lines `FIT: <number>%` and
- * `INTERVIEW: yes|no|maybe`; the last of each counts, in any case, with markdown, "~" and spaces around. An answer
+ * (`parse_review` and its fallback). Every reviewer prompt asks for the two format lines `FIT: <number>%` and
+ * `INTERVIEW: yes|no|maybe` at the end; the last of each counts, in any case, with markdown, "~" and spaces around. An answer
  * without them falls back to the first fit percentage stated near the word "fit" (the first number of a range, so
  * "40-45%" is 40) and the first yes, no or maybe stated near "interview" or "schedule".
  */
@@ -199,4 +199,26 @@ export function readReviewScore(answer: string): ReviewScore {
 	fit ??= fallbackFit(text);
 	verdict ??= fallbackVerdict(text);
 	return { fit, verdict, from: fit !== null || verdict ? "fallback" : null };
+}
+
+// "REASON: ..." on its own line, with the marks a model wraps a label in.
+const REASON_LINE = /^[\s*_`>#-]*reason[\s*_`]*:(.*)$/i;
+
+/**
+ * The reason a reviewer gave for its interview answer: the `REASON:` line its prompt asks for right after `INTERVIEW:`.
+ * Null when it has none. The rest of the answer is never read for it: that holds praise and advice too.
+ */
+export function readReviewReason(answer: string): string | null {
+	const written = lines(answer.replace(TEMPLATE, "")).filter((line) => line.trim());
+	const interview = written.findLastIndex((line) => INTERVIEW_LINE.test(line));
+	const closing = interview < 0 ? undefined : written[interview + 1];
+	const text = (REASON_LINE.exec(closing ?? "")?.[1] ?? "")
+		.replace(/\*\*|__|`/g, "")
+		.replace(/\s+/g, " ")
+		.trim();
+	// "None" and a copy of the prompt's own "<the main reason...>" say nothing.
+	if (!/\p{L}/u.test(text) || /^\W*(?:<.*>|none|nothing|no|maybe|n\/a)\W*$/i.test(text)) return null;
+	if (text.length <= REVIEW_REASON_MAX) return text;
+	const cut = text.slice(0, REVIEW_REASON_MAX);
+	return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s,;:.\u2013\u2014-]+$/, "")}\u2026`;
 }

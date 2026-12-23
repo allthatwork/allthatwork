@@ -47,6 +47,7 @@ const api = vi.hoisted(() => ({
 	gate: null as Promise<void> | null,
 	fail: null as "lookup" | "older" | null,
 	starts: 0,
+	connections: [] as { id: string; label: string }[],
 }));
 
 const href = (to: string, params: Record<string, string | undefined> = {}) =>
@@ -198,6 +199,7 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 		header: (messages: []) => ReactNode;
 		empty: (send: () => void) => ReactNode;
 		closed?: ReactNode;
+		notice?: ReactNode;
 		placeholder: string;
 		chips: ReactNode;
 		variant: "page" | "sheet";
@@ -208,6 +210,7 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 			</div>
 			{props.header([])}
 			{props.threadId === null && props.empty(() => {})}
+			{props.notice}
 			{props.closed ?? <textarea aria-label={props.placeholder} />}
 			<button type="button" onClick={props.onChangeConnection}>
 				Change connection
@@ -220,7 +223,7 @@ vi.mock("@/features/career/coach-thread", async (original) => ({
 }));
 vi.mock("@/features/settings/integrations/hooks/use-has-usable-ai-provider", () => ({
 	useHasUsableAiProvider: () => ({
-		usableProviders: [{ id: "provider-1", label: "Demo" }],
+		usableProviders: api.connections,
 		providers: [],
 		hasUsableProvider: true,
 		isLoading: false,
@@ -235,7 +238,9 @@ vi.mock("@/features/assistant/chat-chrome", () => ({
 	),
 	ChatWelcome: () => null,
 }));
-vi.mock("@/features/assistant/connection-notice", () => ({ ConnectionNotice: () => null }));
+vi.mock("@/features/assistant/connection-notice", () => ({
+	ConnectionNotice: () => <p role="status">Choose the connection it uses next.</p>,
+}));
 vi.mock("@/features/assistant/provider-setup", () => ({ SetUpAi: () => null }));
 vi.mock("@/features/ai/set-up-ai", () => ({ SetUpAi: () => null }));
 vi.mock("@/features/settings/ai/web-access", () => ({ WebAccessAttention: () => null }));
@@ -322,6 +327,7 @@ beforeEach(() => {
 		},
 	);
 	api.breakpoint = "wide";
+	api.connections = [{ id: "provider-1", label: "Demo" }];
 	api.navigations = [];
 	api.toasts = [];
 	api.update.mockClear();
@@ -542,7 +548,7 @@ describe("the conversation the page opens on", () => {
 		show("harbor");
 		await waitFor(() => expect(marked()).toEqual(["Harbor Labs questions"]));
 		expect(screen.getByRole("heading", { level: 2, name: "Harbor Labs questions" })).toBeTruthy();
-		expect(screen.getByText(/^Application · you started it today at/)).toBeTruthy();
+		expect(screen.getByText(/^Application · started today at/)).toBeTruthy();
 	});
 
 	it("opens an archived conversation's address (a reload) under Earlier conversations, with its row marked", async () => {
@@ -1245,7 +1251,7 @@ it("names a failed AI search in the waiting line and marks its conversation as a
 	expect(rowTitles()).toEqual(["AI search", "A chat"]);
 });
 
-it("says the assistant started the AI search conversation, and you every other", async () => {
+it("says the assistant started the AI search conversation, and you a chat", async () => {
 	api.threads = [
 		row("search", "AI search", "2026-12-17T18:00:00Z", { procedure: "role-search" }),
 		row("chat", "A chat", "2026-12-17T17:00:00Z", { procedure: null }),
@@ -1274,4 +1280,15 @@ it("says why an older AI search conversation can't be unarchived while there is 
 			"The AI search already has a conversation. Archive that one first, then unarchive this one.",
 		),
 	);
+});
+
+it.each([
+	["another one can take over", [{ id: "provider-2", label: "Home" }], /Choose the connection it uses next/],
+	["there is no other one", [], /AI connection is unavailable/],
+])("says once that a conversation's connection is off when %s", async (_when, connections, text) => {
+	api.connections = connections;
+	api.threads = [row("chat", "A chat", "2026-12-17T17:00:00Z")];
+	show("chat");
+	expect(await screen.findByText(text)).toBeTruthy();
+	expect(screen.getAllByText(/Choose the connection it uses next|AI connection is unavailable/)).toHaveLength(1);
 });

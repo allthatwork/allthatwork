@@ -104,9 +104,21 @@ export const runDisplay = z.object({
 		.describe(
 			"Which role can take another model where the run stopped, through `model` of resume or retry. Null unless a resume build failed, or waits for a provider's limit, at a step that asks a writer or reviewers.",
 		),
+	leftOpen: z
+		.array(
+			z.object({
+				letter: z.string(),
+				verdict: z.enum(["no", "maybe"]),
+				reason: z.string().nullable().describe("In the reviewer's own words. Null when it gave none."),
+			}),
+		)
+		.optional()
+		.describe(
+			"On a finished resume build: the reviewers of its last round who answered no or maybe, each with the reason it gave.",
+		),
 	delivered: z
 		.object({ resumeId: z.string().nullable(), targetingNote: z.boolean() })
-		.describe("Still available on this application. The build does not generate form answers."),
+		.describe("Still available on this application. Drafted form answers are on the job's Apply tab."),
 });
 
 export const runMemberSchema = z.object({

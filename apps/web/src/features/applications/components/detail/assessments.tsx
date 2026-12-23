@@ -23,6 +23,7 @@ import { BuildStatusControl } from "../build-status";
 import { factLabelClassName, factRowClassName, SheetSection, TextButton } from "./sheet-parts";
 import { AssistantMarkdown } from "@/features/assistant/markdown";
 import { useCareerTime } from "@/features/career/shared";
+import { useCanBuild, useConfirmRebuild } from "@/features/runs/rebuild";
 import { orpc } from "@/libs/orpc/client";
 
 type UpdateInput = Parameters<ReturnType<typeof orpc.applications.update.mutationOptions>["mutationFn"] & {}>[0];
@@ -172,6 +173,23 @@ function Reviews({ reviews }: ReviewsProps) {
 	);
 }
 
+type RebuildProps = { queue: () => void };
+
+function Rebuild({ queue }: RebuildProps) {
+	const builtIn = useCanBuild();
+	const confirmRebuild = useConfirmRebuild();
+	return (
+		<TextButton
+			onClick={async () => {
+				// An outside agent's build is its own to explain, once it's known to be one.
+				if (builtIn === false || (await confirmRebuild())) queue();
+			}}
+		>
+			<Trans>Rebuild</Trans>
+		</TextButton>
+	);
+}
+
 type TargetingSectionProps = {
 	application: Application;
 	targetingNotes: string | null | undefined;
@@ -202,9 +220,7 @@ export function TargetingSection({ application, targetingNotes, lanes }: Targeti
 							</TextButton>
 						)}
 						{application.targetingBuildStatus === "built" && (
-							<TextButton onClick={() => save({ targetingBuildStatus: "build" })}>
-								<Trans>Rebuild</Trans>
-							</TextButton>
+							<Rebuild queue={() => save({ targetingBuildStatus: "build" })} />
 						)}
 						{application.targetingBuildStatus === "building" && (
 							<TextButton onClick={() => save({ targetingBuildStatus: null })}>

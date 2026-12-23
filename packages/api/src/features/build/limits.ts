@@ -107,3 +107,5 @@ export const DIGITS_PER_SCRIPT = 10;
  * lines, and how many lines after a fit heading or an interview question hold their answer.
  */
 export const REVIEW_SCORE_READING = { softeners: 3, clauses: 4, headingWords: 6, fitLines: 2, answerLines: 3 };
+/** The most characters of a reviewer's reason a finished build shows: about three lines, for one that ran long. */
+export const REVIEW_REASON_MAX = 280;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
-import { readReviewScore } from "./scores";
+import { REVIEW_REASON_MAX } from "./limits";
+import { readReviewReason, readReviewScore } from "./scores";
 
 describe("readReviewScore", () => {
 	it("reads the format lines with markdown and a tilde around them", () => {
@@ -100,5 +101,62 @@ describe("readReviewScore", () => {
 			verdict: null,
 			from: null,
 		});
+	});
+});
+
+describe("readReviewReason", () => {
+	const answer = (end: string) =>
+		`**Verdict:** Partial fit. The made-up on-call work is a real plus.\n\n**Reason to read on:** the migration.\n\n## Resume feedback\n\n- You should move the first bullet up.\n\nFIT: 64%\nINTERVIEW: maybe${end}`;
+
+	it("reads the closing line, with the marks a model may put around it", () => {
+		const reason = "No cloud provider is named, which the posting asks for.";
+		for (const line of [
+			`REASON: ${reason}`,
+			`**REASON:** ${reason}`,
+			`**Reason: ${reason}**`,
+			`> _REASON_: ${reason}  `,
+		])
+			expect(readReviewReason(answer(`\n${line}`)), line).toBe(reason);
+		expect(readReviewReason(answer(`\r\nREASON: ${reason}\r\n`))).toBe(reason);
+	});
+
+	it("takes the last one, and keeps the scores readable beside it", () => {
+		const text = answer(
+			"\nREASON: Teaching is missing.\n\nFIT: 40%\nINTERVIEW: no\nREASON: Teaching and `Azure` are missing.",
+		);
+		expect(readReviewReason(text)).toBe("Teaching and Azure are missing.");
+		expect(readReviewScore(text)).toEqual({ fit: 40, verdict: "no", from: "format-lines" });
+	});
+
+	it("never takes praise, advice or a doubt from the rest of the answer", () => {
+		expect(readReviewReason(answer(""))).toBeNull();
+		expect(readReviewReason(answer("\n\nThe scale is never named."))).toBeNull();
+		const praise = "**Reason:** Strong Kubernetes work with clear numbers.";
+		expect(readReviewReason(`**Interview:** Yes\n${praise}\n\n${answer("")}`)).toBeNull();
+		// No closing lines at all, which the build accepts after asking once more.
+		expect(readReviewReason(`**Fit:** 62%\n**Interview decision:** Maybe\n${praise}`)).toBeNull();
+		expect(readReviewReason(answer(`\n\n## Resume feedback\n\n${praise}`))).toBeNull();
+		expect(readReviewReason("")).toBeNull();
+	});
+
+	it("says nothing for a line that gives no reason, the prompt's own included", () => {
+		for (const said of [
+			"",
+			" ",
+			"None.",
+			"none",
+			"N/A",
+			"Maybe",
+			"<the main reason for that answer, in one short sentence>",
+			"**",
+		])
+			expect(readReviewReason(answer(`\nREASON: ${said}`)), said).toBeNull();
+		expect(readReviewReason(answer("\nREASON:\nThe line below it"))).toBeNull();
+	});
+
+	it("cuts a reason that ran long at a word", () => {
+		const cut = readReviewReason(answer(`\nREASON: It ${"goes on and ".repeat(40)}ends.`)) ?? "";
+		expect(cut).toMatch(/^It goes on .*\w\u2026$/);
+		expect(cut.length).toBeLessThanOrEqual(REVIEW_REASON_MAX + 1);
 	});
 });

@@ -396,6 +396,37 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		});
 	}, 120_000);
 
+	it("shows what a finished build's reviewers left open in their own words, and saves nothing more", async () => {
+		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
+		const open =
+			"## Fit\n\nAbout 64%. Strong made-up work.\n\n## Resume feedback\n\nYou should move the first bullet up.\n\nFIT: 64%\nINTERVIEW: maybe\nREASON: The made-up scale is never named.";
+		models.behave.set("made-up-a", [scored(72, "yes")]);
+		models.behave.set("made-up-b", [answer(open)]);
+		models.behave.set("made-up-c", [answer("FIT: 40%\nINTERVIEW: no")]);
+		// The round is followed by the step that delivers, as in the real build.
+		const { [build.RESUME_PACKAGE]: base } = registry();
+		const finish = {
+			key: "finish",
+			reads: ["setup"],
+			run: async () => ({ output: { targetingNotes: "A made-up note." } }),
+		};
+		const using: ProcedureRegistry = { [build.RESUME_PACKAGE]: { ...base, steps: [...base.steps, finish] } };
+		const { id } = await start(using);
+		expect((await runs.getRun("alice", id)).display).not.toHaveProperty("leftOpen");
+		expect((await drive(id, using)).status).toBe("completed");
+
+		// A said yes, and C gave only its scores: its no stands alone.
+		expect((await runs.getRun("alice", id)).display.leftOpen).toEqual([
+			{ letter: "B", verdict: "maybe", reason: "The made-up scale is never named." },
+			{ letter: "C", verdict: "no", reason: null },
+		]);
+		const output = (await reviewStep(id)).output as ReviewOutput;
+		expect(output.reviewers.map((reviewer) => reviewer.reason)).toEqual([null, null, null]);
+
+		await db().update(tables.careerBuildReview).set({ verdict: "yes" }).where(eq(tables.careerBuildReview.runId, id));
+		expect((await runs.getRun("alice", id)).display).not.toHaveProperty("leftOpen");
+	}, 120_000);
+
 	it("sends each reviewer only the reviewer prompt with the posting and the resume's text, and the page images, with no system prompt", async () => {
 		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
 		models.behave.set("made-up-a", [scored(72, "yes")]);

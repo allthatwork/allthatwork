@@ -86,7 +86,8 @@ const checked = (body: string) => {
 	return checkerText(model, messages);
 };
 
-const POSTING = "Fictional Robotics is hiring a platform engineer to run its build farm.";
+const POSTING =
+	"Fictional Robotics is hiring a platform engineer to run its build farm. You keep a hundred made-up build machines healthy and help other teams ship.";
 
 describe.skipIf(!databaseUrl)("resume package setup", () => {
 	let build: typeof import("./procedure");
@@ -494,7 +495,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		});
 		expect(await copiesFor("bare")).toHaveLength(0);
 		await getDb().update(tables.application).set({ jobDescription: POSTING }).where(eq(tables.application.id, "bare"));
-		await expect(runs.resumeRun("alice", id, "Different posting text")).rejects.toMatchObject({ code: "CONFLICT" });
+		await expect(runs.resumeRun("alice", id, `Different: ${POSTING}`)).rejects.toMatchObject({ code: "CONFLICT" });
 		await runs.resumeRun("alice", id);
 		expect((await drive(id)).status).toBe("completed");
 		expect((await setupOf(id)).posting.text).toBe(POSTING);
@@ -528,6 +529,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			undefined,
 			" ",
 			"ok",
+			"too short",
+			POSTING.slice(0, 119),
 			"https://",
 			"http://jobs.example.test/job",
 			"https://127.0.0.1/jobs",
@@ -539,6 +542,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		])
 			await expect(client.resume({ id, input })).rejects.toMatchObject({ code: "BAD_REQUEST" });
 		expect((await runOf(id)).status).toBe("paused");
+		expect((await card("bare")).jobDescription).toBeNull();
 		const attempts = await Promise.allSettled([
 			client.resume({ id, input: "  " + POSTING + "  " }),
 			client.resume({ id, input: POSTING }),
@@ -1262,6 +1266,41 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		const third = await start();
 		await drive(third.id);
 		expect((await setupOf(third.id)).copyId).not.toBe(copyId);
+	});
+
+	it("keeps the last build's resume as it was edited in its history before a rebuild writes over it", async () => {
+		await resume("base", 10);
+		const first = await start();
+		await drive(first.id);
+		const { copyId } = await setupOf(first.id);
+		const versions = async () =>
+			(await getDb().select().from(tables.resumeVersion).where(eq(tables.resumeVersion.resumeId, copyId))).map(
+				({ kind, data }) => [kind, data.basics.headline],
+			);
+		const copy = async () => {
+			const [row] = await getDb().select().from(tables.resume).where(eq(tables.resume.id, copyId));
+			if (!row) throw new Error("No copy");
+			return row;
+		};
+		// Two saves of one editing session: its autosave keeps the first, and the second comes too soon for another.
+		const { resumeService } = await import("../resume/service");
+		for (const headline of ["First edit by hand", "Last edit by hand"]) {
+			const { data } = await copy();
+			await resumeService.update({
+				id: copyId,
+				userId: "alice",
+				data: { ...data, basics: { ...data.basics, headline } },
+				sessionId: "editor",
+				proposalSafety: "v1",
+			});
+		}
+		expect((await copy()).data.basics.headline).toBe("Last edit by hand");
+		expect(await versions()).not.toContainEqual(["auto", "Last edit by hand"]);
+
+		const second = await start();
+		expect((await drive(second.id)).status).toBe("completed");
+		expect((await setupOf(second.id)).copyId).toBe(copyId);
+		expect(await versions()).toContainEqual(["auto", "Last edit by hand"]);
 	});
 
 	it("records a writer's request as a resume build, which AI usage lists", async () => {

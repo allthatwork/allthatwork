@@ -83,7 +83,7 @@ const REVIEWER_READS_IMAGES =
 
 /**
  * A blind reviewer's whole request, sent as the only message with no system prompt: the fixed recruiter prompt, then
- * the date, the two format lines, the data markers line, how to read the resume, the posting and the resume's text.
+ * the date, the format lines, the data markers line, how to read the resume, the posting and the resume's text.
  */
 export function buildReviewerPrompt(input: { date: string; posting: string; resume: string; images: boolean }) {
 	const values: Record<string, string> = {

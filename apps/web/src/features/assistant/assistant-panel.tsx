@@ -44,6 +44,7 @@ import { useUnlockResume } from "@/features/resume/builder/use-unlock-resume";
 import { buildIssues } from "@/features/resume/editor/check/issues";
 import { useEffectiveResumePages } from "@/features/resume/editor/design/fit";
 import { useEditorStore } from "@/features/resume/editor/store";
+import { LeftOpen } from "@/features/runs/left-open";
 import { AiProviderLoadState } from "@/features/settings/integrations/ai-provider-load-state";
 import { useHasUsableAiProvider } from "@/features/settings/integrations/hooks/use-has-usable-ai-provider";
 import { getAccountGeneration } from "@/libs/auth/account-scope";
@@ -1302,6 +1303,9 @@ function EmptyState({ document, disabled, onPick, onTranslate }: EmptyStateProps
 
 	return (
 		<div className="min-h-0 flex-1 overflow-y-auto px-6 pt-5 pb-4">
+			{document.kind === "resume" && document.madeFor && !prepare && (
+				<LeftOpen applicationId={document.madeFor} resumeId={document.id} />
+			)}
 			<ChatWelcome
 				description={
 					<>

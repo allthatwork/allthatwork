@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5727,6 +5731,10 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/rebuild.ts
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14083,6 +14091,10 @@ msgstr "ឆ្វេង និងស្ដាំ"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "ទុកទទេ។ បន្ថែមវាពេលក្រោយ លុះត្រាតែអ្នកអាចគាំទ្រវាបាន។"
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -15117,6 +15129,7 @@ msgstr "ប្រហែលជានៅទំនេរ"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 msgid "Maybe"
 msgstr ""
 
@@ -16102,6 +16115,7 @@ msgstr "កំណែបន្ទាប់"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "ទេ"
@@ -16451,6 +16465,10 @@ msgstr "មិនមានមុខតំណែងដែលត្រូវនឹ
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "គ្មានចម្លើយដែលបានរក្សាទុកត្រូវគ្នាទេ។ សម្អាតការស្វែងរក ដើម្បីមើលចម្លើយទាំងអស់។"
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19791,6 +19809,10 @@ msgstr "អានប្រកាសការងារ"
 msgid "Read questions with"
 msgstr "អានសំណួរដោយប្រើ"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "អានឯកសារភ្ជាប់"
@@ -20010,6 +20032,7 @@ msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr ""
 
@@ -21403,6 +21426,10 @@ msgstr "បានរក្សាទុកចម្លើយដែលបានព
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22625,6 +22652,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr "មើលមុខតំណែងដែលត្រូវនឹងលក្ខខណ្ឌ"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -25520,6 +25548,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "ព្រឹកថ្ងៃសម្ភាសន៍បានកន្លងផុតហើយ ដូច្នេះឯកសារសង្ខេបដំណើរការឥឡូវនេះ។"
+
+#: src/features/runs/rebuild.ts
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

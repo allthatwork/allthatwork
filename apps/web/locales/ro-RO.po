@@ -2141,6 +2141,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5879,6 +5883,10 @@ msgstr "Starea generării"
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/rebuild.ts
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14472,6 +14480,10 @@ msgstr "Stânga și dreapta"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "Lăsat necompletat. Adăugați-l mai târziu doar dacă îl puteți susține."
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -15531,6 +15543,7 @@ msgstr "Ar putea fi disponibil"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 msgid "Maybe"
 msgstr ""
 
@@ -16545,6 +16558,7 @@ msgstr "Versiunea următoare"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "Nu"
@@ -16912,6 +16926,10 @@ msgstr "Nu mai sunt posturi potrivite de analizat."
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Niciun răspuns salvat nu corespunde. Ștergeți căutarea pentru a vedea toate răspunsurile."
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -20329,6 +20347,10 @@ msgstr "Citiți postarea de locuri de muncă"
 msgid "Read questions with"
 msgstr "Citiți întrebările cu"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "Citiți atașamentul"
@@ -20555,6 +20577,7 @@ msgstr "Raționament"
 # machine-translated
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr "Generați din nou"
 
@@ -21987,6 +22010,10 @@ msgstr "Răspuns revizuit salvat"
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -23244,6 +23271,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr "Vezi posturile potrivite"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -26203,6 +26231,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "Dimineața interviului a trecut, așa că briefingul rulează acum."
+
+#: src/features/runs/rebuild.ts
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

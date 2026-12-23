@@ -7,13 +7,13 @@ import z from "zod";
 import { db } from "@reactive-resume/db/client";
 import { application, careerRun as run, careerRunStep as step } from "@reactive-resume/db/schema";
 import { activeApplications } from "../applications/access";
+import { MIN_POSTING_CHARS } from "../applications/limits";
 import { isPostingLink } from "../applications/posting";
 import { postingReply } from "../build/posting-reply";
 import { RESUME_PACKAGE } from "../build/procedure";
 import { buildReportId } from "../dorel/report-id";
 import { ROLE_SEARCH } from "../search/procedure";
 import {
-	CHAT_POSTING_MIN_CHARS,
 	POSTING_LINK_LABEL_MAX,
 	RUN_HISTORY_MAX,
 	RUN_REVIEWERS_MAX,
@@ -64,7 +64,7 @@ function postingFromMessage(message: string) {
 	const labeled = /^([\p{L}\p{N}\p{M} ’'-]+):\s*(https:\/\/\S+)$/iu.exec(text);
 	if (labeled?.[1] && labeled[1].length <= POSTING_LINK_LABEL_MAX) return labeled[2];
 	if (isPostingLink(text)) return text;
-	return text.length >= CHAT_POSTING_MIN_CHARS ? text : null;
+	return text.length >= MIN_POSTING_CHARS ? text : null;
 }
 
 export type RunContext = {

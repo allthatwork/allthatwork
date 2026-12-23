@@ -4,7 +4,7 @@ import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { application } from "@reactive-resume/db/schema";
 import { activeApplications } from "../applications/access";
-import { MAX_POSTING_CHARS } from "../applications/limits";
+import { MAX_POSTING_CHARS, MIN_POSTING_CHARS } from "../applications/limits";
 import { isPostingLink, postingClosed } from "../applications/posting";
 import { assertPublicPageUrl } from "../web-access/builtin";
 
@@ -17,7 +17,12 @@ const posting = z
 	.refine((value) => {
 		if (value.includes("\0")) return false;
 		if (!isPostingLink(value))
-			return /\s/u.test(value) && !/^(?:https?\s*:|\S+:\/\/|www\.)/i.test(value) && !postingClosed(null, value);
+			return (
+				value.length >= MIN_POSTING_CHARS &&
+				/\s/u.test(value) &&
+				!/^(?:https?\s*:|\S+:\/\/|www\.)/i.test(value) &&
+				!postingClosed(null, value)
+			);
 		try {
 			assertPublicPageUrl(value);
 			return true;

@@ -12,7 +12,6 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { Spinner } from "@reactive-resume/ui/components/spinner";
 import { Tabs, TabsList, TabsTrigger } from "@reactive-resume/ui/components/tabs";
-import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { cn } from "@reactive-resume/utils/style";
 import { useConversationActions } from "./actions";
@@ -24,7 +23,7 @@ import { NEW_CHAT, openingConversation, opensHere, readLastConversation, writeLa
 import { DorelConversation } from "./dorel-conversation";
 import { closeDorelPanel, useDorelPanel } from "./store";
 import { OpenWindow } from "./window-controls";
-import { WindowFrameContext } from "./window-frame";
+import { useShowPage, WindowFrameContext } from "./window-frame";
 import { SplitFrame } from "@/components/calm/split-frame";
 import { SetUpAi } from "@/features/ai/set-up-ai";
 import { applicationsListQueryOptions } from "@/features/applications/queries";
@@ -133,14 +132,11 @@ export function DorelPanelFrame({
 	const manual = frame?.manual;
 	const [modelSlot, setModelSlot] = useState<HTMLElement | null>(null);
 	const ref = useRef<HTMLElement>(null);
-	const breakpoint = useBreakpoint();
+	const showPage = useShowPage();
 	const waiting = (
 		<WaitingLine
 			short={!frame?.list}
-			// Beside the page the panel stays open. On a phone it covers the whole page, so Build would open unseen.
-			onBuild={() => {
-				if (!frame && breakpoint === "mobile") useDorelPanel.setState({ open: false });
-			}}
+			onBuild={showPage}
 			onOpen={(id) => {
 				if (frame) frame.choose(id);
 				else {

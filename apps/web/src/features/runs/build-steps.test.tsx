@@ -8,10 +8,12 @@ import { I18nProvider } from "@lingui/react";
 import { ORPCError } from "@orpc/client";
 import { QueryClientProvider, onlineManager, useQuery } from "@tanstack/react-query";
 import { failure, NOTES, STEP_LABELS, summaryText } from "@reactive-resume/api/features/runs/words";
+import { detailKey } from "./build-updates";
 import { RUN_POLL_MS } from "./limits";
 import { ApplicationBuild, RunCard, BesideApplication } from "./run-card";
 import { applicationDetailQueryOptions } from "@/features/applications/queries";
 import { ApplicationConversation } from "@/features/dorel/application-conversation";
+import { useDorelPanel } from "@/features/dorel/store";
 import { getAccountGeneration, setAccountScope } from "@/libs/auth/account-scope";
 import { getLocaleMessages } from "@/libs/locale";
 import { getQueryClient } from "@/libs/query/client";
@@ -30,13 +32,17 @@ const api = vi.hoisted(() => ({
 	profile: vi.fn(),
 	providers: vi.fn(),
 	enabled: true,
+	breakpoint: "wide" as "mobile" | "wide",
 }));
+vi.mock("@reactive-resume/ui/hooks/use-breakpoint", () => ({ useBreakpoint: () => api.breakpoint }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: api.toast } }));
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => vi.fn(),
 	useRouteContext: () => ({ flags: { builtInBuilds: api.enabled }, session: { user: { timezone: "UTC" } } }),
-	Link: ({ children, params }: { children: string; params: { resumeId: string } }) => (
-		<a href={`/builder/${params.resumeId}`}>{children}</a>
+	Link: (props: { children: string; params: { resumeId: string }; onClick?: () => void }) => (
+		<a href={`/builder/${props.params.resumeId}`} onClick={props.onClick}>
+			{props.children}
+		</a>
 	),
 	createLink: (component: unknown) => component,
 }));
@@ -78,6 +84,7 @@ vi.mock("@/libs/orpc/client", () => {
 			},
 			career: { workspace: endpoint("workspace", api.job), profile: endpoint("profile", api.profile) },
 			aiProviders: { list: endpoint("providers", api.providers) },
+			documents: { list: { key: () => ["documents"] } },
 		},
 	};
 });
@@ -190,6 +197,7 @@ beforeEach(() => {
 	setAccountScope("alice");
 	vi.resetAllMocks();
 	api.enabled = true;
+	api.breakpoint = "wide";
 	api.list.mockResolvedValue([
 		{ id: "other", procedure: "search" },
 		{ id: "run", procedure: "resume-package" },
@@ -197,6 +205,7 @@ beforeEach(() => {
 	]);
 	api.profile.mockResolvedValue({ builtInBuilds: true });
 	api.providers.mockResolvedValue([{ enabled: true, testStatus: "success" }]);
+	api.confirm.mockResolvedValue(true);
 });
 afterEach(() => {
 	cleanup();
@@ -353,6 +362,7 @@ it("shows a conversation card, expands reviews and links only delivered outputs"
 	expect(await button("Note")).toBeVisible();
 	expect(document.body).not.toHaveTextContent("private-");
 	fireEvent.click(await button("Rebuild"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledWith("Build this resume again?", expect.anything()));
 	await waitFor(() =>
 		expect(api.update.mock.calls[0]?.[0]).toEqual({
 			id: "job",
@@ -362,6 +372,65 @@ it("shows a conversation card, expands reviews and links only delivered outputs"
 	);
 	fireEvent.click(await button("Hide steps"));
 	expect(screen.queryByRole("list")).toBeNull();
+});
+it("starts no rebuild when you answer Cancel", async () => {
+	api.confirm.mockResolvedValue(false);
+	mount(build("completed"));
+	fireEvent.click(await button("Rebuild"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledOnce());
+	expect(await button("Rebuild")).toBeEnabled();
+	expect(api.update).not.toHaveBeenCalled();
+});
+it("links to the answers a build drafted, and only then", async () => {
+	const run = build("completed");
+	const last = run.steps.at(-1);
+	if (!last) throw new Error("No steps");
+	last.display.summaryCode = { code: "answers", drafted: 0 };
+	const view = mount(run);
+	await button("Rebuild");
+	expect(screen.queryByText("Read the answers")).toBeNull();
+	view.unmount();
+	last.display.summaryCode = { code: "answers", drafted: 3 };
+	mount(run);
+	expect(await screen.findByText("Read the answers")).toBeVisible();
+});
+it.each([
+	["mobile", false],
+	["wide", true],
+] as const)("closes the panel for the answers only where it covers their page (%s)", async (breakpoint, open) => {
+	api.breakpoint = breakpoint;
+	useDorelPanel.setState({ open: true });
+	const run = build("completed");
+	const last = run.steps.at(-1);
+	if (!last) throw new Error("No steps");
+	last.display.summaryCode = { code: "answers", drafted: 3 };
+	mount(run);
+	fireEvent.click(await screen.findByText("Read the answers"));
+	expect(useDorelPanel.getState().open).toBe(open);
+});
+it("reads the documents again when a build ends, for the resume it made", async () => {
+	const cache = getQueryClient();
+	cache.setQueryData(["documents"], []);
+	mount(build("running"), section, cache);
+	await button("Cancel this run");
+	expect(cache.getQueryState(["documents"])?.isInvalidated).toBe(false);
+	api.get.mockResolvedValue(build("completed"));
+	await act(async () => void (await cache.refetchQueries({ queryKey: detailKey(getAccountGeneration(), "run") })));
+	await waitFor(() => expect(cache.getQueryState(["documents"])?.isInvalidated).toBe(true));
+});
+it("says No model for a step that asked none, and Not recorded where a model's name is missing", async () => {
+	const run = build("completed");
+	const [setup, draft, fit] = run.steps;
+	if (!setup || !draft || !fit) throw new Error("No steps");
+	Object.assign(setup, { key: "setup" });
+	Object.assign(draft, { key: "draft", display: { ...draft.display, model: null } });
+	Object.assign(fit, { key: "fit_draft" });
+	mount(run);
+	const model = async (name: RegExp) =>
+		(await screen.findAllByRole("listitem")).find((row) => name.test(row.textContent ?? ""))?.textContent;
+	expect(await model(/Save the posting/)).toContain("No model");
+	expect(await model(/Draft/)).toContain("Not recorded");
+	expect(await model(/Fit the draft/)).toContain("No model");
 });
 it.each(["server", "profile", "provider"])("offers no rebuild without the %s", async (missing) => {
 	api.enabled = missing !== "server";

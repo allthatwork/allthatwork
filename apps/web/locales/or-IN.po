@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5727,6 +5731,10 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/rebuild.ts
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14083,6 +14091,10 @@ msgstr "ବାମ ଓ ଡାହାଣ"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "ଖାଲି ଛାଡ଼ାଯାଇଛି। ଯଦି ପ୍ରମାଣ କରିପାରିବେ କେବଳ ତେବେ ପରେ ଯୋଗ କରନ୍ତୁ।"
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -15117,6 +15129,7 @@ msgstr "ଉପଲବ୍ଧ ହୋଇପାରେ"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 msgid "Maybe"
 msgstr ""
 
@@ -16102,6 +16115,7 @@ msgstr "ପରବର୍ତ୍ତୀ ସଂସ୍କରଣ"
 
 #: src/features/career/workspace/interview-review.tsx
 #: src/features/runs/build-steps.tsx
+#: src/features/runs/left-open.tsx
 #: src/features/settings/profile.tsx
 msgid "No"
 msgstr "ନା"
@@ -16451,6 +16465,10 @@ msgstr "ସମୀକ୍ଷା ପାଇଁ ଆଉ କୌଣସି ମେଳ ଖ�
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "ମେଳ ଖାଉଥିବା ସେଭ୍ ହୋଇଥିବା ଉତ୍ତର ନାହିଁ। ସମସ୍ତ ଉତ୍ତର ଦେଖିବାକୁ ସନ୍ଧାନ ସଫା କରନ୍ତୁ।"
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19792,6 +19810,10 @@ msgstr "ଚାକିରି ବିଜ୍ଞାପନ ପଢ଼ନ୍ତୁ"
 msgid "Read questions with"
 msgstr "ପ୍ରଶ୍ନ ପଢ଼ିବା ପାଇଁ"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "ସଂଲଗ୍ନକ ପ Read ଼ନ୍ତୁ |"
@@ -20011,6 +20033,7 @@ msgstr ""
 
 #: src/features/applications/components/detail/assessments.tsx
 #: src/features/runs/build-actions.tsx
+#: src/features/runs/rebuild.ts
 msgid "Rebuild"
 msgstr ""
 
@@ -21404,6 +21427,10 @@ msgstr "ଯାଞ୍ଚିତ ଉତ୍ତର ସେଭ୍ ହେଲା"
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22626,6 +22653,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr "ମେଳ ଖାଉଥିବା ପଦବୀ ଦେଖନ୍ତୁ"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -25521,6 +25549,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "ସାକ୍ଷାତକାର ଦିନର ସକାଳ ବିତିଯାଇଛି, ତେଣୁ ବ୍ରିଫିଂ ଏବେ ଚାଲୁଛି।"
+
+#: src/features/runs/rebuild.ts
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."
