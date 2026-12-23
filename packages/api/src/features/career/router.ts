@@ -13,7 +13,7 @@ import {
 	careerProfileUpdateSchema,
 	careerScheduleInputSchema,
 	careerScopeSchema,
-	careerStoryInputSchema,
+	careerStorySaveSchema,
 	careerWorkspaceSchema,
 	knowledgeReviewSchema,
 	factGroupSchema,
@@ -751,8 +751,10 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "saveCareerStory",
 			summary: "Save a career story",
+			description:
+				"Creates a story, or changes the one whose id you send. With an id, a part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story with every application. A new story without an applicationId is shared.",
 		})
-		.input(careerStoryInputSchema.extend({ id: z.string().optional() }))
+		.input(careerStorySaveSchema)
 		.output(careerStorySchema)
 		.handler(({ context, input: { id, ...input } }) => careerService.saveStory(context.user.id, input, id)),
 	deleteStory: protectedProcedure
@@ -855,7 +857,7 @@ export const careerRouter = {
 			operationId: "updateCareerOffer",
 			summary: "Correct saved offer terms",
 			description:
-				"Corrects saved terms, or saves a new version when newVersion is true. `expected` is the copy being corrected; concurrent changes conflict. Supply the same newId and payload when retrying a new version after a lost response; a deleted version cannot be recreated by retrying.",
+				"Corrects saved terms, or saves a new version when newVersion is true. `terms` replaces all of them: send them whole, since terms left out go back to their defaults. `expected` is the copy being corrected; concurrent changes conflict. Supply the same newId and payload when retrying a new version after a lost response; a deleted version cannot be recreated by retrying.",
 		})
 		.input(
 			id.extend({

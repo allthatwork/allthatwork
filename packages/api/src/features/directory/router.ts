@@ -64,7 +64,7 @@ export const directoryRouter = {
 			operationId: "directoryUpdateCompany",
 			summary: "Update company",
 			description:
-				"Update company in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
+				"Update company in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears a field that takes one.",
 		})
 		.input(directoryDto.updateCompany.input)
 		.output(directoryDto.updateCompany.output)
@@ -128,7 +128,7 @@ export const directoryRouter = {
 			operationId: "directoryUpdateContact",
 			summary: "Update contact",
 			description:
-				"Update contact in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
+				"Update contact in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears a field that takes one.",
 		})
 		.input(directoryDto.updateContact.input)
 		.output(directoryDto.updateContact.output)
