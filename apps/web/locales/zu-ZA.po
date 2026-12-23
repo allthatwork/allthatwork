@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5725,6 +5729,10 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14080,6 +14088,10 @@ msgstr ""
 msgid "Left blank. Add it later only if you can support it."
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -16447,6 +16459,10 @@ msgstr ""
 
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
+msgstr ""
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
 msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -19788,6 +19804,10 @@ msgstr ""
 msgid "Read questions with"
 msgstr ""
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr ""
@@ -21400,6 +21420,10 @@ msgstr ""
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22622,6 +22646,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -25516,6 +25541,10 @@ msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx

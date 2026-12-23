@@ -353,7 +353,10 @@ function ConversationSession({
 	const line = summary
 		? summary.procedure
 			? t`${kind} · ${ASSISTANT_NAME} started it ${started}`
-			: t`${kind} · you started it ${started}`
+			: summary.scope === "application"
+				? // A report opens one by itself, so who started it isn't known here.
+					t`${kind} · started ${started}`
+				: t`${kind} · you started it ${started}`
 		: t`Ask anything. It gets its title from your first message.`;
 	const title = summary ? titleFor(summary) : t`New chat`;
 
@@ -555,7 +558,8 @@ function ConversationSession({
 			{review}
 			{showModel && modelSlot && createPortal(modelMenu("chip"), modelSlot)}
 			<WebAccessAttention />
-			{!provider && !archived && (
+			{/* With another connection to use, the notice above the reply box says it instead. */}
+			{!provider && !archived && !(stranded && usable.length > 0) && (
 				<div role="status" className="grid justify-items-start gap-2 bg-warn-soft p-3 text-sm text-warn-text">
 					<Trans>
 						This conversation's AI connection is unavailable. Its history stays here. Fix the saved connection or choose
@@ -594,7 +598,7 @@ function ConversationSession({
 				)}
 				chips={contextChips}
 				notice={
-					stranded ? (
+					stranded && usable.length > 0 ? (
 						<ConnectionNotice
 							label={summary?.providerLabel ?? null}
 							fallback={usable[0]}

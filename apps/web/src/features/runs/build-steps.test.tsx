@@ -197,6 +197,7 @@ beforeEach(() => {
 	]);
 	api.profile.mockResolvedValue({ builtInBuilds: true });
 	api.providers.mockResolvedValue([{ enabled: true, testStatus: "success" }]);
+	api.confirm.mockResolvedValue(true);
 });
 afterEach(() => {
 	cleanup();
@@ -353,6 +354,7 @@ it("shows a conversation card, expands reviews and links only delivered outputs"
 	expect(await button("Note")).toBeVisible();
 	expect(document.body).not.toHaveTextContent("private-");
 	fireEvent.click(await button("Rebuild"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledWith("Build this resume again?", expect.anything()));
 	await waitFor(() =>
 		expect(api.update.mock.calls[0]?.[0]).toEqual({
 			id: "job",
@@ -362,6 +364,41 @@ it("shows a conversation card, expands reviews and links only delivered outputs"
 	);
 	fireEvent.click(await button("Hide steps"));
 	expect(screen.queryByRole("list")).toBeNull();
+});
+it("starts no rebuild when you answer Cancel", async () => {
+	api.confirm.mockResolvedValue(false);
+	mount(build("completed"));
+	fireEvent.click(await button("Rebuild"));
+	await waitFor(() => expect(api.confirm).toHaveBeenCalledOnce());
+	expect(await button("Rebuild")).toBeEnabled();
+	expect(api.update).not.toHaveBeenCalled();
+});
+it("links to the answers a build drafted, and only then", async () => {
+	const run = build("completed");
+	const last = run.steps.at(-1);
+	if (!last) throw new Error("No steps");
+	last.display.summaryCode = { code: "answers", drafted: 0 };
+	const view = mount(run);
+	await button("Rebuild");
+	expect(screen.queryByText("Read the answers")).toBeNull();
+	view.unmount();
+	last.display.summaryCode = { code: "answers", drafted: 3 };
+	mount(run);
+	expect(await screen.findByText("Read the answers")).toBeVisible();
+});
+it("says No model for a step that asked none, and Not recorded where a model's name is missing", async () => {
+	const run = build("completed");
+	const [setup, draft, fit] = run.steps;
+	if (!setup || !draft || !fit) throw new Error("No steps");
+	Object.assign(setup, { key: "setup" });
+	Object.assign(draft, { key: "draft", display: { ...draft.display, model: null } });
+	Object.assign(fit, { key: "fit_draft" });
+	mount(run);
+	const model = async (name: RegExp) =>
+		(await screen.findAllByRole("listitem")).find((row) => name.test(row.textContent ?? ""))?.textContent;
+	expect(await model(/Save the posting/)).toContain("No model");
+	expect(await model(/Draft/)).toContain("Not recorded");
+	expect(await model(/Fit the draft/)).toContain("No model");
 });
 it.each(["server", "profile", "provider"])("offers no rebuild without the %s", async (missing) => {
 	api.enabled = missing !== "server";

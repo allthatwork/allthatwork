@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5727,6 +5731,10 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14083,6 +14091,10 @@ msgstr "இடது மற்றும் வலது"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "காலியாக விடப்பட்டது. ஆதரிக்க முடிந்தால் மட்டுமே பின்னர் சேர்க்கவும்."
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -16451,6 +16463,10 @@ msgstr "மதிப்பாய்வு செய்யப் பொருத�
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "பொருந்தும் சேமித்த பதில்கள் இல்லை. எல்லாப் பதில்களையும் பார்க்கத் தேடலை அழிக்கவும்."
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19791,6 +19807,10 @@ msgstr "வேலை இடுகையைப் படியுங்கள்"
 msgid "Read questions with"
 msgstr "கேள்விகளைப் படிக்கும் குரல்"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "இணைப்பைப் படியுங்கள்"
@@ -21403,6 +21423,10 @@ msgstr "மதிப்பாய்வித்த பதில் சேமி�
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22625,6 +22649,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr "பொருத்தமான வேலைகளைக் காண்க"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -25520,6 +25545,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "நேர்காணல் நாளின் காலை கடந்துவிட்டது, எனவே சுருக்கக் குறிப்பு இப்போதே இயங்கும்."
+
+#: src/features/runs/build-actions.tsx
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

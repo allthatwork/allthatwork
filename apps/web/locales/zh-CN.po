@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5727,6 +5731,10 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
+msgstr ""
+
+#: src/features/runs/build-actions.tsx
+msgid "Build this resume again?"
 msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
@@ -14083,6 +14091,10 @@ msgstr "左右"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "留空。只有在能够证实时再添加。"
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -16451,6 +16463,10 @@ msgstr "没有更多需要查看的匹配职位。"
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "没有匹配的已保存回答。清除搜索以查看所有回答。"
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19791,6 +19807,10 @@ msgstr "阅读职位发布"
 msgid "Read questions with"
 msgstr "朗读问题使用"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "阅读附件"
@@ -21403,6 +21423,10 @@ msgstr "已审阅的回答已保存"
 msgid "Reviewer {letter}"
 msgstr ""
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22625,6 +22649,7 @@ msgstr ""
 msgid "See matching roles"
 msgstr "查看匹配的职位"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr ""
@@ -25520,6 +25545,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "面试当天早上已过，因此简报现在运行。"
+
+#: src/features/runs/build-actions.tsx
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

@@ -10,6 +10,10 @@ import { reportEventSchema } from "@reactive-resume/schema/runs";
 import { waitForBlocked } from "../../test-database";
 import { needsInput, providerLimit, StepFailed } from "../runs/procedure";
 
+/** What the user pastes for a paused build: long enough to be a posting, and never in a log. */
+const POSTING =
+	"PRIVATE posting: Fictional Robotics is hiring a platform engineer to run its build farm, keep a hundred made-up machines healthy and help other teams ship.";
+
 const fixture = vi.hoisted(() => ({
 	db: undefined as ReturnType<typeof drizzle> | undefined,
 	email: vi.fn(async () => true),
@@ -151,7 +155,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect(await threads.attention({ userId: "legacy" })).toEqual({ unread: 0, total: 0, runs: [] });
 		await threads.update({ userId, id: thread.id, read: true, readMessageId });
 		expect(await attention()).toMatchObject({ unread: 0, runs: [{ threadId: thread.id }] });
-		await runs.resumeRun(userId, id, "PRIVATE full job posting");
+		await runs.resumeRun(userId, id, POSTING);
 		expect((await attention()).runs).toEqual([]);
 		await work(registry);
 		expect((await attention()).runs).toMatchObject([
@@ -495,13 +499,13 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		const [thread] = await list();
 		if (!thread) throw new Error("Missing report");
 		const resume = (threadId: string, job = applicationId) =>
-			runs.resumeRun(userId, id, "Staff engineer. Develop the platform.", {
+			runs.resumeRun(userId, id, POSTING, {
 				applicationId: job,
 				threadId,
 				attempts: 1,
 			});
 		await expect(
-			runs.resumeRun(userId, id, "A later posting", { applicationId, threadId: thread.id, attempts: 0 }),
+			runs.resumeRun(userId, id, POSTING, { applicationId, threadId: thread.id, attempts: 0 }),
 		).rejects.toMatchObject({ code: "CONFLICT" });
 		await expect(resume("unrelated")).rejects.toMatchObject({ code: "CONFLICT" });
 		await expect(resume(thread.id, "another")).rejects.toMatchObject({ code: "CONFLICT" });
@@ -679,7 +683,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		try {
 			await work(registry);
 			expect((await runs.getRun(userId, id)).status).toBe("paused");
-			await runs.resumeRun(userId, id, "PRIVATE job posting");
+			await runs.resumeRun(userId, id, POSTING);
 			await work(registry);
 			expect((await runs.getRun(userId, id)).status).toBe("failed");
 			await runs.retryRun(userId, id, registry);
@@ -714,7 +718,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 		expect((await waiting()).runs).toMatchObject([{ threadId: null, applicationId }]);
 		await threads.delete({ userId, id: thread.id });
 		expect((await waiting()).runs).toMatchObject([{ threadId: null, applicationId }]);
-		await runs.resumeRun(userId, id, "new posting here");
+		await runs.resumeRun(userId, id, POSTING);
 		const [fresh] = await list();
 		expect(fresh?.id).not.toBe(thread.id);
 		await work(registry);
@@ -818,7 +822,7 @@ describe.skipIf(!databaseUrl)("build reports", () => {
 			try {
 				await waitForBlocked(admin, schema);
 				expect((await runs.getRun(userId, id)).status).toBe(action === "resume" ? "paused" : "failed");
-				if (action === "resume") await runs.resumeRun(userId, id, "Full fictional posting");
+				if (action === "resume") await runs.resumeRun(userId, id, POSTING);
 				else await runs.retryRun(userId, id, registry);
 				const lost = await claimRun();
 				if (!lost) throw new Error("No next claim");

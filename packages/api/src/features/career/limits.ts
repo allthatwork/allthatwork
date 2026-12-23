@@ -33,8 +33,7 @@ export const RUN_HISTORY_MAX = 10;
 export const RUN_STEPS_MAX = 20;
 export const RUN_REVIEWERS_MAX = 20;
 
-/** Chat has no dedicated posting field. Keep ordinary short replies out and allow a brief label on a link. */
-export const CHAT_POSTING_MIN_CHARS = 120;
+/** Allow a brief label on a link sent in the chat. */
 export const POSTING_LINK_LABEL_MAX = 40;
 
 /** The user's own words that ask for a resume review, as the assistant quotes them: a request, not a whole message. */

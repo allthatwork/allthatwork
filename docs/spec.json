@@ -83100,7 +83100,7 @@
 														"resumeId",
 														"targetingNote"
 													],
-													"description": "Still available on this application. The build does not generate form answers."
+													"description": "Still available on this application. Drafted form answers are on the job's Apply tab."
 												}
 											},
 											"required": [
@@ -84574,7 +84574,7 @@
 																"resumeId",
 																"targetingNote"
 															],
-															"description": "Still available on this application. The build does not generate form answers."
+															"description": "Still available on this application. Drafted form answers are on the job's Apply tab."
 														}
 													},
 													"required": [
@@ -183598,7 +183598,7 @@
 														"resumeId",
 														"targetingNote"
 													],
-													"description": "Still available on this application. The build does not generate form answers."
+													"description": "Still available on this application. Drafted form answers are on the job's Apply tab."
 												}
 											},
 											"required": [

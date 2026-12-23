@@ -2100,6 +2100,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr ""
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr ""
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr ""
 
@@ -5784,6 +5788,10 @@ msgstr ""
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
 msgstr "Schritte der Erstellung"
+
+#: src/features/runs/build-actions.tsx
+msgid "Build this resume again?"
+msgstr ""
 
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
@@ -14180,6 +14188,10 @@ msgstr "Links und rechts"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "Leer gelassen. Fügen Sie es später nur hinzu, wenn Sie es belegen können."
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr ""
@@ -16559,6 +16571,10 @@ msgstr "Keine passenden Positionen mehr zu prüfen."
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "Keine passenden gespeicherten Antworten. Leeren Sie die Suche, um alle Antworten zu sehen."
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19919,6 +19935,10 @@ msgstr "Stellenausschreibung lesen"
 msgid "Read questions with"
 msgstr "Fragen vorlesen mit"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "Lesen Sie den Anhang"
@@ -21547,6 +21567,10 @@ msgstr "Geprüfte Antwort gespeichert"
 msgid "Reviewer {letter}"
 msgstr "Prüfer {letter}"
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""
@@ -22776,6 +22800,7 @@ msgid "See matching roles"
 msgstr "Passende Positionen ansehen"
 
 # machine-translated
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr "Schritte ansehen"
@@ -25710,6 +25735,10 @@ msgstr "Die für diesen Lauf gewählten Modelle sind nicht lesbar. Beginnen Sie 
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "Der Morgen des Interviews ist vorbei, daher läuft das Briefing jetzt."
+
+#: src/features/runs/build-actions.tsx
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr ""
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

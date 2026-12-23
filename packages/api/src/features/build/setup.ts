@@ -16,6 +16,7 @@ import { careerService } from "../career/service";
 import { latestPlainResumeId } from "../documents/latest-plain";
 import { documentsService } from "../documents/service";
 import { resumeService } from "../resume/service";
+import { writeVersion } from "../resume/version-history";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
 import { copyIdOf, leftByBuild, lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
@@ -269,6 +270,19 @@ async function resumeCopy(
 			return copyOf(source && live(source) ? source.id : previous.id);
 		}
 		await rememberSelection(last.copyId);
+		// The build writes over this copy. Autosaves skip the last minutes of an editing session, so keep it as it is now.
+		const [copy] = await db
+			.select({ data: tables.resume.data, aiOperationIds: tables.resume.aiOperationIds })
+			.from(tables.resume)
+			.where(and(eq(tables.resume.id, last.copyId), eq(tables.resume.userId, userId)));
+		if (!copy) throw new StepFailed(COPY_GONE);
+		await writeVersion(db, {
+			resumeId: last.copyId,
+			userId,
+			data: parseResumeData(copy.data),
+			aiOperationIds: copy.aiOperationIds,
+			kind: "auto",
+		});
 		if (previous.isLocked)
 			await resumeService.setLocked({
 				id: last.copyId,

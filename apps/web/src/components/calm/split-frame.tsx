@@ -169,7 +169,8 @@ export function SplitFrame({
 				data-scroll-restoration-id={scrollIds?.list}
 				aria-label={listLabel}
 				hidden={!wide && detailOpen}
-				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain bg-sunken")}
+				// Positioned, so what is absolute in a pane (a hidden label) scrolls with it and never makes the page taller.
+				className={cn("relative min-w-0", wide && "overflow-y-auto overscroll-contain bg-sunken")}
 			>
 				{list}
 			</section>
@@ -210,7 +211,7 @@ export function SplitFrame({
 				data-scroll-restoration-id={scrollIds?.detail}
 				aria-label={detailLabel}
 				hidden={!wide && !detailOpen}
-				className={cn("min-w-0", wide && "overflow-y-auto overscroll-contain")}
+				className={cn("relative min-w-0", wide && "overflow-y-auto overscroll-contain")}
 			>
 				{detail}
 			</section>

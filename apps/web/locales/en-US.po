@@ -2087,6 +2087,10 @@ msgid "{kind} · {ASSISTANT_NAME} started it {started}"
 msgstr "{kind} · {ASSISTANT_NAME} started it {started}"
 
 #: src/features/dorel/dorel-conversation.tsx
+msgid "{kind} · started {started}"
+msgstr "{kind} · started {started}"
+
+#: src/features/dorel/dorel-conversation.tsx
 msgid "{kind} · you started it {started}"
 msgstr "{kind} · you started it {started}"
 
@@ -5728,6 +5732,10 @@ msgstr "Build status"
 #: src/features/runs/build-steps.tsx
 msgid "Build steps"
 msgstr "Build steps"
+
+#: src/features/runs/build-actions.tsx
+msgid "Build this resume again?"
+msgstr "Build this resume again?"
 
 #: src/features/homepage/marketing-layout.tsx
 #: src/features/homepage/ui.tsx
@@ -14083,6 +14091,10 @@ msgstr "Left and right"
 msgid "Left blank. Add it later only if you can support it."
 msgstr "Left blank. Add it later only if you can support it."
 
+#: src/features/runs/left-open.tsx
+msgid "Left open by the build"
+msgstr "Left open by the build"
+
 #: src/features/career/left-out.tsx
 msgid "Left out"
 msgstr "Left out"
@@ -16451,6 +16463,10 @@ msgstr "No matching roles left to review."
 #: src/features/career/workspace/answer-library.tsx
 msgid "No matching saved answers. Clear the search to see all answers."
 msgstr "No matching saved answers. Clear the search to see all answers."
+
+#: src/features/runs/build-steps.tsx
+msgid "No model"
+msgstr "No model"
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "No name yet, so the greeting reads “Dear hiring team”."
@@ -19791,6 +19807,10 @@ msgstr "Read posting"
 msgid "Read questions with"
 msgstr "Read questions with"
 
+#: src/features/runs/build-actions.tsx
+msgid "Read the answers"
+msgstr "Read the answers"
+
 #: src/features/assistant/conversation.tsx
 msgid "Read the attachment"
 msgstr "Read the attachment"
@@ -21403,6 +21423,10 @@ msgstr "Reviewed answer saved"
 msgid "Reviewer {letter}"
 msgstr "Reviewer {letter}"
 
+#: src/features/runs/left-open.tsx
+msgid "Reviewer {letter}: {reason}"
+msgstr "Reviewer {letter}: {reason}"
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr "Reviewers"
@@ -22625,6 +22649,7 @@ msgstr "See how the resume you sent holds up"
 msgid "See matching roles"
 msgstr "See matching roles"
 
+#: src/features/runs/left-open.tsx
 #: src/features/runs/run-card.tsx
 msgid "See the steps"
 msgstr "See the steps"
@@ -25520,6 +25545,10 @@ msgstr "The models chosen for this run can't be read. Start the build over."
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "The morning of the interview has passed, so the briefing runs now."
+
+#: src/features/runs/build-actions.tsx
+msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
+msgstr "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
 
 #: src/features/documents/new-document-dialog.tsx
 msgid "The new letter keeps its own recipient, date and history."

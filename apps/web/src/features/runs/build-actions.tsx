@@ -160,6 +160,14 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 				}))
 			)
 				return;
+			if (
+				action.kind === "rebuild" &&
+				!(await confirm(t`Build this resume again?`, {
+					description: t`The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history.`,
+					confirmText: t`Rebuild`,
+				}))
+			)
+				return;
 			if (!mounted.current || !current()) return;
 			const options = { context: { accountId } };
 			// A second window may have resumed this step, saved a posting or queued another package.
@@ -297,6 +305,15 @@ function JobActions({ run, applicationId, stale, inline }: JobActionsProps) {
 					)}
 					{delivered.targetingNote && application?.targetingNotes && (
 						<TargetingNoteButton variant="link" application={application} notes={application.targetingNotes} />
+					)}
+					{run.steps.some(({ display: { summaryCode: did } }) => did?.code === "answers" && did.drafted > 0) && (
+						<Link
+							className={buttonVariants({ variant: "link", size: "sm" })}
+							to="/dashboard/applications/$applicationId/{-$tab}"
+							params={{ applicationId, tab: "apply" }}
+						>
+							<Trans>Read the answers</Trans>
+						</Link>
 					)}
 					{allowed && canBuild && <Rebuild busy={busy} queue={() => send({ kind: "rebuild" })} />}
 				</div>

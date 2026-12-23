@@ -159,3 +159,9 @@ it("keeps both panes at the threshold when their border takes two pixels inside 
 	act(() => resize?.());
 	expect(share()).toBe(37);
 });
+
+it("keeps what is absolute inside a pane from making the page taller", () => {
+	width = 1300;
+	render(frame({}));
+	for (const name of ["Applications", "Details"]) expect(screen.getByRole("region", { name })).toHaveClass("relative");
+});

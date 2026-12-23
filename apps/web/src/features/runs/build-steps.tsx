@@ -79,6 +79,20 @@ export function BuildProgress({ run, card }: BuildProgressProps) {
 
 const columns =
 	"grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-0.5 @min-[440px]:grid-cols-[minmax(0,1fr)_minmax(0,27%)_4.5rem]";
+/** Steps of every procedure that never ask a model, and those that ask one only when the work needs it. */
+const NEVER_ASK = new Set([
+	"setup",
+	"find",
+	"read",
+	"mechanical_draft",
+	"mechanical_editor",
+	"mechanical_triage",
+	"finish",
+]);
+const MAY_ASK = new Set(["fit_draft", "fit_editor", "fit_triage", "shortlist", "answers"]);
+const ranWithoutModel = ({ key, status, display }: Step) =>
+	NEVER_ASK.has(key) || (status === "done" && (MAY_ASK.has(key) || display.summaryCode?.code === "skipped"));
+
 type StepRowProps = { step: Step; run: Build };
 
 function StepRow({ step, run }: StepRowProps) {
@@ -138,7 +152,12 @@ function StepRow({ step, run }: StepRowProps) {
 					<span className="sr-only">
 						<Trans>Model</Trans>{" "}
 					</span>
-					{model ?? (members.length ? members.map((m) => m.letter).join(" · ") : t`Not recorded`)}
+					{model ??
+						(members.length
+							? members.map((m) => m.letter).join(" · ")
+							: ranWithoutModel(step)
+								? t`No model`
+								: t`Not recorded`)}
 				</span>
 				<span className="col-start-2 row-start-1 text-end text-ink-2 tabular-nums @min-[440px]:col-start-3">
 					<span className="sr-only">

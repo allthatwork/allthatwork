@@ -106,7 +106,7 @@ export const runDisplay = z.object({
 		),
 	delivered: z
 		.object({ resumeId: z.string().nullable(), targetingNote: z.boolean() })
-		.describe("Still available on this application. The build does not generate form answers."),
+		.describe("Still available on this application. Drafted form answers are on the job's Apply tab."),
 });
 
 export const runMemberSchema = z.object({
