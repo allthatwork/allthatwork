@@ -612,6 +612,21 @@ describe("answers", () => {
 			expect(output.reason).not.toContain("made-up echo");
 		});
 
+		it("that fails without a status names the connection to check, not a retry of the finished build", async () => {
+			const cut = () => {
+				throw new APICallError({
+					message: "a made-up echo of the prompt",
+					url: "https://provider.example.test/v1/chat",
+					requestBodyValues: {},
+					isRetryable: false,
+				});
+			};
+			expect((await run(formOf(choice()), [cut])).reason).toBe(
+				"The AI request failed. Check this connection in Settings → AI.",
+			);
+			expect((await run(formOf(choice()), [failing(503)])).reason).toBe("Status 503");
+		});
+
 		it("goes to the writer the run was switched to first, then to the one it started with", async () => {
 			store.read = async () => formOf(essay());
 			writer.next = [failing(429), failing(429)];
