@@ -203,16 +203,37 @@ describe("posting retrieval", () => {
 			fetchJobPosting("https://www.linkedin.com/jobs/search/", { userId: "user", connection: null }),
 		).rejects.toMatchObject({ reason: "not-a-page" });
 	});
-	it("omits aggregate search results while preserving individual postings", async () => {
-		vi.mocked(searchWeb).mockResolvedValue([
-			{ url: "https://www.linkedin.com/jobs/search/?keywords=designer", title: "Designer jobs" },
-			{ url: "https://jobs.lever.co/acme", title: "Acme roles" },
-			{ url: "https://board.example/designer", title: "100 Designer Jobs in Berlin" },
-			{ url: "https://www.linkedin.com/jobs/view/123456", title: "Designer at Acme" },
-		]);
-		expect(await searchJobPostings("designer", { userId: "user", connection: null })).toEqual([
-			{ url: "https://www.linkedin.com/jobs/view/123456", title: "Designer at Acme", description: "" },
-		]);
+	it.each([
+		["https://www.linkedin.com/jobs/search/?keywords=designer", "Designer jobs"],
+		["https://jobs.lever.co/acme", "Acme roles"],
+		["https://jobs.smartrecruiters.com/Acme", "Acme roles"],
+		["https://board.example/designer", "100 Designer Jobs in Berlin"],
+		["https://board.example/designer", "Designer Jobs in Berlin, Now Hiring"],
+		["https://www.indeed.com/q-designer-jobs.html", "Designer"],
+		["https://de.indeed.com/jobs?q=designer", "Designer"],
+		["https://www.simplyhired.com/search?q=designer", "Designer"],
+		["https://www.ziprecruiter.com/Jobs/Designer", "$60k-$90k Designer Jobs (NOW HIRING)"],
+		["https://www.monster.com/jobs/q-designer-jobs", "Designer"],
+		["https://www.dice.com/jobs?q=designer", "Designer"],
+		["https://www.careerbuilder.com/jobs-designer", "Designer"],
+		["https://jooble.org/jobs-designer", "Designer"],
+	])("leaves out a list of roles: %s", async (url, title) => {
+		vi.mocked(searchWeb).mockResolvedValue([]);
+		await searchJobPostings("designer", { userId: "user", connection: null });
+		expect(vi.mocked(searchWeb).mock.lastCall?.[2]?.keep?.({ url, title })).toBe(false);
+	});
+	it.each([
+		"https://www.linkedin.com/jobs/view/123456",
+		"https://www.indeed.com/viewjob?jk=1a2b3c",
+		"https://www.ziprecruiter.com/jobs/acme-1a2b3c/designer-4d5e6f",
+		"https://www.dice.com/job-detail/1a2b3c",
+		"https://jobs.smartrecruiters.com/Acme/743999000000001-designer",
+		"https://apply.workable.com/acme/j/1A2B3C4D5E/",
+		"https://careers.acme.example/designer",
+	])("keeps one posting: %s", async (url) => {
+		vi.mocked(searchWeb).mockResolvedValue([]);
+		await searchJobPostings("designer", { userId: "user", connection: null });
+		expect(vi.mocked(searchWeb).mock.lastCall?.[2]?.keep?.({ url, title: "Designer at Acme" })).toBe(true);
 	});
 	it.each(["broken JSON", { "@graph": { unrelated: true } }, { "@graph": "not an array" }, null])(
 		"preserves retrieved text when page metadata is malformed: %j",
@@ -292,6 +313,6 @@ describe("posting retrieval", () => {
 				description: "Berlin",
 			},
 		]);
-		expect(searchWeb).toHaveBeenCalledWith("designer Berlin job posting", context, expect.any(Function));
+		expect(searchWeb).toHaveBeenCalledWith("designer Berlin job posting", context, expect.any(Object));
 	});
 });

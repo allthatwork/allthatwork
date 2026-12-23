@@ -56,7 +56,7 @@ describe("findEmployerPage", () => {
 			url: "https://harbor.example/careers/1",
 			posting: { text: "The employer's text" },
 		});
-		expect(web.search.mock.calls).toEqual([["Senior Platform Engineer Harbor Labs", reader]]);
+		expect(web.search.mock.calls).toEqual([["Senior Platform Engineer Harbor Labs", { ...reader, anySite: true }]]);
 		expect(web.read.mock.calls.map(([url]) => url)).toEqual([
 			"https://harbor.example/careers/closed",
 			"https://harbor.example/careers/1",

@@ -118,6 +118,15 @@ function interleave<T extends { url: string }>(lists: T[][], maxResults: number)
 type SearchResults = Awaited<ReturnType<typeof externalSearch>>;
 type WebLimits = Awaited<ReturnType<typeof webLimits>>;
 
+export type SearchOptions = {
+	/** Each region's own query, instead of the same one for all. */
+	queryFor?: ((region: string) => string) | undefined;
+	/** The results worth keeping, chosen before their number is cut to the account's limit. */
+	keep?: ((result: SearchResults[number]) => boolean) | undefined;
+	/** The built-in search's narrower query, asked first; the usual one follows when none of its results is kept. */
+	builtInQuery?: ((region?: string) => string) | undefined;
+};
+
 type SearchBackend = {
 	name: string;
 	/** The server's own SearXNG, whose failures say nothing about the account's connection. */
@@ -134,14 +143,17 @@ async function searchBackend(
 	context: WebAccessContext,
 	signal: AbortSignal,
 	limits: WebLimits,
+	{ keep, builtInQuery }: SearchOptions,
 ): Promise<SearchBackend | null> {
 	const maxResults = limits.searchResults;
+	// These two answer with a whole page whatever is asked for, so nothing is lost before `keep` has chosen.
+	const pageResults = keep ? Number.POSITIVE_INFINITY : maxResults;
 	const baseUrl = env.WEB_SEARCH_SEARXNG_URL;
 	if (baseUrl)
 		return {
 			name: "searxng",
 			operator: true,
-			search: (query, region) => searchSearxng(query, { baseUrl, region, signal, maxResults }),
+			search: (query, region) => searchSearxng(query, { baseUrl, region, signal, maxResults: pageResults }),
 		};
 	const connection = context.connection;
 	if (!connection)
@@ -149,7 +161,15 @@ async function searchBackend(
 			? {
 					name: "builtin",
 					paced: true,
-					search: (query, region) => searchBuiltin(query, { region, signal, maxResults }),
+					search: async (query, region) => {
+						const options = { region, signal, maxResults: pageResults };
+						if (builtInQuery) {
+							const found = await searchBuiltin(builtInQuery(region), options);
+							if (found.some((result) => !keep || keep(result))) return found;
+							await pause(BUILTIN_SEARCH_GAP_MS, signal);
+						}
+						return searchBuiltin(query, options);
+					},
 				}
 			: null;
 	const request = {
@@ -198,7 +218,8 @@ async function inSequence<T>(tasks: (() => Promise<T>)[], gapMs: number, signal:
  * in parallel under one deadline (one after another for the built-in search). A failed region drops out unless every
  * region fails.
  */
-export async function searchWeb(query: string, context: WebAccessContext, queryFor?: (region: string) => string) {
+export async function searchWeb(query: string, context: WebAccessContext, options: SearchOptions = {}) {
+	const { queryFor, keep } = options;
 	const limits = await webLimits(context.userId);
 	const signal = deadline(limits.timeoutMs, context.signal);
 	const started = Date.now();
@@ -221,14 +242,15 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 		}
 	};
 	try {
-		const backend = await searchBackend(context, signal, limits);
+		const backend = await searchBackend(context, signal, limits, options);
 		provider = backend?.name ?? "builtin";
 		operatorSearch = backend?.operator === true;
 		await consume(context.userId, signal);
 		if (!backend) throw new WebAccessError("unavailable");
+		const chosen = (results: SearchResults) => (keep ? results.filter(keep).slice(0, limits.searchResults) : results);
 		const search = async (query: string, region?: string) => {
 			try {
-				return await backend.search(query, region);
+				return chosen(await backend.search(query, region));
 			} catch (error) {
 				if (
 					signal.aborted ||
@@ -240,7 +262,7 @@ export async function searchWeb(query: string, context: WebAccessContext, queryF
 				await rememberFailure(error);
 				signal.throwIfAborted();
 				usedFallback = true;
-				return normalizeSearch(await context.fallbackSearch(query, region, signal), limits.searchResults);
+				return chosen(normalizeSearch(await context.fallbackSearch(query, region, signal), limits.searchResults));
 			}
 		};
 		const input = searchInput(query);

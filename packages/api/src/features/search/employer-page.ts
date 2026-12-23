@@ -19,7 +19,9 @@ export function onGeneralJobSite(url: string) {
  */
 export async function findEmployerPage({ role, company }: Pick<Role, "role" | "company">, reader: Reader) {
 	if (!role.trim() || !company.trim()) return null;
-	const hits = await whenRoom(reader.signal, () => searchJobPostings(`${role} ${company}`, reader));
+	const hits = await whenRoom(reader.signal, () =>
+		searchJobPostings(`${role} ${company}`, { ...reader, anySite: true }),
+	);
 	for (const hit of hits ?? []) {
 		const url = canonicalOpportunityUrl(hit.url);
 		if (!url || onGeneralJobSite(url)) continue;
