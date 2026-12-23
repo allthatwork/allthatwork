@@ -18071,6 +18071,7 @@ msgid "Original"
 msgstr "मूल"
 
 #: src/features/applications/components/posting-dialog.tsx
+#: src/features/career/workspace/overview.tsx
 msgid "Original posting (PDF)"
 msgstr "मूल नौकरी पोस्टिंग (PDF)"
 
@@ -18483,6 +18484,7 @@ msgstr "अपनी कुंजी चिपकाएँ"
 msgid "Pasted description"
 msgstr "विवरण चिपकाया गया"
 
+#: src/features/career/workspace/overview.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Pasted posting"
 msgstr "नौकरी की पोस्टिंग चिपकाई गई"

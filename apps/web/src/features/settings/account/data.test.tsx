@@ -16,7 +16,11 @@ vi.mock("@/libs/auth/account-scope", () => ({
 }));
 vi.mock("@reactive-resume/utils/file", () => ({ downloadWithAnchor: exported.download }));
 vi.mock("@reactive-resume/ui/components/toast", () => ({ toast: { add: exported.toast } }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn(), useRouter: () => ({ invalidate: vi.fn() }) }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => vi.fn(),
+	useRouteContext: () => ({ session: { user: { timezone: "America/Los_Angeles" } } }),
+	useRouter: () => ({ invalidate: vi.fn() }),
+}));
 vi.mock("@/libs/auth/client", () => ({ authClient: { apiKey: { list: async () => ({ data: { apiKeys: [] } }) } } }));
 vi.mock("@/libs/orpc/client", () => ({
 	client: { auth: { deleteAccount: remove, exportData: exported.request } },
@@ -73,6 +77,19 @@ it("requests owned upload bytes and downloads the shared archive", async () => {
 		{ id: "older-server", status: "closed" },
 	]);
 	expect(exported.toast).not.toHaveBeenCalled();
+});
+
+it("names the file by the day in the account's timezone", async () => {
+	vi.useFakeTimers({ toFake: ["Date"], now: new Date("2030-01-02T04:30:00.000Z") });
+	try {
+		exported.request.mockResolvedValue(backup);
+		renderData();
+		fireEvent.click(screen.getByRole("button", { name: "Download" }));
+		await waitFor(() => expect(exported.download).toHaveBeenCalledOnce());
+		expect(exported.download.mock.calls[0]?.[1]).toBe("allthatwork-2030-01-01.zip");
+	} finally {
+		vi.useRealTimers();
+	}
 });
 
 it.each(["cancel", "unmount", "account change"])("does not download a late export after %s", async (action) => {

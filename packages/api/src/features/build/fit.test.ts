@@ -759,24 +759,74 @@ it("names a one-page length in the singular, for the writer and in the failure a
 	expect(lengthText({ ...length, pageCount: 3 })).toMatch(/^length \(3 pages for a target of 2;/);
 });
 
-describe("failingChecks, on an em dash", () => {
-	const passes = { pass: true };
-	const failing = (headline: string, lines: string[], unreadPages: number[] = []) => {
-		const data = storedBase();
-		data.basics.headline = headline;
-		const emDash = { pass: false, lines: lines.map((text) => ({ page: 1, text })), unreadPages };
-		const checks = { length: passes, pageBreaks: passes, boldBullets: passes, contact: passes, links: passes, emDash };
-		return failingChecks({ measure: { checks }, missing: [], data } as unknown as Parameters<typeof failingChecks>[0]);
+describe("the base resume's own em dash and bold bullet", () => {
+	/** A base with both under Education, which no build writes. */
+	const ownText = () => {
+		const base = storedBase();
+		const [school] = base.sections.education.items;
+		if (!school) throw new Error("The fixture has a school");
+		school.school = "Made-up University \u2014 Fictional Campus";
+		school.description += "<ul><li><p><strong>Made-up honours</strong></p></li></ul>";
+		return base;
 	};
+	const left = [
+		'an em dash on page 2 ("Made-up University \u2014 Fictional Campus")',
+		'a bold bullet under "education" ("Made-up honours")',
+	];
 
-	it("passes the ones of the headline, which only the user's rules can have fixed, and names every other", () => {
-		const headline = "Gameplay Engineer \u2014 Combat  \u2014 Tools";
-		expect(failing(headline, ["Gameplay Engineer \u2014 Combat", "\u2014 Tools"])).toEqual([]);
-		expect(failing(headline, ["\u2014 Tools", "Final \u2014 page"])).toEqual([
-			'em dashes (page 1: "Final \u2014 page")',
-		]);
-		expect(failing(headline, ["\u2014 Tools"], [2])).toEqual(["em dashes (page 2 unread)"]);
-		expect(failing("Engineer", ["Final \u2014 page"])).toEqual(['em dashes (page 1: "Final \u2014 page")']);
+	it("fails no build: they stay, and the note's page check names them", async () => {
+		const { setup, draftStep } = fixture(3, ownText());
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		expect(writer.prompts).toHaveLength(0);
+		expect(fitted).toMatchObject({ tries: 0, moves: [], measure: { pass: true }, baseText: left });
+		expect(fitted.pageText.join("\n")).toContain("Made-up University \u2014 Fictional Campus");
+		const editor = { seen: "text", visual: "pass", problems: [], findings: [], rewrites: [], swap: null };
+		const note = composeTargetingNote({
+			setup,
+			draft: draftStep,
+			fit_draft: fitted,
+			editor: { ...editor, projects: [], requirements: [], gaps: [] },
+		} as unknown as Parameters<typeof composeTargetingNote>[0]);
+		const [, items = "", what] = note.slice(note.indexOf("**Left as your base resume has it:**")).split(/\n\n|:\*\*\n/);
+		expect(items.split("\n").map((line) => line.replace(/^- /, ""))).toEqual(left);
+		expect(what).toBe("A build doesn't change this text. To change it, edit the base resume.");
+	}, 60_000);
+
+	it("is never what the writer is asked to fix, with a length that still is", async () => {
+		const { setup, draftStep, long } = fixture(5, ownText());
+		writer.next = [answer({ moves: [{ remove: long[4]?.id }, { remove: long[3]?.id }] })];
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		const failing = asked()[0]?.failingChecks;
+		expect(failing).toContainEqual(expect.stringMatching(/^length \(3 pages for a target of 2;/));
+		expect(JSON.stringify(failing)).not.toMatch(/em dash|bold/);
+		expect(fitted).toMatchObject({ tries: 1, measure: { pass: true }, baseText: left });
+	}, 60_000);
+
+	it("isn't named for a headline, whose em dash only the person's rules can have fixed", async () => {
+		const { setup, draftStep } = fixture(3);
+		const headline = "Gameplay Engineer \u2014 Combat";
+		setup.resumeRules = { ...setup.resumeRules, headlines: [{ lane: "Gameplay", titleContains: null, headline }] };
+		draftStep.draft.headline = headline;
+
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+
+		expect(fitted.pageText.join("\n")).toContain(headline);
+		expect(fitted.measure.pass).toBe(true);
+		expect(fitted).not.toHaveProperty("baseText");
+	}, 60_000);
+
+	it("still fails the check for a page nobody could read", () => {
+		const passes = { pass: true };
+		const emDash = { pass: false, lines: [], unreadPages: [2] };
+		const checks = { length: passes, pageBreaks: passes, boldBullets: passes, contact: passes, links: passes, emDash };
+		const data = storedBase();
+		expect(
+			failingChecks({ measure: { checks }, missing: [], data } as unknown as Parameters<typeof failingChecks>[0]),
+		).toEqual(["em dashes (page 2 unread)"]);
 	});
 });
 

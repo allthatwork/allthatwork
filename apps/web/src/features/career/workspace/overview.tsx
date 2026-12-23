@@ -87,6 +87,10 @@ export function ApplicationOverview({
 				? t` · closed ${deadline}`
 				: t` · closes ${deadline}`
 			: null;
+	// What a posting without a link is called: the file uploaded, or the text pasted.
+	const posting = application.postingFileUrl
+		? isolate(application.postingFileName ?? t`Original posting (PDF)`)
+		: application.jobDescription?.trim() && t`Pasted posting`;
 	const text = describeNextStep(step, application, time.locale, time.timeZone);
 	const heroInterview = step.kind === "interview" ? step.interview : undefined;
 	const fit = latest(saved, "fit");
@@ -312,12 +316,16 @@ export function ApplicationOverview({
 								render={<button type="button" onClick={(event) => onDetails(event.currentTarget)} />}
 								title={t`Posting`}
 								subtitle={
-									application.sourceUrl ? (
+									application.sourceUrl || posting ? (
 										<>
-											<span className="t-mono">
-												{new URL(application.sourceUrl).host}
-												{new URL(application.sourceUrl).pathname}
-											</span>
+											{application.sourceUrl ? (
+												<span className="t-mono">
+													{new URL(application.sourceUrl).host}
+													{new URL(application.sourceUrl).pathname}
+												</span>
+											) : (
+												posting
+											)}
 											{" · "}
 											{t`saved ${time.date(application.createdAt)}`}
 											{closes}

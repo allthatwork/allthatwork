@@ -44,6 +44,8 @@ export type FitOutput = {
 	/** The facts its printed bullets cite: a section left off the pages has none. Runs from before it lack it. */
 	printedFacts?: string[];
 	measure: ResumeMeasure;
+	/** What the page checks found in the base resume's own text, which no build changes: named in the note. */
+	baseText?: string[];
 	/** Shorter than its length, and settled: no fact left fits an entry on the page. `measure.pass` stays false. */
 	lengthAccepted?: true;
 	/** The sha256 of the PDF measured. */
@@ -118,11 +120,41 @@ function itemName(data: ResumeData, sectionId: string, itemId: string) {
 const sectionName = (data: ResumeData, sectionId: string) => findSection(data, sectionId)?.title.trim() || sectionId;
 const squash = (text: string) => text.replace(/\s+/g, " ").trim();
 
+/**
+ * The measure without what only the base resume's own text fails, and that text, named. The claim gate refuses an em
+ * dash and markup in everything a build writes, so a printed em dash or bold bullet comes from the base (a school's
+ * name, an award): no move can take it off, and it is the person's to change. A headline's em dash is their rules'.
+ */
+function apartFromBase({ checks }: ResumeMeasure, data: ResumeData) {
+	const headline = squash(data.basics.headline);
+	const lines = checks.emDash.lines
+		.map(({ page, text }) => ({ page, text: squash(text) }))
+		.filter(({ text }) => !headline.includes(text));
+	// The PDF's text can hold a drawn line and what stands beside it: the drawn line alone names it.
+	const dashes = lines.filter(
+		(line) => !lines.some((other) => other !== line && other.page === line.page && line.text.includes(other.text)),
+	);
+	const own: ResumeMeasure["checks"] = {
+		...checks,
+		boldBullets: { pass: true, items: [] },
+		emDash: { ...checks.emDash, pass: checks.emDash.unreadPages.length === 0, lines: [] },
+	};
+	return {
+		measure: { pass: Object.values(own).every((check) => check.pass), checks: own } satisfies ResumeMeasure,
+		baseText: [
+			...dashes.map((line) => `an em dash on page ${line.page} ("${line.text}")`),
+			...checks.boldBullets.items.map(
+				(item) => `a bold bullet under "${sectionName(data, item.sectionId)}" ("${squash(item.text)}")`,
+			),
+		],
+	};
+}
+
 type Checked = { measure: ResumeMeasure; missing: TitleLine[]; data: ResumeData };
 
 /** Each failing check, named, with what fails: what the writer fixes, and what a failed step's error lists. */
 export function failingChecks({ measure, missing, data }: Checked): string[] {
-	const { length, pageBreaks, boldBullets, contact, links, emDash } = measure.checks;
+	const { length, pageBreaks, contact, links, emDash } = measure.checks;
 	const failing: string[] = [];
 	if (!length.pass) failing.push(lengthText(length));
 	if (!pageBreaks.pass)
@@ -142,7 +174,6 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
 				),
 			].join("; ")})`,
 		);
-	if (!boldBullets.pass) failing.push(`bold bullets (${boldBullets.items.map((item) => `"${item.text}"`).join(", ")})`);
 	if (!contact.pass)
 		failing.push(
 			`contact line (${[
@@ -154,14 +185,7 @@ export function failingChecks({ measure, missing, data }: Checked): string[] {
 		failing.push(
 			`links (${[...links.missing.map((link) => `${link.url} not a link`), ...links.unreadPages.map((page) => `page ${page} unread`)].join(", ")})`,
 		);
-	// The claim gate passes an em dash in a headline only when the user's rules fix it, and no move could take it off.
-	const headline = squash(data.basics.headline);
-	const dashes = emDash.pass ? [] : emDash.lines.filter((line) => !headline.includes(squash(line.text)));
-	const unread = emDash.pass ? [] : emDash.unreadPages;
-	if (dashes.length || unread.length)
-		failing.push(
-			`em dashes (${[...dashes.map((line) => `page ${line.page}: "${line.text}"`), ...unread.map((page) => `page ${page} unread`)].join(", ")})`,
-		);
+	if (!emDash.pass) failing.push(`em dashes (${emDash.unreadPages.map((page) => `page ${page} unread`).join(", ")})`);
 	if (missing.length)
 		failing.push(
 			`title lines (not in the page text: ${missing.map((line) => (line.text.trim() ? `"${line.text}"` : `a blank title of "${line.itemId}"`)).join(", ")})`,
@@ -229,7 +253,8 @@ async function measureDraft(
 		signal: context.signal,
 	});
 	const missing = missingTitleLines(requiredTitleLines(setup.base, setup.resumeRules), rendered.pageText);
-	const { measure, sha256, pageText } = rendered;
+	const { sha256, pageText } = rendered;
+	const { measure, baseText } = apartFromBase(rendered.measure, data);
 	// The draft writes these two sections, so a list drawn in one holds its bullets. A section left off the pages has none.
 	const drawn = new Set(rendered.lists.filter((list) => list.bullets.length > 0).map((list) => list.sectionId));
 	const printed: Draft = {
@@ -238,7 +263,7 @@ async function measureDraft(
 		projects: drawn.has("projects") ? draft.projects : [],
 	};
 	const hasBullet = drawn.has("experience") || drawn.has("projects");
-	const checked = { measure, missing, data, sha256, pageText, hasBullet, printedFacts: citedFacts(printed) };
+	const checked = { measure, baseText, missing, data, sha256, pageText, hasBullet, printedFacts: citedFacts(printed) };
 	if (missing.length) throw new StepFailed(listFailure(TITLE_LINES_MISSING, failingChecks(checked)));
 	return checked;
 }
@@ -329,6 +354,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				draft,
 				printedFacts: [...checked.printedFacts],
 				measure: checked.measure,
+				...(checked.baseText.length ? { baseText: checked.baseText } : {}),
 				...(lengthAccepted ? { lengthAccepted } : {}),
 				sha256: checked.sha256,
 				pageText: checked.pageText,

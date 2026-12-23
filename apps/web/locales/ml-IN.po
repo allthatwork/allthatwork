@@ -18071,6 +18071,7 @@ msgid "Original"
 msgstr "യഥാർത്ഥം"
 
 #: src/features/applications/components/posting-dialog.tsx
+#: src/features/career/workspace/overview.tsx
 msgid "Original posting (PDF)"
 msgstr "യഥാർത്ഥ ജോലി പോസ്റ്റിംഗ് (PDF)"
 
@@ -18483,6 +18484,7 @@ msgstr "നിങ്ങളുടെ കീ ഒട്ടിക്കുക"
 msgid "Pasted description"
 msgstr "വിവരണം ഒട്ടിച്ചു"
 
+#: src/features/career/workspace/overview.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Pasted posting"
 msgstr "ജോലി പോസ്റ്റിംഗ് ഒട്ടിച്ചു"

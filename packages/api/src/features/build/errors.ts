@@ -120,6 +120,12 @@ export function httpStatus(error: unknown) {
 		: null;
 }
 
+/** What stopped one request of a build that goes on without its answer: there is nothing to retry. */
+export function requestError(error: unknown) {
+	if (error instanceof StepFailed || error instanceof RetryBuildError) return error.message;
+	return httpStatus(error) ?? "The AI request failed. Check this connection in Settings → AI.";
+}
+
 export function buildError(error: unknown) {
 	if (error instanceof StepFailed || error instanceof RetryBuildError) return error.message;
 	if (APICallError.isInstance(providerCause(error)))

@@ -18071,6 +18071,7 @@ msgid "Original"
 msgstr "ต้นฉบับ"
 
 #: src/features/applications/components/posting-dialog.tsx
+#: src/features/career/workspace/overview.tsx
 msgid "Original posting (PDF)"
 msgstr "ประกาศรับสมัครงานต้นฉบับ (PDF)"
 
@@ -18483,6 +18484,7 @@ msgstr "วางคีย์ของคุณ"
 msgid "Pasted description"
 msgstr "วางคำอธิบายแล้ว"
 
+#: src/features/career/workspace/overview.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Pasted posting"
 msgstr "วางประกาศรับสมัครงานแล้ว"

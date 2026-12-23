@@ -18071,6 +18071,7 @@ msgid "Original"
 msgstr "ମୂଳ"
 
 #: src/features/applications/components/posting-dialog.tsx
+#: src/features/career/workspace/overview.tsx
 msgid "Original posting (PDF)"
 msgstr "ମୂଳ ଚାକିରି ବିଜ୍ଞାପନ (PDF)"
 
@@ -18483,6 +18484,7 @@ msgstr "ତୁମର ଚାବି ଲେପନ କର |"
 msgid "Pasted description"
 msgstr "ଅତୀତର ବର୍ଣ୍ଣନା |"
 
+#: src/features/career/workspace/overview.tsx
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Pasted posting"
 msgstr "ପେଷ୍ଟ କରାଯାଇଥିବା ଚାକିରି ବିଜ୍ଞାପନ"

@@ -81,7 +81,7 @@ export function TagChips({ tags, onSelect, className, fit = false }: TagChipsPro
 					data-tags-rest
 					title={tags.slice(count).join(", ")}
 					style={left === 0 || (fit && !fitting.rest) ? OUT : undefined}
-					className="text-xs leading-4 text-ink-3"
+					className="shrink-0 text-xs leading-4 text-ink-3"
 				>
 					+{i18n.number(left)}
 				</span>
