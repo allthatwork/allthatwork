@@ -206,8 +206,13 @@ function InterviewLine({ interview, now, go }: InterviewLineProps) {
 		<>
 			{t`${interviewTypeLabel(interview.kind)} interview`} ·{" "}
 			{time.format(interview.at, { weekday: "long", day: "numeric", month: "short" })}, {time.time(interview.at)} ·{" "}
-			{t`${interview.durationMinutes} min`} · {midSentence(interview.location)} ·{" "}
-			{time.relative(interview.at, now).toLocaleLowerCase(time.locale)}
+			{[
+				t`${interview.durationMinutes} min`,
+				midSentence(interview.location),
+				time.relative(interview.at, now).toLocaleLowerCase(time.locale),
+			]
+				.filter(Boolean)
+				.join(" · ")}
 			{go && (
 				<Button
 					variant="link"

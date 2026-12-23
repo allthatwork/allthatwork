@@ -928,6 +928,14 @@ it("opens an earlier review read-only and without the plan", async () => {
 		expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
 });
 
+it.each([
+	["Video call", "60 min · video call · in 3 days"],
+	["", "60 min · in 3 days"],
+])("writes the round's line for the place '%s'", async (location, end) => {
+	open({ interview: { ...interview, location } });
+	expect((await screen.findByText(/^Technical interview ·/)).textContent).toContain(end);
+});
+
 describe("the refresh switch says what a scheduled run makes", () => {
 	const line = /^The plan (only|and the resume review) · /;
 	it("the plan and the review", async () => {
