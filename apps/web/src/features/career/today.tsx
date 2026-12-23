@@ -1345,13 +1345,7 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 								className="relative z-10"
 							/>
 						)}
-						<IconTile
-							className={cn(
-								"group-hover/row:bg-raised",
-								selecting && "size-8 rounded-sm text-xs",
-								selected && "bg-raised",
-							)}
-						>
+						<IconTile className={cn("group-hover/row:bg-raised", selected && "bg-raised")}>
 							{initialsOf(company)}
 						</IconTile>
 					</>
@@ -1414,7 +1408,7 @@ function RoleRow({ row, now, selecting, selected, open, pending, onOpen, onSelec
 					className={cn(
 						"flex flex-col border-b border-line pt-0.5 pb-3 text-[13px]/[18px] text-ink-2",
 						scored ? "gap-3" : "gap-0.5",
-						selecting ? "ps-[76px]" : "ps-[54px]",
+						selecting ? "ps-[84px]" : "ps-[54px]",
 						(reading || failed) && (selecting ? "max-sm:ps-8" : "max-sm:ps-0"),
 					)}
 				>

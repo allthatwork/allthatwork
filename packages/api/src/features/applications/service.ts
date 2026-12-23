@@ -1607,7 +1607,10 @@ export const applicationService = {
 			const due = !input.reply && isFollowUpDue(existing, timezone);
 			// A reply is to a sent application, whatever follow-up a saved one has.
 			if (!canLogFollowUp(existing, timezone) || (input.reply && existing.status === "saved"))
-				throw new ORPCError("BAD_REQUEST", { message: "Follow-ups can only be logged for open, sent applications." });
+				throw new ORPCError("BAD_REQUEST", {
+					message:
+						"Follow-ups can only be logged for open, sent applications, or for a saved one whose follow-up is due.",
+				});
 			if (input.reply && applicationReplyVersion(existing) !== input.reply.expectedVersion)
 				throw new ORPCError("CONFLICT", { message: "The application changed. Reload it before logging your reply." });
 			const event: ApplicationTimelineEntry = {

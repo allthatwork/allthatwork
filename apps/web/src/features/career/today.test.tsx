@@ -689,6 +689,16 @@ describe("Reviewing roles from schedule results", () => {
 		expect(screen.getByRole("checkbox", { name: "Select Designer" })).not.toBeChecked();
 	});
 
+	it("keeps a role's mark at full size beside its checkbox", async () => {
+		api.notifications = [notice("Design")];
+		api.opportunities = [match("Designer", "Design")];
+		open();
+		const checkbox = await screen.findByRole("checkbox", { name: "Select Designer" });
+		const mark = checkbox.parentElement?.querySelector("[class~=bg-sunken]");
+		expect(mark).toHaveClass("size-10");
+		expect(mark?.className).not.toContain("size-8");
+	});
+
 	it("shows an AI search like the watched companies' row, and its Review opens the whole list while a read role waits", async () => {
 		api.notifications = [
 			{
