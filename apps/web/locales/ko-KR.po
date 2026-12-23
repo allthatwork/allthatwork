@@ -359,6 +359,11 @@ msgstr "{0, plural, one {항목 #개} other {항목 #개}}"
 msgid "{0, plural, one {# existing contact to update} other {# existing contacts to update}}"
 msgstr ""
 
+#. placeholder {0}: facts.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0, plural, one {# fact from Knowledge} other {# facts from Knowledge}}"
+msgstr ""
+
 #. placeholder {0}: chosen.length
 #: src/features/career/knowledge/import.tsx
 msgid "{0, plural, one {# fact selected} other {# facts selected}}"
@@ -1218,6 +1223,11 @@ msgstr "{0} / {1}단어"
 #: src/features/resume/editor/write/entry-view.tsx
 msgid "{0} of {count}"
 msgstr "{count}개 중 {0}"
+
+#. placeholder {0}: text.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0} of {LINKEDIN_NOTE_CHARS}"
+msgstr ""
 
 #. placeholder {0}: i18n.number(level)
 #: src/features/resume/editor/write/entries.tsx
@@ -3730,6 +3740,10 @@ msgstr "수락한 제안을 포함해 제안 조건을 직접 추가하거나, �
 msgid "Add one"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add one in Directory"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "본인의 작업물을 보여주는 링크를 하나 추가하세요."
@@ -3775,6 +3789,10 @@ msgstr "섹션 추가"
 #: src/features/ats-checker/messages.ts
 msgid "Add some whitespace between sections so a person can skim it."
 msgstr "사람이 훑어볼 수 있도록 섹션 사이에 여백을 추가하세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add someone who works there to your Directory, and you can write to them from here."
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Add stage"
@@ -4054,6 +4072,10 @@ msgstr "AI 제공업체"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "AI providers are unavailable until ENCRYPTION_SECRET is configured."
 msgstr "ENCRYPTION_SECRET이 설정되기 전까지는 AI 제공업체를 사용할 수 없습니다."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "AI reads their name, position and how you know them, never their email or phone number."
+msgstr ""
 
 #. placeholder {0}: i18n.number(provider.requests)
 #. placeholder {0}: i18n.number(usage.requests)
@@ -4900,6 +4922,14 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "{company}에 문의"
 
+#: src/features/applications/next-step.ts
+msgid "Ask {name} for a referral before you apply"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask about the team"
+msgstr ""
+
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "이 지원 건에 대해 물어보세요…"
@@ -4928,6 +4958,10 @@ msgstr "매번 묻기"
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
 msgstr "먼저 확인"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask for a referral"
+msgstr ""
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
@@ -5192,6 +5226,10 @@ msgstr "문서로 돌아가기"
 
 #: src/features/career/knowledge/facts-split.tsx
 msgid "Back to Facts"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Back to messages"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -5813,6 +5851,7 @@ msgstr "스캔할 수 없나요? 앱에 이 키를 입력하세요:"
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/questions.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/command-palette/content.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
@@ -5900,6 +5939,7 @@ msgstr "자격증"
 
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -5958,6 +5998,10 @@ msgstr "후속조치 변경…"
 msgid "Change the icon of {title}"
 msgstr "{title} 아이콘 변경"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Change the person"
+msgstr ""
+
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Change the resume's design"
 msgstr "이력서 디자인 바꾸기"
@@ -6015,6 +6059,10 @@ msgstr "키, 모델 또는 주소를 바꾸면 예약된 AI 작업이 일시 중
 #: src/dialogs/auth/change-password.tsx
 msgid "Changing your password…"
 msgstr "비밀번호를 변경하는 중…"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Channel"
+msgstr ""
 
 #: src/features/settings/ai/ai-limits.tsx
 #: src/features/settings/ai/web-access.tsx
@@ -6609,6 +6657,7 @@ msgstr "닫기"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -7014,7 +7063,16 @@ msgstr "다른 것을 연결하세요…"
 msgid "Connected"
 msgstr "연결됨"
 
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
+#. placeholder {0}: formatDateOnly(step.contact.connectedOn, time.locale)
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "connected {0}"
+msgstr ""
+
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
 #. placeholder {0}: i18n.date(new Date(connection.createdAt), { month: "short", day: "numeric" })
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Connected {0}"
 msgstr "{0}에 연결됨"
@@ -7254,6 +7312,7 @@ msgstr ""
 msgid "Conversations with {ASSISTANT_NAME}"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/share.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7280,6 +7339,7 @@ msgstr "질문을 복사하고 이 지원의 메시지를 엽니다. 직접 보�
 
 #: src/features/career/coach-chat.tsx
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/settings/ai/api-keys.tsx
 #: src/features/settings/ai/mcp.tsx
@@ -7319,6 +7379,10 @@ msgstr "코드 복사"
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "대화 복사"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy email address"
+msgstr ""
 
 #. placeholder {0}: resume.application.company
 #: src/features/documents/new-document-dialog.tsx
@@ -7371,9 +7435,17 @@ msgstr "비밀을 복사하세요"
 msgid "Copy stylesheet"
 msgstr "스타일시트 복사"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the address"
+msgstr ""
+
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Copy the entire job description from the posting and paste it below. We'll fill in the fields for you and keep the text with this application for a fit check and tailoring."
 msgstr "채용 공고에서 직무 설명 전체를 복사해 아래에 붙여넣으세요. 필드를 대신 채우고, 적합도 확인과 맞춤화를 위해 텍스트를 이 지원과 함께 보관합니다."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the subject"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Copy the text out of the exported file and read it through; fix anything that arrives in the wrong place."
@@ -7584,6 +7656,7 @@ msgstr "대화 기록을 복사할 수 없습니다. 다시 시도해 보세요.
 #: src/features/career/coach-thread.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/resume/stylesheet/toolbar.tsx
@@ -7866,6 +7939,10 @@ msgstr "이 연결을 기본값으로 설정할 수 없습니다. 다시 시도�
 #: src/features/career/workspace/apply.tsx
 msgid "Couldn't mark it as applied. Try again."
 msgstr "지원함으로 표시할 수 없습니다. 다시 시도해 보세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Couldn't mark it as sent. Nothing was changed; try again."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "Couldn't mark this as read. Try again."
@@ -9653,6 +9730,10 @@ msgstr "스토리 초안 작성"
 msgid "Drafting"
 msgstr "초안 작성 중"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Drafting a message needs AI."
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "Drafting a reply"
 msgstr "답장 초안 작성 중"
@@ -9829,6 +9910,7 @@ msgstr "어스 톤"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -9871,6 +9953,7 @@ msgid "Edit application"
 msgstr "지원 편집"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "edit before sending"
 msgstr "보내기 전에 편집"
 
@@ -10007,6 +10090,10 @@ msgstr "조건 편집"
 msgid "Edit the email"
 msgstr "이메일 편집"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Edit the follow-up"
+msgstr ""
+
 #: src/features/resume/editor/check/issues.ts
 msgid "Edit the link"
 msgstr "링크 편집"
@@ -10113,6 +10200,7 @@ msgstr ""
 msgid "Either lane"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/features/settings/account/profile.tsx
@@ -10129,6 +10217,7 @@ msgstr "이메일(선택)"
 #. Label for email input on registration form
 #: src/features/auth/pages/forgot-password.tsx
 #: src/features/auth/pages/register.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Email address"
 msgstr "이메일 주소"
 
@@ -11132,6 +11221,11 @@ msgstr "{0}에 후속 연락"
 #: src/features/career/career-page.tsx
 msgid "follow up with {0}"
 msgstr "{0}에 다시 연락하기"
+
+#. placeholder {0}: person.name
+#: src/features/career/workspace/reach-out.tsx
+msgid "Follow up with {0}"
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "Follow up with {company}"
@@ -12172,6 +12266,7 @@ msgstr "파일을 표시하는 방법"
 msgid "How well do I fit this role?"
 msgstr "나는 이 역할에 얼마나 잘 맞는가?"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "How you know them"
@@ -12915,6 +13010,10 @@ msgstr "이슈와 직업 매칭은 AI 없이도 계속 작동합니다."
 msgid "Issues and Job match work without it."
 msgstr "문제와 채용 매칭은 없어도 작동합니다."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "It becomes this job's next step."
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "아무것도 삭제할 수 없습니다."
@@ -13344,6 +13443,11 @@ msgstr "가장 구체적인 부분을 유지합니다."
 msgid "Keeps the oldest one that's switched on."
 msgstr ""
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "Keeps this text and adds it to this job's timeline and {0}'s."
+msgstr ""
+
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Kept"
 msgstr "보관됨"
@@ -13592,6 +13696,7 @@ msgstr "마지막 확인 {lastChecked}"
 msgid "Last contact"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "Last contacted"
@@ -14176,6 +14281,10 @@ msgstr ""
 msgid "LinkedIn exports and JSON are read in your browser. We read LinkedIn's profile files, and connections can optionally be imported into Directory. Messages are ignored. Only selected facts and contacts are saved to your account."
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "LinkedIn's limit for an invitation note"
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/settings/profile.tsx
 msgid "Links"
@@ -14703,6 +14812,10 @@ msgstr "종료로 표시…"
 msgid "Mark as read"
 msgstr "읽음으로 표시"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Mark as sent"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Markdown (.md)"
 msgstr "Markdown(.md)"
@@ -14718,6 +14831,10 @@ msgstr "지원 완료로 표시했습니다. 보낸 버전이 보관됩니다."
 #: src/features/career/today.tsx
 msgid "Marked as read"
 msgstr "읽음으로 표시됨"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Marked as sent."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -14854,6 +14971,10 @@ msgstr "이전 항목에 병합"
 msgid "Merged into the entry above"
 msgstr "위 항목에 병합됨"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Message"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -14883,6 +15004,10 @@ msgstr "메시지 · Fieldnote의 Sam에게 답장"
 #: src/features/career/coach-chat.tsx
 msgid "Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
 msgstr "위의 메시지는 더 이상 AI에 전송되지 않으므로 AI가 기억하지 못합니다. 맥락을 함께 유지하려면 새 대화를 시작하세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Messages you sent about it are in the Library."
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
@@ -15732,6 +15857,7 @@ msgstr "다음 면접"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Next step"
 msgstr "다음 단계"
 
@@ -15977,6 +16103,11 @@ msgstr "학력 섹션을 찾을 수 없습니다."
 msgid "No email address"
 msgstr "이메일 주소 없음"
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No email address for {0}."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No email address was found."
 msgstr "이메일 주소를 찾을 수 없습니다."
@@ -16072,6 +16203,7 @@ msgstr ""
 msgid "No lane"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/lists.tsx
 msgid "No last name"
 msgstr ""
@@ -16180,6 +16312,11 @@ msgstr "채용공고를 찾을 수 없습니다. 다른 키워드를 사용해 �
 #: src/features/career/today.tsx
 msgid "no preference phrase matches"
 msgstr "일치하는 선호 문구 없음"
+
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No profile link for {0}."
+msgstr ""
 
 #: src/features/career/workspace/questions.tsx
 msgid "No questions for you"
@@ -16484,6 +16621,7 @@ msgstr "이력서에 비밀번호가 필요한 동안에는 사용할 수 없습
 msgid "not checked yet"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/account/security.tsx
 msgid "Not connected"
 msgstr "연결되지 않음"
@@ -16494,6 +16632,10 @@ msgstr "연결 안 됨 · 직무를 찾고 리더가 읽지 못하는 페이지�
 
 #: src/features/settings/ai/web-access.tsx
 msgid "Not connected · gives more reliable search and reads pages the reader can't"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "not connected on LinkedIn"
 msgstr ""
 
 #: src/features/resume/share/custom-domain-field.tsx
@@ -16559,6 +16701,10 @@ msgstr "채용에 연결되지 않음"
 msgid "Not listed in the posting"
 msgstr "채용 공고에 없음"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "not marked as sent"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "Not now"
 msgstr "나중에"
@@ -16582,6 +16728,7 @@ msgstr "읽지 않으며 어디에도 전송하지 않음"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
@@ -17395,6 +17542,10 @@ msgstr "브리핑 열기"
 msgid "Open copy"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open Directory"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -17441,6 +17592,7 @@ msgid "Open letter"
 msgstr "레터 열기"
 
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Open Library"
 msgstr "보관함 열기"
 
@@ -17464,6 +17616,10 @@ msgstr "환경설정 열기"
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Open Preferences"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open profile"
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -17702,6 +17858,7 @@ msgstr ""
 
 #: src/features/applications/interviews.ts
 #: src/features/career/knowledge/import-fact-row.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Other"
 msgstr "기타"
 
@@ -19283,6 +19440,21 @@ msgstr "폰트를 임베드하여 다시 내보낸 뒤 파일을 열어 텍스�
 msgid "Re: Senior Product Designer"
 msgstr "Re: 시니어 프로덕트 디자이너"
 
+#: src/features/applications/components/detail/next-step-card.tsx
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out"
+msgstr ""
+
+#. placeholder {0}: contact.name
+#: src/features/applications/components/detail/contacts.tsx
+msgid "Reach out to {0}"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out to someone else"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Reach-out"
 msgstr ""
@@ -19618,6 +19790,10 @@ msgstr "추천"
 msgid "Recommended companies to watch"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reconnect first"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Record again"
 msgstr "다시 녹음"
@@ -19708,6 +19884,7 @@ msgid "Redo resume change"
 msgstr "이력서 변경 다시 실행"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Redraft"
 msgstr "다시 작성"
 
@@ -19868,8 +20045,13 @@ msgid "Remind me"
 msgstr "알림 받기"
 
 #: src/features/career/schedule-sheet.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Remind me on"
 msgstr "알림 날짜"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Remind me to follow up"
+msgstr ""
 
 #: src/features/settings/reminders.tsx
 msgid "Reminders"
@@ -22411,12 +22593,28 @@ msgstr "{0} 보냄"
 msgid "Sent {date}"
 msgstr "{date} 보냄"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day}"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} by email"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} on LinkedIn"
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "다시 보냈습니다. 도착하는 데 1분 정도 걸릴 수 있습니다."
 
 #: src/features/settings/ai/reasoning.tsx
 msgid "Sent as reasoning_effort, or none for thinking off. Ultra goes as-is, for servers that accept it. A model that doesn't support a setting fails its test."
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Sent on"
 msgstr ""
 
 #: src/features/documents/document-actions.tsx
@@ -23729,6 +23927,7 @@ msgstr "아직 작업 중"
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/prepare-review.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Stop"
@@ -23901,6 +24100,7 @@ msgstr "구조적"
 msgid "Stylesheet editor"
 msgstr "스타일시트 편집기"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Subject"
 msgstr "제목"
@@ -25089,6 +25289,10 @@ msgstr "페이지의 PDF를 읽을 수 없습니다. 다시 렌더링하려면 �
 msgid "The pages are pictures, with no text behind them."
 msgstr "페이지가 이미지로만 되어 있고 그 뒤에 텍스트가 없습니다."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "The people you know here and their profiles work without it."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The posting"
 msgstr "채용 공고"
@@ -25472,6 +25676,10 @@ msgstr "매칭에서 불리할 수 있습니다. 파일의 나머지 부분은 �
 msgid "They look for headings such as Experience, Education and Skills."
 msgstr "그들은 경험, 교육, 기술과 같은 제목을 찾습니다."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "They may have been deleted, or work at another company now."
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "They’ve confirmed your interview for today"
 msgstr "오늘 면접이 확정되었습니다"
@@ -25520,6 +25728,10 @@ msgstr "이 지원 내역을 열 수 없습니다."
 msgid "This application has no posting saved yet. Paste it to match against it."
 msgstr "이 채용 지원서에는 아직 저장된 채용 공고가 없습니다. 일치하도록 붙여넣으세요."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "This application is closed"
+msgstr ""
+
 #: src/libs/error-message.ts
 msgid "This application keeps the documents you submitted. Choose an application without a submitted letter, or duplicate the letter for another job."
 msgstr "이 지원에는 제출한 서류가 보관되어 있습니다. 제출된 레터가 없는 지원을 선택하거나, 다른 채용을 위해 레터를 복제하세요."
@@ -25567,6 +25779,10 @@ msgstr "이 연결 요청이 잘못되었거나 만료되었습니다. 클라이
 #: src/features/applications/components/detail/contacts.tsx
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "이 연락처가 다른 곳에서 변경되었습니다. 취소하고 다시 편집하세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "This contact isn't available"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
@@ -25720,6 +25936,11 @@ msgstr "이 파일은 XFA 양식이므로 대부분의 소프트웨어는 빈 �
 #: src/features/ats-checker/messages.ts
 msgid "This is not a common resume page size."
 msgstr "일반적인 이력서 페이지 크기가 아닙니다."
+
+#. placeholder {0}: time.day(existing)
+#: src/features/career/workspace/reach-out.tsx
+msgid "This job already has a follow-up on {0}. Turning this on replaces it."
+msgstr ""
 
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
@@ -26185,6 +26406,7 @@ msgstr "제목"
 msgid "titles"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"
 msgstr "에게"
@@ -26209,6 +26431,7 @@ msgstr "들려면 Space 또는 Enter를 누르세요. 화살표 키로 이동하
 
 #: src/features/career/offers.tsx
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "today"
 msgstr "오늘"
 
@@ -27964,6 +28187,10 @@ msgstr "다루는 범위 또는 자격증 번호."
 msgid "What it depends on, when it is paid"
 msgstr "조건과 지급 시기"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "What it draws on"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "What it may read"
 msgstr "읽을 수 있는 것"
@@ -28044,6 +28271,10 @@ msgstr "준비 요청받은 내용"
 #: src/features/career/career-page.tsx
 msgid "What they produce waits in <0>Today</0>."
 msgstr "결과는 <0>오늘</0>에서 기다립니다."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "What to ask"
+msgstr ""
 
 #: src/features/applications/components/detail/next-step-card.tsx
 msgid "What to do"
@@ -28544,6 +28775,10 @@ msgstr "자신이 한 일에 대한 이야기를 다섯 부분으로 나누어 �
 msgid "Write one for a job, or start from your latest resume."
 msgstr "채용용으로 작성하거나, 최신 이력서에서 시작하세요."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Write the draft"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Write the full address so it is recognized as a link."
 msgstr "링크로 인식되도록 전체 주소를 입력하세요."
@@ -28646,6 +28881,17 @@ msgstr "직접 작성함"
 #: src/features/career/workspace/messages.tsx
 msgid "Written offer"
 msgstr "서면 오퍼"
+
+#. placeholder {0}: isolate(wrote.name)
+#. placeholder {1}: time.date(wrote.at)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} {1}"
+msgstr ""
+
+#. placeholder {0}: isolate(wrote.name)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} today"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Year"
@@ -28774,6 +29020,11 @@ msgstr "조건을 직접 입력하며 AI 요청은 하지 않습니다. 모르�
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "이전에 잊은 내용이라 다시 저장하지 않았습니다."
 
+#. placeholder {0}: isolate(application.company)
+#: src/features/career/workspace/reach-out.tsx
+msgid "You have no contacts at {0}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "You have one connection, so there is nothing to choose."
 msgstr ""
@@ -28801,6 +29052,10 @@ msgstr "답장은 내 이메일에서 보내며, 여기서는 아무것도 전�
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "내 이메일에서 직접 보내세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You send it yourself; nothing is sent from here."
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "You sent the posting. I went on from step {number}."
@@ -28845,6 +29100,10 @@ msgstr "모두 확인했습니다"
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "You're viewing an earlier version. Go back to now in History to edit."
 msgstr "이전 버전을 보고 있습니다. 편집하려면 기록에서 현재로 돌아가세요."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You've applied already, and a referral helps only before that."
+msgstr ""
 
 #: src/features/resume/builder/undo-toast.ts
 msgid "You've made changes since. Use Undo to step back through them."
@@ -29076,6 +29335,10 @@ msgstr "이력서에서 귀하의 위치가 변경되었습니다. 편지도 업
 #: src/features/ats-checker/messages.ts
 msgid "Your margins are very narrow."
 msgstr "여백이 매우 좁습니다."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Your message"
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "Your message is kept."

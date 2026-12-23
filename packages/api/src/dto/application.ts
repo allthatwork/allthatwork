@@ -195,6 +195,13 @@ const applicationSchema = createSelectSchema(schema.application, {
 			.describe(
 				"Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again.",
 			),
+		referralContact: z
+			.object({ id: z.string(), name: z.string(), position: z.string(), connectedOn: z.string().nullable() })
+			.nullable()
+			.optional()
+			.describe(
+				"Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application.",
+			),
 		contactsVersion: z
 			.string()
 			.length(64)
@@ -252,6 +259,7 @@ const applicationSummarySchema = applicationSchema.pick({
 	targetingSecondaryLane: true,
 	targetingAt: true,
 	targetingQuestions: true,
+	referralContact: true,
 });
 
 const applicationSummaryWithInitialDetailSchema = applicationSummarySchema.extend({

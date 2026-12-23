@@ -13,12 +13,16 @@ export type ApplicationStageSource = {
 	activity: readonly ApplicationTimelineEntry[];
 	appliedAt: Date | string;
 };
+/** The person a Saved application suggests asking for a referral. `connectedOn` is a day, YYYY-MM-DD. */
+export type ReferralContact = { id: string; name: string; position: string; connectedOn: string | null };
 type NextStepSource = ApplicationStageSource & {
 	followUpAt: Date | string | null;
 	followUpNote: string | null;
 	followUpDateOnly?: boolean | undefined;
 	/** When the posting stops taking applications. Optional for callers (and older servers) that don't send it. */
 	closesAt?: Date | string | null | undefined;
+	/** Picked by the server for a Saved application. Optional for callers (and older servers) that don't send it. */
+	referralContact?: ReferralContact | null | undefined;
 };
 
 /**
@@ -58,6 +62,8 @@ export type NextStep =
 	/** Offer stage: the user decides. */
 	| { kind: "offer"; days: number | null; respondBy: Date | null; overdue: boolean; terms: boolean }
 	| { kind: "not-applied" }
+	/** Saved, someone they know works there and nobody was asked yet: takes the place of `not-applied`. */
+	| { kind: "referral"; contact: ReferralContact }
 	/** Saved, and the posting closes today or within the next few calendar days (`days`: 0 is today). */
 	| { kind: "closing"; at: Date; days: number }
 	| { kind: "closed" };
@@ -132,7 +138,10 @@ export function getNextStep(
 	}
 	if (closing) return closing;
 
-	if (application.status === "saved") return { kind: "not-applied" };
+	if (application.status === "saved")
+		return application.referralContact
+			? { kind: "referral", contact: application.referralContact }
+			: { kind: "not-applied" };
 
 	const days = daysInStage(application, now, timeZone);
 	const since = applicationStageSince(application)?.getTime();

@@ -124,7 +124,7 @@ export function ContactName({ contact }: ContactNameProps) {
 	);
 }
 
-function LookingForWork() {
+export function LookingForWork() {
 	return (
 		<Badge variant="accent" className="me-1.5 align-[1px]">
 			<Trans>Looking for work</Trans>

@@ -66,6 +66,7 @@ vi.mock("@/libs/orpc/client", () => {
 				lanes: { get: endpoint("lanes") },
 			},
 			coverLetters: { create: endpoint("createLetter") },
+			directory: { contacts: endpoint("contacts") },
 			career: {
 				answers: {
 					list: endpoint("reviewedAnswers"),
@@ -285,6 +286,7 @@ beforeEach(() => {
 		workspace: structuredClone(EMPTY_WORKSPACE),
 		savedItems: [],
 		facts: [],
+		contacts: [],
 		documents: [],
 		reviewedAnswers: [],
 		fitEvidence: { usable: true },
@@ -879,7 +881,7 @@ it("stops question playback and releases its audio when leaving Practise", async
 	expect(revoke).toHaveBeenCalledWith("blob:question");
 });
 
-it("lists a reach-out in the Library with both drafts, then the text that was sent, and no place to open it", async () => {
+it("lists a reach-out in the Library with both drafts, then the text that was sent, and opens it in Messages", async () => {
 	const outreach = {
 		kind: "outreach" as const,
 		contactId: "contact-1",
@@ -899,7 +901,8 @@ it("lists a reach-out in the Library with both drafts, then the text that was se
 		"Hi Robin, what does the team look like?\n\nYour team\nHi Robin,\n\nWhat does the team look like?",
 	);
 	expect(text).toHaveClass("whitespace-pre-line");
-	expect(screen.queryByText(/^Open in/)).toBeNull();
+	fireEvent.click(screen.getByRole("button", { name: "Open in Messages" }));
+	expect(props.go).toHaveBeenCalledWith("messages", { version: drafted.id });
 	view.unmount();
 	cleanup();
 

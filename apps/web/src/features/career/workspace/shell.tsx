@@ -25,6 +25,7 @@ import { ApplicationOverview, workspaceIcons } from "./overview";
 import { PractiseTab } from "./practise";
 import { PrepareTab } from "./prepare";
 import { QuestionsTab } from "./questions";
+import { ReachOut, ReachOutRecord } from "./reach-out";
 import { SavedTab } from "./saved";
 import { Crumb, CrumbLink } from "@/components/calm/crumb";
 import { DorelButtonPlaced, Page, PageBody } from "@/components/calm/page";
@@ -54,6 +55,8 @@ export type WorkspaceSearch = {
 	offer?: "new" | undefined;
 	/** Moves to the overview's Build section once, then leaves the address (the waiting line's link). */
 	show?: "build" | undefined;
+	/** Messages opens on Reach out: a contact, a message just marked as sent, or `true` for the one to ask first. */
+	reach?: true | string | undefined;
 	/** The interview round to work on, when a link names one (a later round of the same application). */
 	round?: string | undefined;
 };
@@ -73,6 +76,8 @@ export type WorkspaceTabProps = {
 	go: (tab: WorkspaceTab, search?: WorkspaceSearch) => void;
 	/** Messages: open the offer form at once, then forget the request once it closes. */
 	offerForm?: { open: boolean; onDone: () => void } | undefined;
+	/** Messages: write to someone the user knows there instead. */
+	reach?: true | string | undefined;
 };
 
 const DAY = 86_400_000;
@@ -212,7 +217,9 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 	const interview = search.warmup && search.round ? named : (named ?? currentInterview(application, now));
 	const version = search.version ? saved.data?.find((item) => item.id === search.version) : undefined;
 	const archived = search.version !== undefined;
-	const archiveUnavailable = archived && (!version || version.data.kind !== archiveKinds[tab]);
+	// Messages also holds what was sent to contacts.
+	const belongs = version?.data.kind === archiveKinds[tab] || (tab === "messages" && version?.data.kind === "outreach");
+	const archiveUnavailable = archived && (!version || !belongs);
 	const waiting = saved.isPending || (!archived && tab !== "saved" && workspace.isPending);
 	const failed =
 		(saved.isError && saved.data === undefined) ||
@@ -248,6 +255,7 @@ export function Workspace({ applicationId, tab: requested, search }: WorkspacePr
 		speak: search.speak === true,
 		story: search.story,
 		warmup: search.warmup === true,
+		reach: search.reach,
 		offerForm: { open: search.offer === "new", onDone: () => setSearch({ offer: undefined }) },
 	};
 	const editOpen = search.edit === "interview";
@@ -463,7 +471,8 @@ function TabBody({ tab, ...props }: WorkspaceTabProps & { tab: WorkspaceTab }) {
 		case "debrief":
 			return <DebriefTab {...props} />;
 		case "messages":
-			return <MessagesTab {...props} />;
+			if (props.version?.data.kind === "outreach") return <ReachOutRecord {...props} item={props.version} />;
+			return props.reach ? <ReachOut {...props} reach={props.reach} /> : <MessagesTab {...props} />;
 		case "saved":
 			return <SavedTab {...props} />;
 	}

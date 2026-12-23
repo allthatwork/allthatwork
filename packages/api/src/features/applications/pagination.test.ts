@@ -193,7 +193,8 @@ describe("application list summary completeness", () => {
 		expect(resHeaders.has("X-Limit")).toBe(false);
 		expect(resHeaders.has("X-Offset")).toBe(false);
 		expect(queries()).toHaveLength(1);
-		expect(queries()[0]?.sql).not.toContain("limit");
+		// A page's limit is bound; the query for whom to ask has a "limit 1" of its own.
+		expect(queries()[0]?.sql).not.toMatch(/limit \$/);
 		expect(queries()[0]?.params).toEqual(["owner"]);
 	});
 

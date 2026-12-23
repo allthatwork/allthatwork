@@ -288,6 +288,55 @@ it("uses the account's no-reply days in place of the default ten, and 0 never su
 	expect(getNextStep(interviewed, now, "UTC", null, 14)).toEqual({ kind: "no-reply", days: 16, after: "interview" });
 });
 
+describe("a saved job at a company where they know someone", () => {
+	const referralContact = { id: "nadia", name: "Nadia Amsel", position: "Manager", connectedOn: "2019-03-14" };
+	const saved = (extra: object = {}) => ({
+		...app("S", "saved", "2026-10-20", "2026-10-20"),
+		referralContact,
+		...extra,
+	});
+	const interview: ApplicationTimelineEntry = {
+		id: "interview",
+		type: "interview",
+		at: new Date("2026-11-02T10:00:00Z"),
+		kind: "technical",
+		durationMinutes: 60,
+		location: "",
+		notes: "",
+		participants: [],
+		audience: "practitioner",
+		timezone: "UTC",
+	};
+
+	it("suggests asking them, where it would say Not applied yet", () => {
+		expect(getNextStep(saved(), now)).toEqual({ kind: "referral", contact: referralContact });
+		// The server names nobody once a message was sent, or when nobody there is known.
+		for (const nobody of [null, undefined])
+			expect(getNextStep(saved({ referralContact: nobody }), now)).toEqual({ kind: "not-applied" });
+	});
+
+	it("comes after an interview, a follow-up and a posting about to close", () => {
+		const closesAt = "2026-11-01T23:59:59Z";
+		const followUpAt = new Date("2026-12-24T17:00:00Z");
+		expect(getNextStep(saved({ closesAt }), now).kind).toBe("closing");
+		expect(getNextStep(saved({ closesAt: "2026-11-20T23:59:59Z" }), now).kind).toBe("referral");
+		expect(getNextStep(saved({ followUpAt }), now).kind).toBe("follow-up");
+		const { activity } = saved();
+		expect(getNextStep(saved({ activity: [...activity, interview] }), now).kind).toBe("interview");
+	});
+
+	it("is never suggested past Saved", () => {
+		for (const status of ["applied", "screening", "interview", "offer", "closed"] as const)
+			expect(getNextStep(saved({ status }), now).kind).not.toBe("referral");
+	});
+
+	it("needs no more attention than Not applied yet, and sorts with it", () => {
+		const step = getNextStep(saved(), now);
+		expect(needsAttention(step, now)).toBe(false);
+		expect(nextStepSortKey(saved(), now)).toEqual(nextStepSortKey(saved({ referralContact: null }), now));
+	});
+});
+
 describe("a saved job whose posting closes soon", () => {
 	const zone = "America/Los_Angeles";
 	const saved = (closesAt: string | null, extra: object = {}) => ({

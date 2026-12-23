@@ -371,6 +371,11 @@ msgstr "{0, plural, one {# intrare} few {# intrări} other {# de intrări}}"
 msgid "{0, plural, one {# existing contact to update} other {# existing contacts to update}}"
 msgstr "{0, plural, one {# contact existent de actualizat} few {# contacte existente de actualizat} other {# de contacte existente de actualizat}}"
 
+#. placeholder {0}: facts.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0, plural, one {# fact from Knowledge} other {# facts from Knowledge}}"
+msgstr ""
+
 # machine-translated
 #. placeholder {0}: chosen.length
 #: src/features/career/knowledge/import.tsx
@@ -1257,6 +1262,11 @@ msgstr "{0} din {1} cuvinte"
 #: src/features/resume/editor/write/entry-view.tsx
 msgid "{0} of {count}"
 msgstr "{0} din {count}"
+
+#. placeholder {0}: text.length
+#: src/features/career/workspace/reach-out.tsx
+msgid "{0} of {LINKEDIN_NOTE_CHARS}"
+msgstr ""
 
 #. placeholder {0}: i18n.number(level)
 #: src/features/resume/editor/write/entries.tsx
@@ -3830,6 +3840,10 @@ msgstr "Adaugă manual condițiile ofertelor, inclusiv ale celor acceptate, sau 
 msgid "Add one"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add one in Directory"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Add one link that shows your work."
 msgstr "Adăugați un link care vă arată munca."
@@ -3875,6 +3889,10 @@ msgstr "Adăugați o secțiune"
 #: src/features/ats-checker/messages.ts
 msgid "Add some whitespace between sections so a person can skim it."
 msgstr "Adăugați spațiu alb între secțiuni pentru ca o persoană să îl poată parcurge rapid."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Add someone who works there to your Directory, and you can write to them from here."
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Add stage"
@@ -4162,6 +4180,10 @@ msgstr "Furnizorii AI"
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "AI providers are unavailable until ENCRYPTION_SECRET is configured."
 msgstr "Furnizorii de IA sunt indisponibili până când ENCRYPTION_SECRET este configurat."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "AI reads their name, position and how you know them, never their email or phone number."
+msgstr ""
 
 #. placeholder {0}: i18n.number(provider.requests)
 #. placeholder {0}: i18n.number(usage.requests)
@@ -5037,6 +5059,14 @@ msgstr ""
 msgid "Ask {company}"
 msgstr "Întrebați {company}"
 
+#: src/features/applications/next-step.ts
+msgid "Ask {name} for a referral before you apply"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask about the team"
+msgstr ""
+
 #: src/features/dorel/application-conversation.tsx
 msgid "Ask about this application…"
 msgstr "Întrebați despre această candidatură…"
@@ -5065,6 +5095,10 @@ msgstr "Întreabă de fiecare dată"
 #: src/features/settings/ai/page.tsx
 msgid "Ask first"
 msgstr "Întreabă mai întâi"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Ask for a referral"
+msgstr ""
 
 #: src/features/resume/editor/write/improve.tsx
 msgid "Ask for something else…"
@@ -5331,6 +5365,10 @@ msgstr "Înapoi la documente"
 
 #: src/features/career/knowledge/facts-split.tsx
 msgid "Back to Facts"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Back to messages"
 msgstr ""
 
 #: src/features/resume/share/history-tab.tsx
@@ -5970,6 +6008,7 @@ msgstr "Nu puteți scana? Introduceți această cheie în aplicație:"
 #: src/features/career/workspace/preparation.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/questions.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/command-palette/content.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
@@ -6059,6 +6098,7 @@ msgstr "Certificări"
 
 #: src/features/career/knowledge/budget.tsx
 #: src/features/career/knowledge/facts.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/documents/new-document-dialog.tsx
 #: src/features/resume/editor/check/job-match.tsx
 #: src/features/resume/editor/check/writing-tab.tsx
@@ -6118,6 +6158,10 @@ msgstr "Schimbați urmărirea..."
 msgid "Change the icon of {title}"
 msgstr "Schimbați pictograma pentru {title}"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Change the person"
+msgstr ""
+
 #: src/routes/builder/letter/-components/design-panel.tsx
 msgid "Change the resume's design"
 msgstr "Schimbați designul CV-ului"
@@ -6175,6 +6219,10 @@ msgstr "Schimbarea cheii, a modelului sau a adresei întrerupe lucrul AI program
 #: src/dialogs/auth/change-password.tsx
 msgid "Changing your password…"
 msgstr "Se schimbă parola…"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Channel"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/ai-limits.tsx
@@ -6785,6 +6833,7 @@ msgstr "închidere"
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/prepare.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/page.tsx
 #: src/features/documents/document-actions.tsx
 #: src/features/documents/import/import-page.tsx
@@ -7201,7 +7250,16 @@ msgstr "Conectați un alt..."
 msgid "Connected"
 msgstr "Conectat"
 
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
+#. placeholder {0}: formatDateOnly(step.contact.connectedOn, time.locale)
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "connected {0}"
+msgstr ""
+
+#. placeholder {0}: formatDateOnly(person.connectedOn, locale)
 #. placeholder {0}: i18n.date(new Date(connection.createdAt), { month: "short", day: "numeric" })
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/ai/connected-apps.tsx
 msgid "Connected {0}"
 msgstr "Conectat {0}"
@@ -7449,6 +7507,7 @@ msgstr "Conversațiile continuă cu furnizorul dvs. AI."
 msgid "Conversations with {ASSISTANT_NAME}"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/share.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
@@ -7475,6 +7534,7 @@ msgstr "Copiază întrebările și deschide Mesaje pentru această candidatură.
 
 #: src/features/career/coach-chat.tsx
 #: src/features/career/workspace/answer-library.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/settings/ai/api-keys.tsx
 #: src/features/settings/ai/mcp.tsx
@@ -7514,6 +7574,10 @@ msgstr "Copiază codurile"
 #: src/features/dorel/dorel-conversation.tsx
 msgid "Copy conversation"
 msgstr "Copiați conversația"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy email address"
+msgstr ""
 
 #. placeholder {0}: resume.application.company
 #: src/features/documents/new-document-dialog.tsx
@@ -7566,9 +7630,17 @@ msgstr "Copiază secretul"
 msgid "Copy stylesheet"
 msgstr "Copiați foaia de stil"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the address"
+msgstr ""
+
 #: src/features/applications/components/application-form-sheet.tsx
 msgid "Copy the entire job description from the posting and paste it below. We'll fill in the fields for you and keep the text with this application for a fit check and tailoring."
 msgstr "Copiați întreaga descriere a postului din anunț și lipiți-o mai jos. Vom completa câmpurile pentru dvs. și vom păstra textul cu această candidatură pentru verificarea potrivirii și adaptare."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Copy the subject"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Copy the text out of the exported file and read it through; fix anything that arrives in the wrong place."
@@ -7790,6 +7862,7 @@ msgstr "Nu s-a putut copia transcrierea. Încearcă din nou."
 #: src/features/career/coach-thread.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/share/copy-link-button.tsx
 #: src/features/resume/share/copy-text.tsx
 #: src/features/resume/stylesheet/toolbar.tsx
@@ -8075,6 +8148,10 @@ msgstr "Conexiunea nu a putut fi setată ca implicită. Încercați din nou."
 #: src/features/career/workspace/apply.tsx
 msgid "Couldn't mark it as applied. Try again."
 msgstr "Nu s-a putut marca drept trimisă. Încearcă din nou."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Couldn't mark it as sent. Nothing was changed; try again."
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "Couldn't mark this as read. Try again."
@@ -9903,6 +9980,10 @@ msgstr "Redactați povestea"
 msgid "Drafting"
 msgstr "Se redactează"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Drafting a message needs AI."
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "Drafting a reply"
 msgstr "Se redactează un răspuns"
@@ -10084,6 +10165,7 @@ msgstr "Tonuri naturale"
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/messages.tsx
 #: src/features/career/workspace/preparation.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/features/resume/editor/write/picture-settings.tsx
@@ -10126,6 +10208,7 @@ msgid "Edit application"
 msgstr "Editați candidatura"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "edit before sending"
 msgstr "editați înainte de trimitere"
 
@@ -10267,6 +10350,10 @@ msgstr "Editați condițiile"
 msgid "Edit the email"
 msgstr "Editați e-mailul"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Edit the follow-up"
+msgstr ""
+
 #: src/features/resume/editor/check/issues.ts
 msgid "Edit the link"
 msgstr "Editați linkul"
@@ -10376,6 +10463,7 @@ msgstr "oricare dintre direcții"
 msgid "Either lane"
 msgstr "Oricare dintre direcții"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/features/settings/account/profile.tsx
@@ -10392,6 +10480,7 @@ msgstr "E-mail (opțional)"
 #. Label for email input on registration form
 #: src/features/auth/pages/forgot-password.tsx
 #: src/features/auth/pages/register.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Email address"
 msgstr "Adresă de e-mail"
 
@@ -11422,6 +11511,11 @@ msgstr "Reveniți pe {0}"
 #: src/features/career/career-page.tsx
 msgid "follow up with {0}"
 msgstr "contactați din nou {0}"
+
+#. placeholder {0}: person.name
+#: src/features/career/workspace/reach-out.tsx
+msgid "Follow up with {0}"
+msgstr ""
 
 #: src/features/career/today.tsx
 msgid "Follow up with {company}"
@@ -12496,6 +12590,7 @@ msgid "How well do I fit this role?"
 msgstr "Cât de bine mă potrivesc acestui rol?"
 
 # machine-translated
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "How you know them"
@@ -13272,6 +13367,10 @@ msgstr "Problemele și potrivirea jobului încă funcționează fără AI."
 msgid "Issues and Job match work without it."
 msgstr "Probleme și Potrivire cu jobul funcționează fără el."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "It becomes this job's next step."
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "Nu poate șterge nimic."
@@ -13719,6 +13818,11 @@ msgstr "Păstrează cele mai specifice părți"
 msgid "Keeps the oldest one that's switched on."
 msgstr "Păstrează cel mai vechi fapt activ."
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "Keeps this text and adds it to this job's timeline and {0}'s."
+msgstr ""
+
 #: src/features/career/workspace/prepare-review.tsx
 msgid "Kept"
 msgstr "Păstrat"
@@ -13976,6 +14080,7 @@ msgid "Last contact"
 msgstr "Ultimul contact"
 
 # machine-translated
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/directory/page.tsx
 msgid "Last contacted"
@@ -14576,6 +14681,10 @@ msgstr "Export LinkedIn detectat"
 msgid "LinkedIn exports and JSON are read in your browser. We read LinkedIn's profile files, and connections can optionally be imported into Directory. Messages are ignored. Only selected facts and contacts are saved to your account."
 msgstr "Exporturile LinkedIn și fișierele JSON sunt citite în browser. Se citesc fișierele de profil LinkedIn și, opțional, puteți importa conexiunile în Agendă. Mesajele sunt ignorate. În cont se salvează doar faptele și contactele selectate."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "LinkedIn's limit for an invitation note"
+msgstr ""
+
 #: src/features/resume/editor/check/parser-view.tsx
 #: src/features/settings/profile.tsx
 msgid "Links"
@@ -15114,6 +15223,10 @@ msgstr "Marcați ca închisă…"
 msgid "Mark as read"
 msgstr "Marcați ca citit"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Mark as sent"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 msgid "Markdown (.md)"
 msgstr "Markdown (.md)"
@@ -15129,6 +15242,10 @@ msgstr "Marcată ca trimisă. Versiunile trimise sunt păstrate."
 #: src/features/career/today.tsx
 msgid "Marked as read"
 msgstr "Marcat ca citit"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Marked as sent."
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -15270,6 +15387,10 @@ msgstr "Uniți cu intrarea anterioară"
 msgid "Merged into the entry above"
 msgstr "Unită cu intrarea de deasupra"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Message"
+msgstr ""
+
 #: src/features/assistant/conversation.tsx
 #: src/features/career/coach-thread.tsx
 #: src/features/dorel/dorel-conversation.tsx
@@ -15299,6 +15420,10 @@ msgstr "Mesaje · Răspuns pentru Sam de la Fieldnote"
 #: src/features/career/coach-chat.tsx
 msgid "Messages above aren't sent to the AI anymore, so it won't remember them. Start a new conversation to keep context together."
 msgstr "Mesajele de mai sus nu mai sunt trimise către AI, așa că nu și le va aminti. Începeți o conversație nouă pentru a păstra contextul împreună."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Messages you sent about it are in the Library."
+msgstr ""
 
 #: src/features/career/workspace/practise.tsx
 msgid "Microphone blocked. Allow it in your browser settings, or type your answer."
@@ -16176,6 +16301,7 @@ msgstr "Runda următoare"
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/sort.ts
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Next step"
 msgstr "Următorul pas"
 
@@ -16431,6 +16557,11 @@ msgstr "Nu a fost găsită nicio secțiune de educație."
 msgid "No email address"
 msgstr "Fără adresă de e-mail"
 
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No email address for {0}."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "No email address was found."
 msgstr "Nu a fost găsită nicio adresă de e-mail."
@@ -16534,6 +16665,7 @@ msgid "No lane"
 msgstr "Fără direcție"
 
 # machine-translated
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/lists.tsx
 msgid "No last name"
 msgstr "Fără nume de familie"
@@ -16645,6 +16777,11 @@ msgstr "Nu au fost găsite locuri de muncă. Încercați diferite cuvinte cheie.
 #: src/features/career/today.tsx
 msgid "no preference phrase matches"
 msgstr "nicio expresie din preferințe nu se potrivește"
+
+#. placeholder {0}: firstName(person)
+#: src/features/career/workspace/reach-out.tsx
+msgid "No profile link for {0}."
+msgstr ""
 
 # machine-translated
 #: src/features/career/workspace/questions.tsx
@@ -16959,6 +17096,7 @@ msgstr "Indisponibil cât timp CV-ul necesită o parolă."
 msgid "not checked yet"
 msgstr "încă neverificat"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/settings/account/security.tsx
 msgid "Not connected"
 msgstr "Neconectat"
@@ -16971,6 +17109,10 @@ msgstr "Neconectat · găsește posturi și citește pagini pe care cititorul nu
 #: src/features/settings/ai/web-access.tsx
 msgid "Not connected · gives more reliable search and reads pages the reader can't"
 msgstr "Neconectat · oferă căutări mai fiabile și poate accesa pagini pe care cititorul integrat nu le poate citi"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "not connected on LinkedIn"
+msgstr ""
 
 #: src/features/resume/share/custom-domain-field.tsx
 msgid "Not connected yet. Add its DNS records where you manage the domain, then check."
@@ -17037,6 +17179,10 @@ msgstr "Neasociat unui loc de muncă"
 msgid "Not listed in the posting"
 msgstr "Nemenționat în anunț"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "not marked as sent"
+msgstr ""
+
 #: src/features/career/shared.tsx
 msgid "Not now"
 msgstr "Nu acum"
@@ -17061,6 +17207,7 @@ msgstr "necitit și netrimis nicăieri"
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/detail/activity.tsx
 #: src/features/career/offers.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/directory/details.tsx
 #: src/features/runs/build-steps.tsx
 #: src/features/runs/run-card.tsx
@@ -17892,6 +18039,10 @@ msgstr "Deschideți briefingul"
 msgid "Open copy"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open Directory"
+msgstr ""
+
 #: src/features/documents/document-card.tsx
 msgid "Open editor"
 msgstr ""
@@ -17938,6 +18089,7 @@ msgid "Open letter"
 msgstr "Deschideți scrisoarea"
 
 #: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Open Library"
 msgstr "Deschideți Biblioteca"
 
@@ -17963,6 +18115,10 @@ msgstr "Deschide Preferințele"
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Open Preferences"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Open profile"
 msgstr ""
 
 #: src/features/career/offers.tsx
@@ -18204,6 +18360,7 @@ msgstr ""
 
 #: src/features/applications/interviews.ts
 #: src/features/career/knowledge/import-fact-row.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Other"
 msgstr "Altul"
 
@@ -19822,6 +19979,21 @@ msgstr "Exportați din nou cu fonturile încorporate, apoi deschideți fișierul
 msgid "Re: Senior Product Designer"
 msgstr "Re: Senior Product Designer"
 
+#: src/features/applications/components/detail/next-step-card.tsx
+#: src/features/career/workspace/overview.tsx
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out"
+msgstr ""
+
+#. placeholder {0}: contact.name
+#: src/features/applications/components/detail/contacts.tsx
+msgid "Reach out to {0}"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reach out to someone else"
+msgstr ""
+
 #: src/features/career/workspace/saved.tsx
 msgid "Reach-out"
 msgstr ""
@@ -20166,6 +20338,10 @@ msgstr "Recomandate"
 msgid "Recommended companies to watch"
 msgstr "Companii recomandate de urmărit"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Reconnect first"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Record again"
 msgstr "Înregistrați din nou"
@@ -20257,6 +20433,7 @@ msgid "Redo resume change"
 msgstr "Refaceți modificarea CV-ului"
 
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Redraft"
 msgstr "Redactați din nou"
 
@@ -20418,8 +20595,13 @@ msgid "Remind me"
 msgstr "Amintește-mi"
 
 #: src/features/career/schedule-sheet.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "Remind me on"
 msgstr "Amintește-mi pe"
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Remind me to follow up"
+msgstr ""
 
 # machine-translated
 #: src/features/settings/reminders.tsx
@@ -23036,6 +23218,18 @@ msgstr "Trimis {0}"
 msgid "Sent {date}"
 msgstr "Trimis {date}"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day}"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} by email"
+msgstr ""
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "sent {day} on LinkedIn"
+msgstr ""
+
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Sent again. It can take a minute to arrive."
 msgstr "Trimis din nou. Poate dura un minut până ajunge."
@@ -23044,6 +23238,10 @@ msgstr "Trimis din nou. Poate dura un minut până ajunge."
 #: src/features/settings/ai/reasoning.tsx
 msgid "Sent as reasoning_effort, or none for thinking off. Ultra goes as-is, for servers that accept it. A model that doesn't support a setting fails its test."
 msgstr "Valoarea se trimite prin reasoning_effort. Dacă raționamentul e dezactivat, se trimite none. Ultra se trimite ca atare serverelor care o acceptă. Testul eșuează dacă modelul nu acceptă setarea."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Sent on"
+msgstr ""
 
 #: src/features/documents/document-actions.tsx
 msgid "Sent on {sentOn} and locked. Unlock it to rename, tag, relink or move it to Trash."
@@ -24377,6 +24575,7 @@ msgstr "Încă lucrează"
 #: src/features/career/workspace/fit.tsx
 #: src/features/career/workspace/practise.tsx
 #: src/features/career/workspace/prepare-review.tsx
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Stop"
@@ -24559,6 +24758,7 @@ msgstr "Structurat"
 msgid "Stylesheet editor"
 msgstr "Editor de foi de stil"
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/features/homepage/prepare.tsx
 msgid "Subject"
 msgstr "Subiect"
@@ -25774,6 +25974,10 @@ msgstr "PDF paginii nu a putut fi citit. Editați orice pentru a-l reda din nou.
 msgid "The pages are pictures, with no text behind them."
 msgstr "Paginile sunt imagini, fără niciun text în spatele lor."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "The people you know here and their profiles work without it."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "The posting"
 msgstr "Anunțul"
@@ -26164,6 +26368,10 @@ msgstr "V-ar putea costa o potrivire. Restul fișierului se citește curat."
 msgid "They look for headings such as Experience, Education and Skills."
 msgstr "Ei caută rubrici precum Experiență, Educație și Abilități."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "They may have been deleted, or work at another company now."
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "They’ve confirmed your interview for today"
 msgstr "V-au confirmat interviul pentru astăzi"
@@ -26215,6 +26423,10 @@ msgstr "Această candidatură nu a putut fi deschisă."
 msgid "This application has no posting saved yet. Paste it to match against it."
 msgstr "Această candidatură nu are încă un anunț salvat. Lipiți-l pentru a compara CV-ul cu el."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "This application is closed"
+msgstr ""
+
 #: src/libs/error-message.ts
 msgid "This application keeps the documents you submitted. Choose an application without a submitted letter, or duplicate the letter for another job."
 msgstr "Această candidatură păstrează documentele pe care le-ați trimis. Alegeți o candidatură fără scrisoare trimisă sau duplicați scrisoarea pentru alt loc de muncă."
@@ -26262,6 +26474,10 @@ msgstr "Această cerere de conectare este invalidă sau a expirat. Reia conectar
 #: src/features/applications/components/detail/contacts.tsx
 msgid "This contact changed somewhere else. Cancel and edit it again."
 msgstr "Acest contact s-a modificat în altă parte. Anulați și editați-l din nou."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "This contact isn't available"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
@@ -26421,6 +26637,11 @@ msgstr "Acesta este un formular XFA, astfel încât majoritatea programelor cite
 #: src/features/ats-checker/messages.ts
 msgid "This is not a common resume page size."
 msgstr "Aceasta nu este o dimensiune de pagină obișnuită pentru un CV."
+
+#. placeholder {0}: time.day(existing)
+#: src/features/career/workspace/reach-out.tsx
+msgid "This job already has a follow-up on {0}. Turning this on replaces it."
+msgstr ""
 
 #: src/features/documents/import/use-resume-import.ts
 msgid "This JSON isn't a Reactive Resume or JSON Resume file."
@@ -26899,6 +27120,7 @@ msgstr "Titlu"
 msgid "titles"
 msgstr ""
 
+#: src/features/career/workspace/reach-out.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "To"
 msgstr "La"
@@ -26923,6 +27145,7 @@ msgstr "Pentru a-l prelua, apasă Spațiu sau Enter. Folosește săgețile pentr
 
 #: src/features/career/offers.tsx
 #: src/features/career/workspace/messages.tsx
+#: src/features/career/workspace/reach-out.tsx
 msgid "today"
 msgstr "astăzi"
 
@@ -28717,6 +28940,10 @@ msgstr "Ce acoperă sau un număr de certificat."
 msgid "What it depends on, when it is paid"
 msgstr "De ce depinde, când se plătește"
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "What it draws on"
+msgstr ""
+
 #: src/features/career/role-suggestions.tsx
 msgid "What it may read"
 msgstr "Ce poate citi"
@@ -28798,6 +29025,10 @@ msgstr "Ce v-au cerut să pregătiți"
 #: src/features/career/career-page.tsx
 msgid "What they produce waits in <0>Today</0>."
 msgstr "Ce produc așteaptă în <0>Astăzi</0>."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "What to ask"
+msgstr ""
 
 #: src/features/applications/components/detail/next-step-card.tsx
 msgid "What to do"
@@ -29303,6 +29534,10 @@ msgstr "Scrie în cinci părți o poveste despre ceva ce ai făcut. Lasă secți
 msgid "Write one for a job, or start from your latest resume."
 msgstr "Scrieți una pentru un loc de muncă sau porniți de la cel mai recent CV."
 
+#: src/features/career/workspace/reach-out.tsx
+msgid "Write the draft"
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Write the full address so it is recognized as a link."
 msgstr "Scrieți adresa completă pentru a fi recunoscută ca link."
@@ -29405,6 +29640,17 @@ msgstr "Scris manual"
 #: src/features/career/workspace/messages.tsx
 msgid "Written offer"
 msgstr "Ofertă scrisă"
+
+#. placeholder {0}: isolate(wrote.name)
+#. placeholder {1}: time.date(wrote.at)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} {1}"
+msgstr ""
+
+#. placeholder {0}: isolate(wrote.name)
+#: src/features/career/workspace/overview.tsx
+msgid "Wrote to {0} today"
+msgstr ""
 
 #: src/features/settings/profile.tsx
 msgid "Year"
@@ -29538,6 +29784,11 @@ msgstr "Introduceți singur condițiile și nu se face nicio cerere AI. Lăsați
 msgid "You forgot this before, so it wasn't saved again."
 msgstr "Ați cerut anterior să fie uitat, așa că nu a fost salvat din nou."
 
+#. placeholder {0}: isolate(application.company)
+#: src/features/career/workspace/reach-out.tsx
+msgid "You have no contacts at {0}"
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "You have one connection, so there is nothing to choose."
 msgstr ""
@@ -29566,6 +29817,10 @@ msgstr "Trimiteți de pe propriul e-mail; nimic nu se trimite de aici."
 #: src/features/career/workspace/messages.tsx
 msgid "You send it from your own email."
 msgstr "Îl trimiteți de pe propriul e-mail."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You send it yourself; nothing is sent from here."
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "You sent the posting. I went on from step {number}."
@@ -29610,6 +29865,10 @@ msgstr "Sunteți la zi"
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "You're viewing an earlier version. Go back to now in History to edit."
 msgstr "Vizualizați o versiune anterioară. Reveniți la prezent în Istoric pentru a edita."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "You've applied already, and a referral helps only before that."
+msgstr ""
 
 #: src/features/resume/builder/undo-toast.ts
 msgid "You've made changes since. Use Undo to step back through them."
@@ -29843,6 +30102,10 @@ msgstr "Locația dvs. s-a schimbat în CV. Scrisoarea a fost actualizată și ea
 #: src/features/ats-checker/messages.ts
 msgid "Your margins are very narrow."
 msgstr "Marginile dvs. sunt foarte înguste."
+
+#: src/features/career/workspace/reach-out.tsx
+msgid "Your message"
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "Your message is kept."

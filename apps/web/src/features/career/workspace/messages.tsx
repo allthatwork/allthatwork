@@ -48,6 +48,7 @@ import { formatBonus, formatMoney } from "../offer-compare";
 import { OfferEntry, OfferForm, OfferSheet } from "../offer-entry";
 import { Swap, useCareerTime, GenerateNotice, Working, workingSteps } from "../shared";
 import { AiNotice } from "./fit";
+import { ReachOutButton } from "./reach-out";
 import { List, ListRow } from "@/components/calm/list-row";
 import { PageHeader } from "@/components/calm/page";
 import { SectionHeading } from "@/components/calm/section-heading";
@@ -79,7 +80,7 @@ const periodLabel = (period: "year" | "month" | "hour") =>
 	})[period];
 
 /** W15–W17: paste what the employer wrote, read it, reply, and apply the changes it implies only if you choose. */
-export function MessagesTab({ application, version, now, offerForm }: WorkspaceTabProps) {
+export function MessagesTab({ application, version, now, go, offerForm }: WorkspaceTabProps) {
 	const [pasting, setPasting] = useState(false);
 	const [editingDeadline, setEditingDeadline] = useState(false);
 	const connection = useDefaultProvider();
@@ -132,15 +133,19 @@ export function MessagesTab({ application, version, now, offerForm }: WorkspaceT
 				className="[&>div]:min-h-9 [&>p]:pt-0 [&>p]:text-sm/6"
 				actions={
 					!readOnly && (
-						<Button
-							variant="ghost"
-							onClick={() => {
-								setPasting(true);
-							}}
-						>
-							<Icon name="plus" />
-							<Trans>Paste a message</Trans>
-						</Button>
+						<>
+							<ReachOutButton application={application} go={go} />
+							<Button
+								variant="ghost"
+								className="max-sm:gap-1.5 max-sm:px-2"
+								onClick={() => {
+									setPasting(true);
+								}}
+							>
+								<Icon name="plus" />
+								<Trans>Paste a message</Trans>
+							</Button>
+						</>
 					)
 				}
 				subtitle={

@@ -22054,6 +22054,9 @@
 																	"required": [
 																		"stageEntryId"
 																	]
+																},
+																"outreach": {
+																	"const": true
 																}
 															},
 															"required": [
@@ -22204,6 +22207,44 @@
 												"minLength": 64,
 												"maxLength": 64,
 												"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+											},
+											"referralContact": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"position": {
+																"type": "string"
+															},
+															"connectedOn": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															}
+														},
+														"required": [
+															"id",
+															"name",
+															"position",
+															"connectedOn"
+														]
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 											},
 											"contactsVersion": {
 												"type": "string",
@@ -24707,6 +24748,9 @@
 																	"required": [
 																		"stageEntryId"
 																	]
+																},
+																"outreach": {
+																	"const": true
 																}
 															},
 															"required": [
@@ -25154,6 +25198,44 @@
 													]
 												},
 												"description": "Questions targeting left for the user, each with a proposed fact and its Knowledge group. Writing the list merges it: questions already answered or set aside are kept as they are, open ones are replaced."
+											},
+											"referralContact": {
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"id": {
+																"type": "string"
+															},
+															"name": {
+																"type": "string"
+															},
+															"position": {
+																"type": "string"
+															},
+															"connectedOn": {
+																"anyOf": [
+																	{
+																		"type": "string"
+																	},
+																	{
+																		"type": "null"
+																	}
+																]
+															}
+														},
+														"required": [
+															"id",
+															"name",
+															"position",
+															"connectedOn"
+														]
+													},
+													{
+														"type": "null"
+													}
+												],
+												"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 											},
 											"sentResumeVersionId": {
 												"anyOf": [
@@ -26105,6 +26187,9 @@
 																			"required": [
 																				"stageEntryId"
 																			]
+																		},
+																		"outreach": {
+																			"const": true
 																		}
 																	},
 																	"required": [
@@ -26255,6 +26340,44 @@
 														"minLength": 64,
 														"maxLength": 64,
 														"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+													},
+													"referralContact": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"position": {
+																		"type": "string"
+																	},
+																	"connectedOn": {
+																		"anyOf": [
+																			{
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"id",
+																	"name",
+																	"position",
+																	"connectedOn"
+																]
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 													},
 													"contactsVersion": {
 														"type": "string",
@@ -27384,6 +27507,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -27534,6 +27660,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -30067,6 +30231,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -30217,6 +30384,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -32822,6 +33027,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -32972,6 +33180,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -34983,6 +35229,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -35133,6 +35382,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -36200,6 +36487,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -36350,6 +36640,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -37475,6 +37803,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -37625,6 +37956,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -38715,6 +39084,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -38865,6 +39237,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -39932,6 +40342,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -40082,6 +40495,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -41170,6 +41621,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -41320,6 +41774,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -42491,6 +42983,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -42641,6 +43136,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -43811,6 +44344,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -43961,6 +44497,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -45128,6 +45702,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -45278,6 +45855,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -46374,6 +46989,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -46524,6 +47142,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -47597,6 +48253,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -47747,6 +48406,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -48840,6 +49537,9 @@
 																"required": [
 																	"stageEntryId"
 																]
+															},
+															"outreach": {
+																"const": true
 															}
 														},
 														"required": [
@@ -48990,6 +49690,44 @@
 											"minLength": 64,
 											"maxLength": 64,
 											"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+										},
+										"referralContact": {
+											"anyOf": [
+												{
+													"type": "object",
+													"properties": {
+														"id": {
+															"type": "string"
+														},
+														"name": {
+															"type": "string"
+														},
+														"position": {
+															"type": "string"
+														},
+														"connectedOn": {
+															"anyOf": [
+																{
+																	"type": "string"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"required": [
+														"id",
+														"name",
+														"position",
+														"connectedOn"
+													]
+												},
+												{
+													"type": "null"
+												}
+											],
+											"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 										},
 										"contactsVersion": {
 											"type": "string",
@@ -67845,6 +68583,9 @@
 																			"required": [
 																				"stageEntryId"
 																			]
+																		},
+																		"outreach": {
+																			"const": true
 																		}
 																	},
 																	"required": [
@@ -67995,6 +68736,44 @@
 														"minLength": 64,
 														"maxLength": 64,
 														"description": "Opaque snapshot for logReply. Read the full application, review it, then send this value as expectedVersion. On CONFLICT, reload and review again."
+													},
+													"referralContact": {
+														"anyOf": [
+															{
+																"type": "object",
+																"properties": {
+																	"id": {
+																		"type": "string"
+																	},
+																	"name": {
+																		"type": "string"
+																	},
+																	"position": {
+																		"type": "string"
+																	},
+																	"connectedOn": {
+																		"anyOf": [
+																			{
+																				"type": "string"
+																			},
+																			{
+																				"type": "null"
+																			}
+																		]
+																	}
+																},
+																"required": [
+																	"id",
+																	"name",
+																	"position",
+																	"connectedOn"
+																]
+															},
+															{
+																"type": "null"
+															}
+														],
+														"description": "Who to ask for a referral, for a Saved application: a Directory contact at the company, first one linked to the application, then the one contacted last, the newest connection and the first by name. Null when nobody there is known, once a message about the job was marked as sent, and in every other stage. Only in the summary list and when reading one application."
 													},
 													"contactsVersion": {
 														"type": "string",
@@ -124103,6 +124882,16 @@
 						"in": "query",
 						"schema": {
 							"type": "string"
+						},
+						"allowEmptyValue": true,
+						"allowReserved": true
+					},
+					{
+						"name": "applicationId",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "Only people a message about this application can go to: at its company or linked to it, the best one to ask first."
 						},
 						"allowEmptyValue": true,
 						"allowReserved": true

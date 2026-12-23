@@ -1888,7 +1888,7 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 			expect(marked.data).toEqual({ ...outreach, sent: { at, channel: "linkedin", text } });
 			expect(after.items.map(({ data }) => data)).toEqual([marked.data]);
 			expect(after.application.activity.filter((entry) => entry.type === "note")).toEqual([
-				{ id: expect.any(String), type: "note", at, text: "Messaged Robin Ashgrove on LinkedIn" },
+				{ id: expect.any(String), type: "note", at, text: "Messaged Robin Ashgrove on LinkedIn", outreach: true },
 			]);
 			expect(after.notes).toMatchObject([
 				{

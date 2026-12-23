@@ -258,6 +258,8 @@ export const applicationTimelineEntrySchema = z.discriminatedUnion("type", [
 		followedUp: z
 			.object({ stageEntryId: z.string().min(1).nullable(), kind: z.literal("reply").optional() })
 			.optional(),
+		/** A message the user sent to a contact about the job: it's asked, even once its Library record is deleted. */
+		outreach: z.literal(true).optional(),
 	}),
 	timelineBaseSchema.extend({
 		type: z.literal("interview"),

@@ -11,6 +11,8 @@ import { Icon } from "@reactive-resume/ui/components/icon";
 import { downloadWithAnchor } from "@reactive-resume/utils/file";
 import { formatList } from "@reactive-resume/utils/locale";
 import { isolate } from "@reactive-resume/utils/string";
+import { cn } from "@reactive-resume/utils/style";
+import { formatDateOnly } from "@reactive-resume/utils/timezone";
 import { latest } from "../hooks";
 import { CareerLoadError } from "../load-state";
 import { midSentence, tabLabel, useCareerTime } from "../shared";
@@ -92,6 +94,11 @@ export function ApplicationOverview({
 	const practice = latest(saved, "practice");
 	const debrief = latest(saved, "debrief");
 	const reply = latest(saved, "reply");
+	const wrote = saved
+		.flatMap(({ data }) =>
+			data.kind === "outreach" && data.sent ? [{ name: data.name, at: new Date(data.sent.at) }] : [],
+		)
+		.toSorted((a, b) => +b.at - +a.at)[0];
 	const supported = fit?.data.requirements.filter((item) => item.status !== "missing").length ?? 0;
 	const count = fit?.data.requirements.length ?? 0;
 	const sent = formatList(
@@ -132,7 +139,14 @@ export function ApplicationOverview({
 				: debriefed.kind === "screening"
 					? t`Screening call debriefed ${time.date(debrief.createdAt)}`
 					: t`${interviewKindOf(debriefed.kind)?.label ?? ""} interview debriefed ${time.date(debrief.createdAt)}`,
-		messages: reply ? t`Last message ${time.date(reply.createdAt)}` : t`Save a message and write your reply`,
+		messages:
+			wrote && !(reply && reply.createdAt > wrote.at)
+				? time.date(wrote.at) === time.date(now)
+					? t`Wrote to ${isolate(wrote.name)} today`
+					: t`Wrote to ${isolate(wrote.name)} ${time.date(wrote.at)}`
+				: reply
+					? t`Last message ${time.date(reply.createdAt)}`
+					: t`Save a message and write your reply`,
 		saved: t`Saved briefings, fit results and drafts`,
 	};
 	const action =
@@ -222,8 +236,18 @@ export function ApplicationOverview({
 				title={heroInterview ? t`${interviewKindOf(heroInterview.kind)?.label ?? ""} interview` : text.title}
 				actions={
 					<>
+						{step.kind === "referral" && (
+							<Button size="lg" className="leading-5" onClick={() => go("messages", { reach: step.contact.id })}>
+								<Trans>Reach out</Trans>
+							</Button>
+						)}
 						{action ? (
-							<Button size="lg" className="leading-5" onClick={action}>
+							<Button
+								size="lg"
+								className={cn("leading-5", step.kind === "referral" && "max-sm:col-span-2")}
+								variant={step.kind === "referral" ? "ghost" : "primary"}
+								onClick={action}
+							>
 								{application.status === "closed" ? (
 									<Trans>Open Library</Trans>
 								) : application.status === "saved" ? (
@@ -267,7 +291,14 @@ export function ApplicationOverview({
 			>
 				{heroInterview
 					? t`With ${heroInterview.participants.map((person) => isolate(person.name)).join(t` and `)} · ${isolate(midSentence(heroInterview.location) ?? t`Interview`)}.${briefing ? t` Your briefing is ready: likely questions and ${briefing.data.stories.length === 3 ? t`three stories` : plural(briefing.data.stories.length, { one: "# story", other: "# stories" })} to tell.` : ""}`
-					: text.sub}
+					: step.kind === "referral"
+						? [
+								step.contact.position && isolate(step.contact.position),
+								step.contact.connectedOn && t`connected ${formatDateOnly(step.contact.connectedOn, time.locale)}`,
+							]
+								.filter(Boolean)
+								.join(" · ")
+						: text.sub}
 			</HeroCard>
 			<Columns
 				className="gap-y-0"

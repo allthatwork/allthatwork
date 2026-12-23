@@ -35,7 +35,7 @@ const KINDS: { kind: SavedItemKind; icon: IconName; tab: WorkspaceTab | null }[]
 	{ kind: "debrief", icon: "chat-centered-text", tab: "debrief" },
 	{ kind: "answers", icon: "pencil-line", tab: "apply" },
 	{ kind: "reply", icon: "envelope-simple", tab: "messages" },
-	{ kind: "outreach", icon: "paper-plane-tilt", tab: null },
+	{ kind: "outreach", icon: "paper-plane-tilt", tab: "messages" },
 	{ kind: "offer", icon: "scales", tab: null },
 ];
 

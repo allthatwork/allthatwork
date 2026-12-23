@@ -42,6 +42,7 @@ import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
 import { entryAtOnLocalDay } from "./entry-date";
 import { syncFollowUp } from "./follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
+import { referralContact } from "./referral";
 
 /**
  * Saves a new application inside the caller's transaction, under the user's lock: Add application, and Copy for a job
@@ -829,6 +830,7 @@ const applicationSummarySelect = {
 	closesAt: schema.application.closesAt,
 	postingCheckedAt: schema.application.postingCheckedAt,
 	postingClosedAt: schema.application.postingClosedAt,
+	referralContact,
 };
 
 async function clearResumeChecks(tx: DbOrTx, { id, userId }: ApplicationRow) {
@@ -993,8 +995,8 @@ export const applicationService = {
 		const details = new Map(fullRows.map((row) => [row.id, applicationView(row)]));
 		return {
 			items: items.map((item) => {
-				const initialDetail = details.get(item.id);
-				return initialDetail ? { ...item, initialDetail } : item;
+				const detail = details.get(item.id);
+				return detail ? { ...item, initialDetail: { ...detail, referralContact: item.referralContact } } : item;
 			}),
 			total: totals?.[0]?.total ?? rows.length,
 		};
@@ -1056,7 +1058,12 @@ export const applicationService = {
 	},
 
 	getById: async (input: { id: string; userId: string }) => {
-		return applicationView(await requireOwned(input.id, input.userId));
+		const [row] = await db
+			.select({ application: getTableColumns(schema.application), referralContact })
+			.from(schema.application)
+			.where(and(eq(schema.application.id, input.id), activeApplications(input.userId)));
+		if (!row) throw new ORPCError("NOT_FOUND");
+		return { ...applicationView(row.application), referralContact: row.referralContact };
 	},
 
 	create: async (
