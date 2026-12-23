@@ -923,6 +923,7 @@ describe("one pane", () => {
 describe("one pane, between tabs", () => {
 	// A page laid out like a phone's: each row 60px tall from 200px down the page, scrolled by window.scrollY.
 	let scrolled = 0;
+	let rowsFrom = 200;
 	const scrollTo = vi.fn((_x: number, y: number) => {
 		scrolled = y;
 	});
@@ -930,6 +931,7 @@ describe("one pane, between tabs", () => {
 		api.width = 400;
 		api.phone = true;
 		scrolled = 0;
+		rowsFrom = 200;
 		nav.state.moved = () => {
 			scrolled = 0;
 		};
@@ -942,7 +944,7 @@ describe("one pane, between tabs", () => {
 		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
 			const rows = [...document.querySelectorAll("li")].filter((li) => li.querySelector("[data-directory-row]"));
 			const index = rows.indexOf(this as HTMLLIElement);
-			const top = index < 0 ? 0 : 200 + index * 60 - scrolled;
+			const top = index < 0 ? 0 : rowsFrom + index * 60 - scrolled;
 			return {
 				top,
 				bottom: index < 0 ? 0 : top + 60,
@@ -1032,6 +1034,18 @@ describe("one pane, between tabs", () => {
 		expect(scrolled).toBe(60);
 	});
 
+	it("comes back to the top of a page left at its top, wherever its first row now sits", async () => {
+		mount({ tab: "companies" });
+		await listShown("Arcwell");
+		tab("Contacts");
+		await listShown("Maya");
+		// Turned sideways, the header takes more room: the rows start lower.
+		rowsFrom = 248;
+		tab("Companies");
+		await listShown("Arcwell");
+		expect(scrolled).toBe(0);
+	});
+
 	it("writes nothing back after sign-out, when the page it leaves closes the Directory", async () => {
 		mount({ tab: "contacts" });
 		await listShown("Maya");
@@ -1054,7 +1068,7 @@ describe("one pane, between tabs", () => {
 				id: null,
 				search: "",
 				listTop: 0,
-				pageTop: 0,
+				pageTop: 380,
 				anchor: "orbit",
 				anchorTop: 0,
 				auto: [],

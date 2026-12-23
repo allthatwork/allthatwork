@@ -655,14 +655,15 @@ const ApplicationRow = memo(function ApplicationRow({
 			<td className="py-2 pe-2">
 				<div className="flex min-w-0 items-center gap-3">
 					{mark}
-					{/* The role has the whole width, so a long one stays readable beside more columns; the tags sit at the end of
-					    the company's line. */}
-					<div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-1.5">
+					{/* The role has the whole width, so a long one stays readable beside more columns. The company's line takes
+					    what it needs; the tags follow it in the room that's left, and the ones that don't fit are left out. */}
+					<div className="grid min-w-0 flex-1 grid-cols-[fit-content(100%)_minmax(0,1fr)] items-center">
 						{openButton}
 						<TagChips
 							tags={application.tags}
 							onSelect={onTagSelect}
-							className="col-start-2 row-start-2 ms-0 self-center"
+							fit
+							className="col-start-2 row-start-2 min-w-0 self-center"
 						/>
 					</div>
 				</div>

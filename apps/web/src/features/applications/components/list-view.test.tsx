@@ -409,6 +409,21 @@ it("marks a row held in place after it stopped matching, so a return to the page
 	expect(container.querySelector('tr[data-application-id="app-2"]')?.hasAttribute("data-stale")).toBe(true);
 });
 
+it("leaves out a tag that doesn't fit beside the company in the table, rather than wrapping the company's line", () => {
+	const room = vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(60);
+	const chip = vi
+		.spyOn(HTMLElement.prototype, "getBoundingClientRect")
+		.mockReturnValue({ width: 50, top: 0, bottom: 0 } as DOMRect);
+	try {
+		renderList([application({ company: "Quill Systems", tags: ["remote", "nonprofit"] })]);
+		expect(screen.getByRole("button", { name: "Filter by remote" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Filter by nonprofit" })).toBeNull();
+	} finally {
+		room.mockRestore();
+		chip.mockRestore();
+	}
+});
+
 it.each(["desktop", "mobile"])("lets a long role and company wrap instead of cutting them (%s)", (breakpoint) => {
 	const long = application({
 		role: "Principal Platform Reliability Engineer, Developer Experience and Infrastructure",

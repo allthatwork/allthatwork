@@ -129,7 +129,7 @@ export function ApplicationBoard({
 	const active = activeId ? applications.find((application) => application.id === activeId) : null;
 
 	const scrollerRef = useRef<HTMLDivElement>(null);
-	const edges = useScrollEdges(scrollerRef, stages.length);
+	const edges = useScrollEdges(scrollerRef, `${stages.length} ${width ?? "even"}`);
 
 	const onDragStart = (event: DragStartEvent) => setActiveId(String(event.active.id));
 
