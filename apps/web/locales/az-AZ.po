@@ -12360,11 +12360,6 @@ msgstr "Saat"
 msgid "Housekeeping"
 msgstr ""
 
-#. placeholder {0}: labels[area]
-#: src/features/settings/account/import/import-account-dialog.tsx
-msgid "How {0} come in"
-msgstr ""
-
 #: src/features/resume/editor/design/entries-group.tsx
 msgid "how a skill or language level is drawn"
 msgstr "bacarıq və ya dil səviyyəsinin necə göstərildiyi"
@@ -12425,6 +12420,11 @@ msgstr "Necə əlavə etmək olar"
 #: src/features/templates/gallery.tsx
 msgid "How to choose a template"
 msgstr "Şablonu necə seçmək olar"
+
+#. placeholder {0}: labels[area]
+#: src/features/settings/account/import/import-account-dialog.tsx
+msgid "How to import {0}"
+msgstr ""
 
 #: src/features/documents/import/import-page.tsx
 msgid "How to read this file"

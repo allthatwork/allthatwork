@@ -51,7 +51,7 @@ function RouteComponent() {
 						<PhoneHeaderActions />
 					</>
 				}
-				className="px-4 pt-4 sm:sr-only"
+				className="px-4 pt-4 pb-3 sm:sr-only"
 			/>
 			<ZoneNamedOnPage>
 				{/* From 640px the brief is the top of the page, so the Dorel button sits in its corner. */}

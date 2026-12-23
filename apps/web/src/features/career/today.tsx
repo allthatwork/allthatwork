@@ -574,8 +574,8 @@ function NeedsYou({ now, compact = false, first = false, readCount = 0, onShowRe
 				<List>
 					{attention.map(({ application, step }) => {
 						const { title, subtitle } = line(application, step, compact);
-						// The primary lane's mark, as in the Applications List.
-						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={32} />;
+						// The primary lane's mark, as in the Applications List; in the main column its text lines up with New roles.
+						const leading = <LaneIcon lane={application.targetingPrimaryLane} size={compact ? 32 : 40} />;
 						if (step.kind === "offer" || step.kind === "closing" || step.stalled || compact || phone)
 							return (
 								<ListRow
@@ -746,7 +746,7 @@ function TaskGroup({ id, first, rows, children }: TaskGroupProps) {
 				{shown.map(({ application, subtitle }) => (
 					<ListRow
 						key={application.id}
-						leading={<LaneIcon lane={application.targetingPrimaryLane} size={32} />}
+						leading={<LaneIcon lane={application.targetingPrimaryLane} size={40} />}
 						title={[isolate(application.company), application.role && isolate(application.role)]
 							.filter(Boolean)
 							.join(" · ")}
@@ -939,6 +939,7 @@ function ScheduleResults({
 									}
 									title={title(row)}
 									subtitle={[kind.source, stamp(row.createdAt, now), detail(row)].filter(Boolean).join(" · ")}
+									wrap
 									detail={
 										// One line for each posting.
 										row.notice.type === "postings-closed" && <span className="whitespace-pre-line">{row.body}</span>
@@ -1539,6 +1540,7 @@ function PickUp({ documents, first = false }: PickUpProps) {
 							leading={<DocumentThumb kind={document.type} />}
 							title={isolate(document.name)}
 							subtitle={document.type === "resume" ? t`Resume · edited ${edited}` : t`Cover letter · edited ${edited}`}
+							wrap
 							value={<DocumentStatusBadge document={document} />}
 							caret
 							render={

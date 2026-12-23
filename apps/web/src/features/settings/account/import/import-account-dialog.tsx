@@ -386,7 +386,7 @@ function ImportOptions({
 							/>
 							{choice.on && (
 								<SegmentedControl
-									aria-label={t`How ${labels[area]} come in`}
+									aria-label={t`How to import ${labels[area]}`}
 									value={choice.mode}
 									className="h-9 w-fit max-w-full"
 									onValueChange={(mode) => onAreasChange({ ...areas, [area]: { ...choice, mode: mode as ImportMode } })}

@@ -40,7 +40,7 @@ import { activeApplications } from "./access";
 import { snapshotSentAnswers } from "./answers";
 import { assertUntrackedPosting, findTrackedPosting } from "./duplicates";
 import { entryAtOnLocalDay } from "./entry-date";
-import { syncFollowUp } from "./follow-up";
+import { isFollowUpDue, syncFollowUp } from "./follow-up";
 import { applicationTransitionValues, ensureApplicationPipeline, savedStageOf } from "./lanes";
 import { referralContact } from "./referral";
 
@@ -1589,22 +1589,26 @@ export const applicationService = {
 			if (!updated) throw new ORPCError("NOT_FOUND");
 		}),
 
-	/** Records contact within the locked visit; an explicit reply also clears the owned follow-up and its schedule. */
+	/**
+	 * Records contact within the locked visit, and clears a follow-up that is due with its schedule: its note stays on
+	 * the timeline entry. An explicit reply clears the follow-up whatever its date.
+	 */
 	logFollowUp: (input: { id: string; userId: string; reply?: { expectedVersion: string } | undefined }) =>
 		db.transaction(async (tx) => {
-			if (input.reply) await lockUser(tx, input.userId);
+			await lockUser(tx, input.userId);
 			const [existing] = await tx
 				.select()
 				.from(schema.application)
 				.where(and(eq(schema.application.id, input.id), activeApplications(input.userId)))
 				.for("update");
 			if (!existing) throw new ORPCError("NOT_FOUND");
-			if (existing.status === "saved" || existing.status === "closed")
+			const due = !input.reply && (await isFollowUpDue(tx, existing));
+			if (existing.status === "closed" || (existing.status === "saved" && !due))
 				throw new ORPCError("BAD_REQUEST", { message: "Follow-ups can only be logged for open, sent applications." });
 			if (input.reply && applicationReplyVersion(existing) !== input.reply.expectedVersion)
 				throw new ORPCError("CONFLICT", { message: "The application changed. Reload it before logging your reply." });
 			const event: ApplicationTimelineEntry = {
-				...noteEntry(input.reply ? "Replied" : "Followed up"),
+				...noteEntry(input.reply ? "Replied" : (due && existing.followUpNote?.trim()) || "Followed up"),
 				followedUp: {
 					...(input.reply ? { kind: "reply" as const } : {}),
 					stageEntryId: latestStageEntryId(
@@ -1612,16 +1616,17 @@ export const applicationService = {
 					),
 				},
 			};
+			const clears = !!input.reply || due;
 			const [updated] = await tx
 				.update(schema.application)
 				.set({
 					activity: sql`${schema.application.activity} || ${JSON.stringify([event])}::jsonb`,
-					...(input.reply ? { followUpAt: null, followUpNote: null, followUpDateOnly: false } : {}),
+					...(clears ? { followUpAt: null, followUpNote: null, followUpDateOnly: false } : {}),
 				})
 				.where(and(eq(schema.application.id, input.id), activeApplications(input.userId)))
 				.returning();
 			if (!updated) throw new ORPCError("NOT_FOUND");
-			if (input.reply) await syncFollowUp(tx, updated);
+			if (clears) await syncFollowUp(tx, updated);
 			return applicationView(updated);
 		}),
 

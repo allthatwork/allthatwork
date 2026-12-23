@@ -414,7 +414,7 @@ function LimitField({ name, label, unit, value, invalid, placeholder, hint, onCh
 					aria-invalid={invalid || undefined}
 					aria-describedby={`${id}-hint`}
 					onChange={(event) => onChange(event.target.value)}
-					className="w-32"
+					className="w-32 max-sm:w-44"
 				/>
 				<span className="min-w-[88px] t-small text-ink-3">{unit}</span>
 			</div>

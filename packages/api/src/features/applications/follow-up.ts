@@ -3,10 +3,23 @@ import { ORPCError } from "@orpc/client";
 import { and, desc, eq, inArray } from "drizzle-orm";
 import * as tables from "@reactive-resume/db/schema";
 import { followUpInstant } from "@reactive-resume/schema/applications/follow-up";
+import { needsAttention } from "@reactive-resume/schema/applications/next-step";
 import { isCareerSchedulingEnabled } from "../career/runner";
 import { assertScheduleCapacity } from "../career/schedule-limit";
 
 type Application = typeof tables.application.$inferSelect;
+
+/** Overdue or due within a day: the rule that puts a follow-up under Needs you, read in the account's timezone. */
+export async function isFollowUpDue(tx: DbOrTx, application: Application) {
+	if (!application.followUpAt) return false;
+	const [user] = await tx
+		.select({ timezone: tables.user.timezone })
+		.from(tables.user)
+		.where(eq(tables.user.id, application.userId));
+	const at = followUpInstant(application, user?.timezone ?? "UTC") ?? application.followUpAt;
+	return needsAttention({ kind: "follow-up", at, note: "", overdue: false });
+}
+
 /** Caller holds user → application locks. Application fields own the follow-up; schedule is its delivery index. */
 export async function syncFollowUp(
 	tx: DbOrTx,

@@ -39419,7 +39419,7 @@
 			"post": {
 				"operationId": "logApplicationFollowUp",
 				"summary": "Log a completed follow-up",
-				"description": "Records contact now and restarts the no-reply clock for the current stage visit. Keeps stage dates and scheduled reminders. Requires authentication.",
+				"description": "Records contact now and restarts the no-reply clock for the current stage visit. A follow-up that is overdue or due within a day is cleared with its reminder, and its note is kept on the timeline entry; a later one stays. A saved application needs a due follow-up. Keeps stage dates. Requires authentication.",
 				"tags": [
 					"Applications"
 				],
