@@ -205,14 +205,14 @@ export function readReviewScore(answer: string): ReviewScore {
 const REASON_LINE = /^[\s*_`>#-]*reason[\s*_`]*:(.*)$/i;
 
 /**
- * The reason a reviewer gave for its interview answer: the `REASON:` line its prompt asks for after `INTERVIEW:`.
+ * The reason a reviewer gave for its interview answer: the `REASON:` line its prompt asks for right after `INTERVIEW:`.
  * Null when it has none. The rest of the answer is never read for it: that holds praise and advice too.
  */
 export function readReviewReason(answer: string): string | null {
-	let said = "";
-	for (const line of lines(answer.replace(TEMPLATE, "")))
-		said = INTERVIEW_LINE.test(line) ? "" : (REASON_LINE.exec(line)?.[1] ?? said);
-	const text = said
+	const written = lines(answer.replace(TEMPLATE, "")).filter((line) => line.trim());
+	const interview = written.findLastIndex((line) => INTERVIEW_LINE.test(line));
+	const closing = interview < 0 ? undefined : written[interview + 1];
+	const text = (REASON_LINE.exec(closing ?? "")?.[1] ?? "")
 		.replace(/\*\*|__|`/g, "")
 		.replace(/\s+/g, " ")
 		.trim();

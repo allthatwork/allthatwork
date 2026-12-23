@@ -131,7 +131,11 @@ describe("readReviewReason", () => {
 	it("never takes praise, advice or a doubt from the rest of the answer", () => {
 		expect(readReviewReason(answer(""))).toBeNull();
 		expect(readReviewReason(answer("\n\nThe scale is never named."))).toBeNull();
-		expect(readReviewReason(`**Interview:** Yes\n**Reason:** Strong made-up work.\n\n${answer("")}`)).toBeNull();
+		const praise = "**Reason:** Strong Kubernetes work with clear numbers.";
+		expect(readReviewReason(`**Interview:** Yes\n${praise}\n\n${answer("")}`)).toBeNull();
+		// No closing lines at all, which the build accepts after asking once more.
+		expect(readReviewReason(`**Fit:** 62%\n**Interview decision:** Maybe\n${praise}`)).toBeNull();
+		expect(readReviewReason(answer(`\n\n## Resume feedback\n\n${praise}`))).toBeNull();
 		expect(readReviewReason("")).toBeNull();
 	});
 
