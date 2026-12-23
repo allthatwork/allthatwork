@@ -92377,6 +92377,7 @@
 			"post": {
 				"operationId": "saveCareerStory",
 				"summary": "Save a career story",
+				"description": "Creates a story, or changes the one whose id you send. With an id, a part you leave out keeps its value, the application included; an empty text or list clears it, and applicationId null shares the story with every application. A new story without an applicationId is shared.",
 				"tags": [
 					"Career"
 				],
@@ -92397,7 +92398,7 @@
 												"type": "null"
 											}
 										],
-										"default": null
+										"description": "The application the story belongs to; null shares it with every application."
 									},
 									"title": {
 										"type": "string",
@@ -92421,13 +92422,11 @@
 									},
 									"result": {
 										"type": "string",
-										"maxLength": 4000,
-										"default": ""
+										"maxLength": 4000
 									},
 									"reflection": {
 										"type": "string",
-										"maxLength": 4000,
-										"default": ""
+										"maxLength": 4000
 									},
 									"factIds": {
 										"type": "array",
@@ -92435,8 +92434,7 @@
 										"items": {
 											"type": "string",
 											"minLength": 1
-										},
-										"default": []
+										}
 									},
 									"tags": {
 										"type": "array",
@@ -92445,11 +92443,11 @@
 											"type": "string",
 											"minLength": 1,
 											"maxLength": 100
-										},
-										"default": []
+										}
 									},
 									"id": {
-										"type": "string"
+										"type": "string",
+										"description": "The story to change; leave it out to create one."
 									}
 								},
 								"required": [
@@ -96618,7 +96616,7 @@
 			"patch": {
 				"operationId": "updateCareerOffer",
 				"summary": "Correct saved offer terms",
-				"description": "Corrects saved terms, or saves a new version when newVersion is true. `expected` is the copy being corrected; concurrent changes conflict. Supply the same newId and payload when retrying a new version after a lost response; a deleted version cannot be recreated by retrying.",
+				"description": "Corrects saved terms, or saves a new version when newVersion is true. `terms` replaces all of them: send them whole, since terms left out go back to their defaults. `expected` is the copy being corrected; concurrent changes conflict. Supply the same newId and payload when retrying a new version after a lost response; a deleted version cannot be recreated by retrying.",
 				"tags": [
 					"Career"
 				],
@@ -124804,7 +124802,7 @@
 			"put": {
 				"operationId": "directoryUpdateCompany",
 				"summary": "Update company",
-				"description": "Update company in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
+				"description": "Update company in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears a field that takes one.",
 				"tags": [
 					"Directory"
 				],
@@ -126258,7 +126256,7 @@
 			"put": {
 				"operationId": "directoryUpdateContact",
 				"summary": "Update contact",
-				"description": "Update contact in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears it.",
+				"description": "Update contact in the authenticated account's private directory. Send only what changes: a field left out keeps its value, and an empty text, empty list or null clears a field that takes one.",
 				"tags": [
 					"Directory"
 				],

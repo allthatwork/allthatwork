@@ -409,6 +409,20 @@ export const careerStoryInputSchema = careerScopeSchema.extend({
 });
 export type CareerStoryData = z.infer<typeof careerStoryInputSchema>;
 
+const storyParts = careerStoryInputSchema.shape;
+/** Saving a story: no defaults, so a save with an id keeps every part it leaves out, the application included. */
+export const careerStorySaveSchema = careerStoryInputSchema.extend({
+	id: z.string().optional().describe("The story to change; leave it out to create one."),
+	applicationId: storyParts.applicationId
+		.unwrap()
+		.optional()
+		.describe("The application the story belongs to; null shares it with every application."),
+	result: storyParts.result.unwrap().optional(),
+	reflection: storyParts.reflection.unwrap().optional(),
+	factIds: storyParts.factIds.unwrap().optional(),
+	tags: storyParts.tags.unwrap().optional(),
+});
+
 const validBonus = (terms: { variable: number | null; variablePercent?: number | null | undefined }) =>
 	terms.variable === null || terms.variablePercent == null;
 const bonusError = { message: "Enter a bonus amount or a percentage, not both.", path: ["variablePercent"] };

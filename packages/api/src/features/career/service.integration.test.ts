@@ -19,6 +19,7 @@ import {
 	EMPTY_WORKSPACE,
 	offerTermsSchema,
 	savedItemDataSchema,
+	careerStorySaveSchema,
 } from "@reactive-resume/schema/career";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
@@ -966,6 +967,46 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		expect(await applications.getById({ userId: "alice", id: "alice-app" })).toEqual(before);
 		expect(fixture.generate).not.toHaveBeenCalled();
 		expect(fixture.provider).not.toHaveBeenCalled();
+	});
+
+	it("keeps what a story's change leaves out, its application included, and clears or shares only what is sent", async () => {
+		const evidence = await fact("alice", "Restored the service in 20 minutes.", "alice-app");
+		const created = await service.saveStory("alice", story([evidence.id], "alice-app"));
+		// Through the API's own input, where the defaults came in.
+		const save = (fields: object) => {
+			const { id, ...input } = careerStorySaveSchema.parse({ id: created.id, ...fields });
+			return service.saveStory("alice", input, id);
+		};
+		const required = { title: "Outage", situation: "It failed.", task: "Restore it.", action: "Led the response." };
+
+		const renamed = await save(required);
+		expect(renamed).toMatchObject({ id: created.id, applicationId: "alice-app" });
+		expect(renamed.data).toEqual({ ...created.data, ...required });
+		expect(await service.stories({ userId: "alice" })).toEqual([]);
+
+		const cleared = await save({ ...required, result: "", tags: [] });
+		expect(cleared.data).toEqual({ ...created.data, ...required, result: "", tags: [] });
+
+		// Its private fact keeps it from being shared until the fact is left behind too.
+		await expect(save({ ...required, applicationId: null })).rejects.toMatchObject({ code: "BAD_REQUEST" });
+		const shared = await save({ ...required, applicationId: null, factIds: [] });
+		expect(shared).toMatchObject({ applicationId: null, data: { applicationId: null, factIds: [] } });
+
+		await expect(service.saveStory("bob", { ...required }, created.id)).rejects.toMatchObject({ code: "NOT_FOUND" });
+	});
+
+	it("creates a story from its required parts, shared and with the rest empty", async () => {
+		const { id, ...input } = careerStorySaveSchema.parse({
+			title: "Outage",
+			situation: "It failed.",
+			task: "Restore it.",
+			action: "Led the response.",
+		});
+		expect(id).toBeUndefined();
+		expect(await service.saveStory("alice", input)).toMatchObject({
+			applicationId: null,
+			data: { ...input, applicationId: null, result: "", reflection: "", factIds: [], tags: [] },
+		});
 	});
 
 	it("isolates accounts and application-private evidence until its owner explicitly shares it", async () => {

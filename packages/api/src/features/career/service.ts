@@ -30,7 +30,8 @@ import {
 	type careerFactInputSchema,
 	type resumeFactsReviewSchema,
 	type careerOfferInputSchema,
-	type careerStoryInputSchema,
+	careerStoryInputSchema,
+	type careerStorySaveSchema,
 	offerTermsSchema,
 	type OfferTerms,
 	type OutreachChannel,
@@ -73,7 +74,7 @@ import { contactedLine } from "./outreach";
 
 type Owned = { userId: string; applicationId?: string | null | undefined };
 type FactInput = z.infer<typeof careerFactInputSchema>;
-type StoryInput = z.infer<typeof careerStoryInputSchema>;
+type StoryInput = Omit<z.infer<typeof careerStorySaveSchema>, "id">;
 const hash = (text: string) => createHash("sha256").update(text).digest("hex");
 const retiredFactSourceKey = (id: string) => `${retiredFactKey}${hash(id)}`;
 
@@ -1541,16 +1542,39 @@ export const careerService = {
 			.orderBy(desc(tables.careerStory.updatedAt));
 	},
 	saveStory: async (userId: string, input: StoryInput, id?: string, expectedMemoryVersion?: string) => {
-		const application = await requireCareerApplication({ userId, applicationId: input.applicationId });
+		const saved = async (executor: DbOrTx) => {
+			if (!id) return undefined;
+			const [row] = await executor
+				.select()
+				.from(tables.careerStory)
+				.where(
+					and(
+						eq(tables.careerStory.id, id),
+						eq(tables.careerStory.userId, userId),
+						availableApplicationContext(userId, tables.careerStory.applicationId),
+					),
+				);
+			if (!row) throw new ORPCError("NOT_FOUND");
+			return row;
+		};
+		// What a change leaves out keeps its value; the application is known before the lock, and checked again under it.
+		const before = await saved(db);
+		const applicationId = input.applicationId === undefined ? (before?.applicationId ?? null) : input.applicationId;
+		const application = await requireCareerApplication({ userId, applicationId });
 		return db.transaction(async (tx) => {
 			await lockUser(tx, userId);
 			if (application) await assertApplicationVersion(tx, userId, application);
 			if (expectedMemoryVersion && expectedMemoryVersion !== (await memoryVersion(userId, tx)))
 				throw new ORPCError("CONFLICT", { message: "Career memory changed. Start a fresh reply." });
-			const facts = await requireFacts({ userId, applicationId: input.applicationId }, input.factIds, tx);
+			const current = await saved(tx);
+			if (input.applicationId === undefined && (current?.applicationId ?? null) !== applicationId)
+				throw new ORPCError("CONFLICT", { message: "This story changed. Read it again before saving." });
+			const sent = Object.fromEntries(Object.entries(input).filter(([, value]) => value !== undefined));
+			const data = careerStoryInputSchema.parse({ ...current?.data, ...sent, applicationId });
+			const facts = await requireFacts({ userId, applicationId }, data.factIds, tx);
 			const values = {
-				applicationId: input.applicationId,
-				data: input,
+				applicationId,
+				data,
 				updatedAt: new Date(Math.max(Date.now(), ...facts.map((fact) => fact.updatedAt.getTime()))),
 			};
 			const [row] = id
