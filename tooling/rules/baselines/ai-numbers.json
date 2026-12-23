@@ -19,7 +19,7 @@
 	"packages/api/src/features/ai/router.ts": 3,
 	"packages/api/src/features/ai/service.ts": 23,
 	"packages/api/src/features/applications/ai.ts": 24,
-	"packages/api/src/features/applications/posting.ts": 3,
+	"packages/api/src/features/applications/posting.ts": 2,
 	"packages/api/src/features/applications/prepare.ts": 3,
 	"packages/api/src/features/applications/resume-review.ts": 1,
 	"packages/api/src/features/career/generate.ts": 7,
