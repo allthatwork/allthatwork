@@ -656,7 +656,7 @@ const ApplicationRow = memo(function ApplicationRow({
 				<div className="flex min-w-0 items-center gap-3">
 					{mark}
 					{/* The role has the whole width, so a long one stays readable beside more columns. The company's line takes
-					    what it needs; the tags follow it in the room that's left, and the ones that don't fit are left out. */}
+					    what it needs; the tags follow it in the room that's left, and the ones that don't fit are counted. */}
 					<div className="grid min-w-0 flex-1 grid-cols-[fit-content(100%)_minmax(0,1fr)] items-center">
 						{openButton}
 						<TagChips
