@@ -798,8 +798,13 @@ describe("the steps after triage", () => {
 	it("check the staged fit when triage changed the draft", async () => {
 		const triaged = { round: 1, changed: true, draft: build.draft, operationIds: [] };
 		const { mechanicalChecks } = await import("./mechanical");
-		const checked = await outputOf(mechanicalTriage(after(triaged)));
-		expect(checked).toEqual(mechanicalChecks(build.setup, fit));
+		const keywords = [{ term: "falconry", wording: "birds", present: true }];
+		const step = after(triaged);
+		const draft = { ...build.draftStep, targeting: { ...build.draftStep.targeting, keywords } };
+		step.inputs = { ...step.inputs, draft };
+		const checked = await outputOf(mechanicalTriage(step));
+		expect(checked).toEqual(mechanicalChecks(build.setup, fit, keywords));
+		expect(checked).toMatchObject({ unnamed: [{ term: "falconry", missing: ["falconry"], wording: "birds" }] });
 		expect(checked).not.toEqual({ gaps: ["made-up"], lexicalMisses: [] });
 	});
 

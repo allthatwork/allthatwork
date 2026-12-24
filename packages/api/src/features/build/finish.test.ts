@@ -349,6 +349,50 @@ it("counts the note's rounds from 1 on a job with four saved rounds, and the row
 	}
 });
 
+it("finishes and delivers a run saved before the page was checked for the keyword map", () => {
+	const { setup, draftStep, draft } = fixture(3);
+	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
+	const skipped = { skipped: "round 5's triage changed nothing" };
+	const keywords = [{ term: "monitoring, logging, and alerting", wording: "monitors and logs", present: true }];
+	const fit = {
+		draft,
+		pageText: ["Ran made-up monitors and logs."],
+		measure: { checks: { length: { pageCount: 2, targetPages: 2, lastPageFill: 0.9 } } },
+		moves: [],
+		tries: 0,
+		writtenBy: [],
+	};
+	const inputs = {
+		setup: { ...setup, timezone: "UTC" },
+		draft: { ...draftStep, targeting: { ...draftStep.targeting, keywords } },
+		fit_draft: fit,
+		// Saved without `unnamed`.
+		mechanical_draft: { ats: { error: "a" }, jobMatch: { error: "b" }, gaps: [], lexicalMisses: [] },
+		fit_editor: fit,
+		review_1: { round: 5, reviewOnly: false, reviewers: [{ ...row, independent: true }] },
+		triage_1: skipped,
+		review_2: skipped,
+	};
+	const { output } = finish(inputs);
+	const now = "| monitoring, logging, and alerting | monitors and logs | in other words |";
+	expect(output.targetingNotes).toContain(now);
+	const deliver = (targetingNotes: string, change: object = {}) =>
+		deliveryError(new Map(Object.entries({ ...inputs, finish: { ...output, targetingNotes, ...change } })), {
+			targetingReviews: [],
+			targetingNotes: null,
+		});
+	expect(deliver(output.targetingNotes)).toBeNull();
+	// The note as it was composed then, with the writer's own word, and one from before the rounds were counted too.
+	const before = output.targetingNotes.replace(now, now.replace("in other words", "yes"));
+	const oldRounds = before.replace("Reviews (round 1)", "Reviews (round 5)").replace("round 1's", "round 5's");
+	const refused = "The saved package no longer matches its reviews.";
+	for (const note of [before, oldRounds]) {
+		expect(deliver(note)).toBeNull();
+		expect(deliver(note, { targetingReviews: [] })).toBe(refused);
+	}
+	expect(deliver(output.targetingNotes.replace(now, now.replace("in other words", "no")))).toBe(refused);
+});
+
 it("names the job in both notifications and explains the failure", () => {
 	const job = { company: "Fictional Arcade", role: "Engineer" };
 	expect(noticeText({ ...job, type: "build-done" })).toEqual({
