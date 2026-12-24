@@ -1,9 +1,13 @@
+import type { RuleSetting } from "./rules-store";
+import type { ResumeRules } from "./use-resume-rules";
 import type { ReactNode } from "react";
+import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { useId, useLayoutEffect, useRef } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { cn } from "@reactive-resume/utils/style";
+import { getReadableErrorMessage } from "@/libs/error-message";
 
 /** Runs when the page is left with the field or row still open, which gives no blur. */
 export function useOnLeave(leave: () => unknown) {
@@ -15,14 +19,24 @@ export function useOnLeave(leave: () => unknown) {
 	useLayoutEffect(() => () => void latest.current(), []);
 }
 
-type ChangedElsewhereProps = { onLoad: () => void };
+type NotSavedProps = { rules: ResumeRules; setting: RuleSetting };
 
-/** Under a setting whose edit isn't written because it changed somewhere else too. */
-export function ChangedElsewhere({ onLoad }: ChangedElsewhereProps) {
+/** Under a setting whose edit isn't sent: it changed somewhere else too, or the server refused it. */
+export function NotSaved({ rules, setting }: NotSavedProps) {
+	if (!rules.blocked.has(setting)) return null;
+	const reason = rules.blocked.get(setting);
 	return (
 		<p role="alert" className="t-small text-warn-text">
-			<Trans>This changed somewhere else, so yours isn't saved.</Trans>{" "}
-			<button type="button" onClick={onLoad} className="rounded-xs font-medium text-accent-text hover:underline">
+			{reason ? (
+				getReadableErrorMessage(reason, t`The server didn't take this value.`)
+			) : (
+				<Trans>This changed somewhere else, so yours isn't saved.</Trans>
+			)}{" "}
+			<button
+				type="button"
+				onClick={() => rules.store.discard(setting)}
+				className="rounded-xs font-medium text-accent-text hover:underline"
+			>
 				<Trans>Use the saved value</Trans>
 			</button>
 		</p>

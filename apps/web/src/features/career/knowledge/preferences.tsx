@@ -195,8 +195,8 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	const saveState: SaveState =
 		failed || rules.saveState === "failed"
 			? "failed"
-			: rules.saveState === "changed"
-				? "changed"
+			: rules.saveState === "blocked"
+				? "blocked"
 				: dirty || rules.saveState === "saving"
 					? "saving"
 					: justNow || rules.saveState === "just-now"

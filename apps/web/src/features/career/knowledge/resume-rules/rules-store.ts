@@ -31,10 +31,8 @@ type RulesState = {
 	/** The set as last read or written: what a save says it expects. Undefined until it has loaded. */
 	stored: ResumeRules | undefined;
 	shown: Shown | undefined;
-	/** What was edited here and isn't stored yet. */
-	unsaved: ReadonlySet<RuleKey>;
-	/** The unsaved ones that changed somewhere else too: never written, and shown until the saved version is loaded. */
-	changedElsewhere: ReadonlySet<RuleKey>;
+	/** The edits that aren't sent: the server's refusal, or null when the same thing changed somewhere else too. */
+	blocked: ReadonlyMap<RuleKey, unknown>;
 	/** A base resume that reads as none since this page showed it: it went to Trash or was deleted. */
 	lostBase: string | null;
 	saving: boolean;
@@ -47,13 +45,16 @@ type RulesApi = {
 	save: (rules: ResumeRules, expected: ResumeRules) => Promise<unknown>;
 	/** Whether a resume the server refused can't be the base any more. */
 	isGone: (resumeId: string) => Promise<boolean>;
+	/** What the server has now, after a save or a read of the store's own. */
 	onStored: (rules: ResumeRules) => Promise<unknown>;
 	onFailed: (error: unknown) => void;
 	onBaseRefused: () => void;
-	/** Something edited here changed somewhere else, so it isn't written. */
-	onChangedElsewhere: () => void;
+	/** Saving is over and some edits are still blocked. */
+	onBlocked: () => void;
 };
 
+/** How often in a row a save is made again because the rules changed in between. */
+const CONFLICT_RETRIES = 3;
 const KEYS = resumeRulesSchema.keyof().options;
 const isList = (key: RuleKey): key is RuleList => key in RULE_LIMITS;
 const refusedWith = (error: unknown, code: string) => error instanceof ORPCError && error.code === code;
@@ -71,122 +72,135 @@ export type RulesStore = ReturnType<typeof createRulesStore>;
 
 /**
  * The resume rules on one screen. The API replaces the whole set, so every save says which set it was made from and the
- * server refuses it when that isn't the stored one any more. Then the stored set is loaded: an edit whose own setting or
- * list is still as it was goes on top of it, and any other edit isn't written.
+ * server refuses it when that isn't the stored one any more. After a refusal or a lost answer the stored set is read
+ * again before anything else is sent, or called saved: an edit whose own setting or list is still as it was goes on top
+ * of it, and any other edit isn't sent.
  */
 export function createRulesStore(api: RulesApi) {
 	let state: RulesState = {
 		stored: undefined,
 		shown: undefined,
-		unsaved: new Set(),
-		changedElsewhere: new Set(),
+		blocked: new Map(),
 		lostBase: null,
 		saving: false,
 		failed: false,
 		savedAt: null,
 	};
+	/** The save made from `state.stored` that may or may not have gone through. */
+	let attempt: { sent: ResumeRules; keys: RuleKey[] } | null = null;
 	const listeners = new Set<() => void>();
-	const writable = () => [...state.unsaved].filter((key) => !state.changedElsewhere.has(key));
+	const isEdited = (key: RuleKey) =>
+		state.stored !== undefined && state.shown !== undefined && !isEqual(valueOf(state.shown, key), state.stored[key]);
+	const waiting = () => KEYS.filter((key) => isEdited(key) && !state.blocked.has(key));
+	const isDone = () => !attempt && waiting().length === 0;
 	const set = (patch: Partial<RulesState>) => {
 		state = { ...state, ...patch };
-		// A reload can show that the failed save went through after all.
-		if (state.failed && writable().length === 0) state = { ...state, failed: false };
+		state.blocked = new Map([...state.blocked].filter(([key]) => isEdited(key)));
+		if (isDone()) state.failed = false;
 		for (const listener of listeners) listener();
 	};
-	/** Sets sent without an answer: finding one's value stored means that save went through. */
-	let unanswered: ResumeRules[] = [];
 
-	/** Takes over what is stored now, keeping what was edited here on screen. */
+	/** Takes over what is stored now, which settles the attempt. What was edited here stays on screen. */
 	const load = (stored: ResumeRules) => {
 		const before = state.stored;
 		const shown: Record<string, unknown> = { ...state.shown };
-		const unsaved = new Set(state.unsaved);
-		const changedElsewhere = new Set(state.changedElsewhere);
+		const blocked = new Map(state.blocked);
+		let { lostBase } = state;
 		for (const key of KEYS) {
-			const unchanged = before && isEqual(before[key], stored[key]);
-			if (!state.shown || !unsaved.has(key)) {
-				if (!unchanged) shown[key] = show(stored, key);
-			} else if (isEqual(valueOf(state.shown, key), stored[key])) {
-				unsaved.delete(key);
-				changedElsewhere.delete(key);
-			} else if (!unchanged && !unanswered.some((sent) => isEqual(sent[key], stored[key]))) changedElsewhere.add(key);
+			const sent = attempt?.keys.includes(key) ? attempt.sent[key] : undefined;
+			if (before && isEqual(before[key], stored[key])) continue;
+			if (sent === undefined && !isEdited(key)) {
+				if (key === "baseResumeId" && before?.[key] && !stored[key]) lostBase = before[key];
+				shown[key] = show(stored, key);
+			} else if (!isEqual(sent, stored[key])) blocked.set(key, null);
 		}
-		const lostBase = before?.baseResumeId && !stored.baseResumeId ? before.baseResumeId : state.lostBase;
-		const more = changedElsewhere.size > state.changedElsewhere.size;
-		set({ stored, shown: shown as Shown, unsaved, changedElsewhere, lostBase });
-		if (more) api.onChangedElsewhere();
+		attempt = null;
+		set({ stored, shown: shown as Shown, blocked, lostBase });
+	};
+	const settle = async (stored: ResumeRules) => {
+		load(stored);
+		await api.onStored(stored);
 	};
 
-	const without = (keys: ReadonlySet<RuleKey>, key: RuleKey) => new Set([...keys].filter((other) => other !== key));
 	/** Drops this screen's version of a setting or list and shows the stored one. */
 	const discard = (key: RuleKey) => {
 		if (!state.stored || !state.shown) return;
-		set({
-			shown: { ...state.shown, [key]: show(state.stored, key) },
-			unsaved: without(state.unsaved, key),
-			changedElsewhere: without(state.changedElsewhere, key),
-		});
+		if (attempt) attempt.keys = attempt.keys.filter((other) => other !== key);
+		set({ shown: { ...state.shown, [key]: show(state.stored, key) } });
+	};
+
+	/** Sent on its own, this one was still refused. A newer version on screen gets its own try. */
+	const refuse = async (key: RuleKey, sent: ResumeRules, error: unknown) => {
+		const base = key === "baseResumeId" ? sent[key] : null;
+		const isGone = base !== null && (await api.isGone(base));
+		if (!state.shown || !isEqual(valueOf(state.shown, key), sent[key])) return;
+		if (!isGone) return set({ blocked: new Map([...state.blocked, [key, error]]) });
+		discard(key);
+		set({ lostBase: base });
+		api.onBaseRefused();
 	};
 
 	const write = async () => {
-		const { stored: expected, shown } = state;
-		if (!expected || !shown) return;
-		const keys = writable();
-		const rules: ResumeRules = { ...expected, ...Object.fromEntries(keys.map((key) => [key, valueOf(shown, key)])) };
-		if (!isEqual(rules, expected)) {
-			unanswered.push(rules);
+		let conflicts = 0;
+		// After a refusal, one at a time: that tells which one the server won't take.
+		let most = KEYS.length;
+		while (!isDone()) {
+			if (attempt) await settle(await api.read());
+			const { stored, shown } = state;
+			const keys = waiting().slice(0, most);
+			const [key] = keys;
+			if (!stored || !shown || !key) continue;
+			const sent: ResumeRules = { ...stored, ...Object.fromEntries(keys.map((one) => [one, valueOf(shown, one)])) };
+			attempt = { sent, keys };
 			try {
-				await api.save(rules, expected);
+				await api.save(sent, stored);
 			} catch (error) {
-				if (refusedWith(error, "CONFLICT")) {
-					const current = await api.read();
-					// Refused for a set that reads the same: trying again would never end.
-					if (isEqual(current, expected)) throw error;
-					load(current);
-					unanswered = [];
-					return;
-				}
-				const base = keys.includes("baseResumeId") ? rules.baseResumeId : null;
-				if (!refusedWith(error, "BAD_REQUEST") || !base || !(await api.isGone(base))) throw error;
-				unanswered.pop();
-				discard("baseResumeId");
-				set({ lostBase: base });
-				return api.onBaseRefused();
+				if (refusedWith(error, "CONFLICT") && conflicts++ < CONFLICT_RETRIES) continue;
+				if (!refusedWith(error, "BAD_REQUEST")) throw error;
+				attempt = null;
+				if (keys.length === 1) await refuse(key, sent, error);
+				most = 1;
+				continue;
 			}
-			unanswered = [];
+			conflicts = 0;
+			await settle(sent);
 		}
-		// What was edited again during the save is still unsaved.
-		const now = state.shown ?? shown;
-		const done = keys.filter((key) => isEqual(valueOf(now, key), rules[key]));
-		set({ stored: rules, unsaved: new Set([...state.unsaved].filter((key) => !done.includes(key))) });
-		await api.onStored(rules);
 	};
-
 	const save = async () => {
-		if (state.saving || writable().length === 0) return;
-		set({ saving: true, failed: false });
-		try {
-			while (writable().length > 0) await write();
-			set({ saving: false, savedAt: Date.now() });
-		} catch (error) {
-			set({ saving: false, failed: true });
-			api.onFailed(error);
+		if (state.saving) return;
+		if (!isDone()) {
+			set({ saving: true, failed: false });
+			try {
+				await write();
+				set({ saving: false, savedAt: Date.now() });
+			} catch (error) {
+				set({ saving: false, failed: true });
+				api.onFailed(error);
+			}
 		}
+		if (state.blocked.size > 0) api.onBlocked();
 	};
 
-	const edit = (key: RuleKey, value: unknown) => {
+	/** An edit made from a value that isn't the one on screen any more is stale: it's shown, but not sent. */
+	const edit = (key: RuleKey, value: unknown, isStale = false) => {
 		if (!state.shown) return;
-		set({ shown: { ...state.shown, [key]: value }, unsaved: new Set([...state.unsaved, key]) });
+		const blocked = new Map(state.blocked);
+		if (isStale) blocked.set(key, null);
+		// What the server refused gets another try once it's edited.
+		else if (blocked.get(key)) blocked.delete(key);
+		set({ shown: { ...state.shown, [key]: value }, blocked });
 		void save();
 	};
 	const rowsOf = <K extends RuleList>(list: K) => (state.shown?.[list] ?? []) as readonly Row<RuleItem<K>>[];
-	const has = (list: RuleList, id: string) => present<unknown>(rowsOf(list)).some((row) => row.id === id);
+	const rowOf = (list: RuleList, id: string) => present<unknown>(rowsOf(list)).find((row) => row.id === id);
 	const isFull = (list: RuleList) => present<unknown>(rowsOf(list)).length >= RULE_LIMITS[list];
-	const swap = (list: RuleList, next: Row<unknown>) =>
+	const swap = (list: RuleList, next: Row<unknown>) => {
+		const rows: readonly Row<unknown>[] = rowsOf(list);
 		edit(
 			list,
-			rowsOf(list).map((row): Row<unknown> => (row.id === next.id ? next : row)),
+			rows.map((row) => (row.id === next.id ? next : row)),
 		);
+	};
 
 	return {
 		get: () => state,
@@ -198,17 +212,16 @@ export function createRulesStore(api: RulesApi) {
 		isWatched: () => listeners.size > 0,
 		save,
 		discard,
-		/** A fresh copy from a background read. A save under way brings its own. */
+		/** A fresh copy from a background read. A save that isn't settled reads its own: this one may be from before it. */
 		refresh: (stored: ResumeRules) => {
-			if (!state.saving) load(stored);
+			if (!state.saving && !attempt) load(stored);
 		},
 		/** Sets a setting that read as `from` when the user started: one that changed since isn't written over. */
 		setSetting: <K extends RuleSetting>(key: K, value: ResumeRules[K], from: ResumeRules[K]) => {
 			const now = state.shown?.[key];
 			if (now === undefined || Object.is(value, from) || Object.is(value, now)) return;
-			if (!Object.is(now, from)) set({ changedElsewhere: new Set([...state.changedElsewhere, key]) });
 			if (key === "baseResumeId") set({ lostBase: null });
-			edit(key, value);
+			edit(key, value, !Object.is(now, from));
 		},
 		/** False when the list is full. */
 		add: <K extends RuleList>(list: K, value: RuleItem<K>) => {
@@ -217,10 +230,10 @@ export function createRulesStore(api: RulesApi) {
 			return true;
 		},
 		replace: <K extends RuleList>(list: K, id: string, value: RuleItem<K>) => {
-			if (has(list, id)) swap(list, { id, value });
+			if (rowOf(list, id)) swap(list, { id, value });
 		},
 		remove: (list: RuleList, id: string) => {
-			const row = present<unknown>(rowsOf(list)).find((entry) => entry.id === id);
+			const row = rowOf(list, id);
 			if (row) swap(list, { ...row, removed: true });
 		},
 		/** Undo of a removal, which only works while the list it came from is still on screen and has room. */
@@ -233,11 +246,11 @@ export function createRulesStore(api: RulesApi) {
 		},
 		/** Puts a row in the place of another one. */
 		move: (list: RuleList, id: string, to: string) => {
-			if (id === to || !has(list, id) || !has(list, to)) return;
-			const rows = [...rowsOf(list)];
-			const place = (wanted: string) => rows.findIndex((row) => row.id === wanted);
-			const target = place(to);
-			edit(list, rows.toSpliced(place(id), 1).toSpliced(target, 0, ...rows.filter((row) => row.id === id)));
+			const moving = rowOf(list, id);
+			if (id === to || !moving || !rowOf(list, to)) return;
+			const rows: readonly Row<unknown>[] = rowsOf(list);
+			const target = rows.findIndex((row) => row.id === to);
+			edit(list, rows.filter((row) => row !== moving).toSpliced(target, 0, moving));
 		},
 	};
 }

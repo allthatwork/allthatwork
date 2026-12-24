@@ -33,6 +33,7 @@ import { SaveStatus } from "../save-status";
 import { useOnLeave } from "./field";
 import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { dndContextProps } from "@/libs/dnd";
+import { getReadableErrorMessage } from "@/libs/error-message";
 
 /** How a row reads: its own words, a quiet line under them, and whether the words are a pattern. */
 export type RuleRow = { title: string; subtitle?: string; code?: boolean; strong?: boolean };
@@ -81,6 +82,8 @@ export function RuleSheet<K extends RuleList>({
 	editor,
 }: RuleSheetProps<K>) {
 	const { store } = rules;
+	const reason = rules.blocked.get(list);
+	const refusal = reason ? getReadableErrorMessage(reason, t`The server didn't take this list.`) : null;
 	const [editing, setEditing] = useState<Editing<RuleItem<K>> | null>(null);
 	const [announcement, setAnnouncement] = useState("");
 	const handle = useRef<RuleEditorHandle>(null);
@@ -218,16 +221,20 @@ export function RuleSheet<K extends RuleList>({
 					<SheetDescription>{description}</SheetDescription>
 				</SheetHeader>
 				<div ref={body} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 sm:px-6">
-					{rules.changedElsewhere.has(list) && (
+					{rules.blocked.has(list) && (
 						<div
 							role="alert"
 							className="mb-3 grid justify-items-start gap-2 rounded-lg bg-sunken p-3 t-small text-ink-2"
 						>
 							<p>
-								<Trans>
-									This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you
-									load the saved list.
-								</Trans>
+								{refusal ? (
+									<Trans>What you changed here isn't saved. {refusal} Change it, or load the saved list.</Trans>
+								) : (
+									<Trans>
+										This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you
+										load the saved list.
+									</Trans>
+								)}
 							</p>
 							<Button
 								variant="secondary"

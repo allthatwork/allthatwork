@@ -60,7 +60,10 @@ vi.mock("@tanstack/react-router", async (original) => ({
 	useRouteContext: () => ({ session: { user: { id: "rules-test-user" } } }),
 	Link: ({ children }: { children: ReactNode }) => <a href="#test-link">{children}</a>,
 }));
-vi.mock("@/libs/error-message", () => ({ toastError: server.toastError }));
+vi.mock("@/libs/error-message", async (original) => ({
+	...(await original<typeof import("@/libs/error-message")>()),
+	toastError: server.toastError,
+}));
 vi.mock("@/features/applications/queries", () => ({
 	applicationsListQueryOptions: () => ({ queryKey: ["applications"], queryFn: async () => [], retry: false }),
 }));
@@ -137,7 +140,10 @@ function mount() {
 		</QueryClientProvider>
 	);
 	page = render(inside(<PreferencesPage />));
-	return { leave: () => page.rerender(inside(<p>Another page</p>)) };
+	return {
+		leave: () => page.rerender(inside(<p>Another page</p>)),
+		back: () => page.rerender(inside(<PreferencesPage />)),
+	};
 }
 /** Opens Preferences and waits for the rules. */
 async function open(rules: object = {}) {
@@ -586,10 +592,12 @@ describe("what broke the first version", () => {
 		await open();
 		server.save.mockRejectedValueOnce(new ORPCError("BAD_REQUEST", { message: "Input validation failed" }));
 		await start("Cloud resume");
-		await screen.findByText("Not saved");
+		expect(await screen.findByText("Input validation failed")).toBeVisible();
 		expect(startFrom()).toHaveTextContent("Cloud resume");
 		expect(screen.queryByText(/in Trash or was deleted/)).toBeNull();
-		press("Retry");
+		press("Use the saved value");
+		expect(startFrom()).toHaveTextContent("Dorel chooses");
+		await start("Cloud resume");
 		await waitFor(() => expect(stored().baseResumeId).toBe("cloud"));
 	});
 
@@ -604,6 +612,162 @@ describe("what broke the first version", () => {
 		await act(() => new Promise((resolve) => setTimeout(resolve, 2100)));
 		expect(stored().earliestRole).toBe("2018-01");
 		expect(earliest()).toHaveDisplayValue("Jan 2018");
+	});
+});
+
+/** The next save is stored, but its answer never arrives. */
+const loseAnswer = () =>
+	server.save.mockImplementationOnce(async (input: unknown) => {
+		await saveRules(input);
+		throw new Error("Connection lost");
+	});
+const addRule = (text: string) => {
+	press("Add rule");
+	write("Rule", text);
+	press("Done");
+};
+const RULES = "Rules in your words";
+
+describe("what broke the second version", () => {
+	it("A: keeps a rule put back elsewhere after a save whose answer was lost", async () => {
+		await open({ notes: ["A", "B"] });
+		loseAnswer();
+		leaveField(lastPage(), "70");
+		await screen.findByText("Not saved");
+		server.rules = { ...server.rules, notes: ["A"] };
+		await refetch();
+		server.rules = { ...server.rules, notes: ["A", "B"] };
+		await sheet(RULES);
+		addRule("C");
+		await settled();
+		expect(stored()).toMatchObject({ notes: ["A", "B", "C"], lastPageFill: 0.7 });
+	});
+
+	it("B: stores an Undo after a removal whose answer was lost", async () => {
+		await open({ notes: ["A", "B"] });
+		await sheet(RULES);
+		loseAnswer();
+		press("Remove B");
+		await screen.findAllByText("Not saved");
+		expect(stored().notes).toEqual(["A"]);
+		fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+		await settled();
+		expect(stored().notes).toEqual(["A", "B"]);
+	});
+
+	it("B: stores a setting put back after a save whose answer was lost", async () => {
+		await open({ lastPageFill: 0.6 });
+		loseAnswer();
+		leaveField(lastPage(), "70");
+		await screen.findByText("Not saved");
+		leaveField(lastPage(), "60");
+		await settled();
+		expect(stored().lastPageFill).toBe(0.6);
+	});
+
+	it("C: keeps a resume chosen while an earlier choice was being refused", async () => {
+		await open();
+		const go = holdSave();
+		await start("Cloud resume");
+		await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
+		put("cloud", "trashed");
+		await start("Platform resume");
+		go();
+		await waitFor(() => expect(stored().baseResumeId).toBe("platform"));
+		expect(startFrom()).toHaveTextContent("Platform resume");
+		expect(screen.queryByText(/in Trash or was deleted/)).toBeNull();
+	});
+
+	it("D: refuses a second limit for a section that got one while the row was open", async () => {
+		await open({ wordCaps: [{ section: "summary", words: 60 }] });
+		const dialog = await sheet("Word limits");
+		press("Remove Summary");
+		press("Add limit");
+		const words = () => within(dialog).getByRole("spinbutton", { name: "At most" });
+		fireEvent.change(words(), { target: { value: "90" } });
+		fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+		await within(dialog).findByRole("button", { name: "Edit Summary" });
+		const section = within(dialog).getByRole("combobox", { name: "Section" });
+		expect(section).toHaveDisplayValue("Summary");
+		press("Done");
+		expect(section).toHaveAccessibleDescription("This section already has a limit. Choose another one.");
+		expect(words()).toHaveDisplayValue("90");
+		fireEvent.change(section, { target: { value: "skills" } });
+		press("Done");
+		await waitFor(() =>
+			expect(stored().wordCaps).toEqual([
+				{ section: "summary", words: 60 },
+				{ section: "skills", words: 90 },
+			]),
+		);
+	});
+
+	it("E: says what the server refused, saves every other edit, and takes another try", async () => {
+		await open(EVERYTHING);
+		server.save.mockImplementation(async (input: { notes: string[] }) => {
+			if (input.notes.includes("Refused"))
+				throw new ORPCError("BAD_REQUEST", { data: { issues: [{ message: "The server can't store this." }] } });
+			return saveRules(input);
+		});
+		const go = holdSave();
+		leaveField(earliest(), "2016");
+		await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
+		const dialog = await sheet(RULES);
+		addRule("Refused");
+		press("Close");
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: RULES })).toBeNull());
+		// Made together with the refused one, and after it.
+		leaveField(lastPage(), "70");
+		go();
+		await waitFor(() => expect(stored()).toMatchObject({ earliestRole: "2016-01", lastPageFill: 0.7 }));
+		leaveField(lastPage(), "75");
+		await waitFor(() => expect(stored().lastPageFill).toBe(0.75));
+		expect(stored().notes).toEqual(EVERYTHING.notes);
+		expect(screen.getByText("Not saved")).toBeVisible();
+		expect(dialog).not.toBeInTheDocument();
+		const again = await sheet(RULES);
+		expect(within(again).getByRole("alert")).toHaveTextContent("The server can't store this.");
+		expect(rowTitles()).toEqual([...EVERYTHING.notes, "Refused"]);
+		press("Edit Refused");
+		write("Rule", "Taken");
+		press("Done");
+		await waitFor(() => expect(stored().notes).toEqual([...EVERYTHING.notes, "Taken"]));
+		expect(within(again).queryByRole("alert")).toBeNull();
+		addRule("Refused");
+		fireEvent.click(await screen.findByRole("button", { name: "Load the saved list" }));
+		expect(rowTitles()).toEqual([...EVERYTHING.notes, "Taken"]);
+		expect(screen.queryByText("Not saved")).toBeNull();
+	});
+
+	it("F: stops after three conflicts in a row, keeps the edit and offers Retry", async () => {
+		await open(EVERYTHING);
+		server.save.mockImplementation(async () => {
+			const calls = server.save.mock.calls.length;
+			// Without a limit this would never end.
+			if (calls > 20) throw new Error("Still trying");
+			server.rules = { ...server.rules, notes: [`Changed ${calls}`] };
+			throw new ORPCError("CONFLICT");
+		});
+		leaveField(lastPage(), "70");
+		await screen.findByText("Not saved");
+		expect(server.save).toHaveBeenCalledTimes(4);
+		expect(lastPage()).toHaveDisplayValue("70");
+		server.save.mockImplementation(saveRules);
+		press("Retry");
+		await waitFor(() => expect(stored()).toEqual({ ...EVERYTHING, notes: ["Changed 4"], lastPageFill: 0.7 }));
+	});
+
+	it("G: shows what a conflict brought in when the page is opened again", async () => {
+		const { leave, back } = await open({ notes: ["A"] });
+		await sheet(RULES);
+		server.rules = { notes: ["B", "A"] };
+		press("Remove A");
+		await screen.findByText(/^This list changed somewhere else, so what you changed/);
+		leave();
+		server.read.mockImplementation(() => new Promise(() => {}));
+		back();
+		await sheet(RULES);
+		expect(rowTitles()).toEqual(["B", "A"]);
 	});
 });
 
@@ -978,9 +1142,7 @@ describe("a save never loses a rule", () => {
 		await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
 		server.rules = { ...EVERYTHING, notes: [] };
 		go();
-		expect(
-			await screen.findByText("Your resume rules changed somewhere else, so your last change isn't saved."),
-		).toBeVisible();
+		expect(await screen.findByText("Some changes to your resume rules aren't saved.")).toBeVisible();
 		expect(stored().notes).toEqual([]);
 	});
 

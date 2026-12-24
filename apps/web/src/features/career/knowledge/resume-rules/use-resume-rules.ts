@@ -61,12 +61,9 @@ export function useResumeRules() {
 			},
 			onBaseRefused: () =>
 				toast.add({ type: "error", description: t`That resume is in Trash or was deleted. Pick another one.` }),
-			onChangedElsewhere: () => {
-				if (!store.isWatched())
-					toast.add({
-						type: "error",
-						description: t`Your resume rules changed somewhere else, so your last change isn't saved.`,
-					});
+			onBlocked: () => {
+				if (!store.isWatched() && generation === getAccountGeneration())
+					toast.add({ type: "error", description: t`Some changes to your resume rules aren't saved.` });
 			},
 		});
 		return store;
@@ -85,8 +82,8 @@ export function useResumeRules() {
 
 	const saveState: SaveState = state.failed
 		? "failed"
-		: state.changedElsewhere.size > 0
-			? "changed"
+		: state.blocked.size > 0
+			? "blocked"
 			: state.saving
 				? "saving"
 				: state.savedAt !== null && now.getTime() - state.savedAt < 60_000

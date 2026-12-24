@@ -10,7 +10,7 @@ import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { ASSISTANT_NAME } from "@reactive-resume/utils/brand";
 import { CareerLoadError, CareerLoading } from "../../load-state";
-import { ChangedElsewhere, NumberBox, RuleField, useOnLeave } from "./field";
+import { NotSaved, NumberBox, RuleField, useOnLeave } from "./field";
 import {
 	ClaimEditor,
 	claimRow,
@@ -165,9 +165,7 @@ function StartFrom({ rules, baseId }: StartFromProps) {
 					</span>
 				</p>
 			)}
-			{rules.changedElsewhere.has("baseResumeId") && (
-				<ChangedElsewhere onLoad={() => rules.store.discard("baseResumeId")} />
-			)}
+			<NotSaved rules={rules} setting="baseResumeId" />
 			{library.isError && (
 				<p role="alert" className="t-small text-danger-text">
 					<Trans>Couldn't load your resumes.</Trans>{" "}
@@ -223,9 +221,7 @@ function EarliestRole({ rules, saved }: EarliestRoleProps) {
 					/>
 				)}
 			</RuleField>
-			{rules.changedElsewhere.has("earliestRole") && (
-				<ChangedElsewhere onLoad={() => rules.store.discard("earliestRole")} />
-			)}
+			<NotSaved rules={rules} setting="earliestRole" />
 		</div>
 	);
 }
@@ -274,9 +270,7 @@ function LastPage({ rules, saved }: LastPageProps) {
 					/>
 				)}
 			</RuleField>
-			{rules.changedElsewhere.has("lastPageFill") && (
-				<ChangedElsewhere onLoad={() => rules.store.discard("lastPageFill")} />
-			)}
+			<NotSaved rules={rules} setting="lastPageFill" />
 		</div>
 	);
 }
@@ -428,8 +422,10 @@ function RuleLists({ rules, shown, lanes }: RuleListsProps) {
 						className="cursor-pointer"
 						title={title}
 						subtitle={
-							rules.changedElsewhere.has(list)
-								? t`Changed somewhere else, so your change isn't saved`
+							rules.blocked.has(list)
+								? rules.blocked.get(list)
+									? t`Your change isn't saved`
+									: t`Changed somewhere else, so your change isn't saved`
 								: lists[list].length === 0
 									? t`None yet`
 									: count

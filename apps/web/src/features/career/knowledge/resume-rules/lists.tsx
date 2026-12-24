@@ -234,6 +234,9 @@ const WRITTEN_SECTIONS = ["summary", "experience", "projects", "skills"] as cons
 
 const writtenSection = (section: string) => WRITTEN_SECTIONS.find((id) => id === section.trim().toLowerCase());
 
+/** What two limits for the same section have in common, however it's written. */
+const sectionKey = (section: string) => writtenSection(section) ?? section.trim().toLowerCase();
+
 /** The section's name in the app's language, or the saved name when it's one this list doesn't offer. */
 const sectionName = (section: string) => {
 	const id = writtenSection(section);
@@ -253,13 +256,17 @@ type WordCapEditorProps = EditorProps<WordCap> & { caps: WordCap[] };
 
 export function WordCapEditor({ item, caps, ...editor }: WordCapEditorProps) {
 	const free = unlimitedSections(caps);
-	const sections = item ? [item.section, ...free] : free;
+	/** The row's own section stays its own while it's still in the list, also when another row has it too. */
+	const isTaken = (section: string) =>
+		(editor.detached || section !== item?.section) &&
+		caps.some((cap) => sectionKey(cap.section) === sectionKey(section));
 	return (
 		<RuleEditor
 			{...editor}
 			label={item ? t`Edit limit` : t`Add limit`}
-			initial={{ section: sections[0] ?? "", words: item ? String(item.words) : "" }}
+			initial={{ section: item?.section ?? free[0] ?? "", words: item ? String(item.words) : "" }}
 			read={({ section, words }) => {
+				if (isTaken(section)) return { errors: { section: t`This section already has a limit. Choose another one.` } };
 				const count = words === "" ? Number.NaN : Number(words);
 				return Number.isInteger(count) && count >= WORDS.min && count <= WORDS.max
 					? { item: { section, words: count } }
@@ -268,14 +275,15 @@ export function WordCapEditor({ item, caps, ...editor }: WordCapEditorProps) {
 		>
 			{(draft, change, errors) => (
 				<div className="grid grid-cols-[minmax(0,1fr)_128px] items-start gap-3">
-					<RuleField label={t`Section`}>
+					<RuleField label={t`Section`} error={errors.section}>
 						{(control) => (
 							<NativeSelect
 								{...control}
 								value={draft.section}
 								onChange={(event) => change({ section: event.target.value })}
 							>
-								{sections.map((section) => (
+								{/* The draft's own stays among them, though it may have been taken since. */}
+								{[...new Set([item?.section ?? draft.section, draft.section, ...free])].map((section) => (
 									<option key={section} value={section}>
 										{sectionName(section)}
 									</option>
