@@ -921,8 +921,9 @@ describe("the draft step's support check", () => {
 			setup.base.summary.content = content;
 			return setup;
 		};
-		/** A summary the claim gate passes: the sample's own has a number that none of the facts here state. */
-		const plain = "<p>Engineer who <strong>builds</strong> games.</p>";
+		/** The base resume's own, with a number that none of the facts state. */
+		const plain = "<p>Engineer with 9+ years who <strong>builds</strong> games.</p>";
+		const own = "Engineer with 9+ years who builds games.";
 		const refusedTwice = () => [unsupported({ summary: "No" }), unsupported({ summary: "No fact says that" })];
 		const rewrittenOnce = () => [answer(two()), again({ summary: { text } })];
 
@@ -969,9 +970,9 @@ describe("the draft step's support check", () => {
 			checker.next = [...refusedTwice(), unsupported({ summary: "Nor this" })];
 			writer.next = [...rewrittenOnce(), again({ summary: { text: third } })];
 			const { output } = await run(setupWith(plain));
-			expect(output.draft.summary).toBe("Engineer who builds games.");
+			expect(output.draft.summary).toBe(own);
 			const { base } = setupOutput();
-			expect(applyDraft(base, output.draft).summary.content).toBe("<p>Engineer who builds games.</p>");
+			expect(applyDraft(base, output.draft).summary.content).toBe(`<p>${own}</p>`);
 			expect(bulletsOf(output)).toEqual([combat, tools]);
 			// The person's own text isn't read against the facts.
 			expect(checker.asked).toHaveLength(3);
@@ -986,17 +987,6 @@ describe("the draft step's support check", () => {
 		});
 
 		it.each([
-			["paragraphs", "<p>Builds games.</p><p>Ships <em>them</em>&nbsp;too.</p>", "Builds games. Ships them too."],
-			["a list", "<ul><li><p>Builds games</p></li><li><p>Ships C++.</p></li></ul>", "Builds games. Ships C++."],
-			["a numbered list", "<ol><li>Builds games</li><li>Ships them</li></ol>", "Builds games. Ships them."],
-			["a link and a line break", '<p>Builds <a href="https://a.test">games</a><br>daily.</p>', "Builds games daily."],
-		])("puts a base summary of %s on one line, as the claim gate wants it", async (_name, content, line) => {
-			checker.next = refusedTwice();
-			writer.next = [...rewrittenOnce(), answer("Sorry.")];
-			expect((await run(setupWith(content))).output.draft.summary).toBe(line);
-		});
-
-		it.each([
 			["the writer is at its limit", [failing(429)]],
 			["the writer times out", [hang, hang]],
 			["the request fails", [failing(401)]],
@@ -1004,12 +994,13 @@ describe("the draft step's support check", () => {
 			["the reply leaves it out", [again({})]],
 			["it is too long", [again({ summary: { text: "Games. ".repeat(500).trim() } })]],
 			["the claim gate refuses it", [again({ summary: { text: "Engineer of 90 studios." } })]],
+			["it takes the number from the base's", [again({ summary: { text: "Gameplay engineer with 9+ years." } })]],
 		])("uses the base resume's when %s on the second rewrite, and never pauses", async (_name, last) => {
 			store.limits = { buildCallTimeoutSeconds: 0.5 };
 			checker.next = refusedTwice();
 			writer.next = [...rewrittenOnce(), ...last];
 			const { output } = await run(setupWith(plain));
-			expect(output.draft.summary).toBe("Engineer who builds games.");
+			expect(output.draft.summary).toBe(own);
 			expect(output.support?.summary).toEqual({ was: text, why: "No fact says that" });
 			expect(output.support?.error).toBeNull();
 			expect(checker.asked).toHaveLength(2);
@@ -1026,7 +1017,7 @@ describe("the draft step's support check", () => {
 			checker.next = [...refusedTwice(), read, read];
 			writer.next = [...rewrittenOnce(), again({ summary: { text: third } })];
 			const { output } = await run(setupWith(plain));
-			expect(output.draft.summary).toBe("Engineer who builds games.");
+			expect(output.draft.summary).toBe(own);
 			expect(output.support).toMatchObject({ rewritten: [], unchecked: 0, summary: { was: text } });
 			expect(checker.asked).toHaveLength(calls);
 			expect(noteOf(output)).toContain(`0 left off. One more check could not run (${why}).`);
@@ -1034,7 +1025,7 @@ describe("the draft step's support check", () => {
 
 		it.each([
 			["has no summary", ""],
-			["has one the claim gate refuses", "<p>Game director.</p>"],
+			["has one with a rejected claim", "<p>Game director with 9+ years.</p>"],
 		])("fails the run with the summary and the reason when the base %s", async (_name, content) => {
 			checker.next = [
 				unsupported({ summary: "No", headline: "No" }),

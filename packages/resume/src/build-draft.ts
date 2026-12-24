@@ -15,6 +15,21 @@ const paragraphs = (text: string) =>
 		.map((part) => `<p>${escapeHtml(part)}</p>`)
 		.join("");
 
+/**
+ * The resume's summary as one line of plain text, as the claim gate wants a draft's: a list's items follow each other
+ * as sentences. A draft with this summary has the person's own, whose numbers the claim gate takes as they are.
+ */
+export function summaryText({ summary }: Pick<ResumeData, "summary">) {
+	const lines = htmlToMarkdown(summary.content)
+		.split("\n")
+		.map((line) => {
+			const [marker = ""] = /^\s*(?:[-*+]|\d+\.)\s+/.exec(line) ?? [];
+			const text = markdownText(line.slice(marker.length)).trim();
+			return marker && text && !/\p{P}$/u.test(text) ? `${text}.` : text;
+		});
+	return lines.join(" ").replace(/\s+/g, " ").trim();
+}
+
 const skillKey = (name: string) => name.trim().toLowerCase();
 
 /**

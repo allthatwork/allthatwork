@@ -589,6 +589,43 @@ describe("claimGate", () => {
 			expect(headline("Engineer of 12 platforms")).toHaveLength(1);
 		});
 
+		it("takes the base resume's own summary with a number no fact states, and only that one", () => {
+			const own = baseWith((d) => {
+				d.summary.content = "<p>Engineer with <strong>9+</strong> years.</p><ul><li>Ran 77 made-up sites</li></ul>";
+			});
+			const with9 = (summary: string, change: (draft: Draft) => void = () => undefined) =>
+				rulesOf(
+					changed((d) => {
+						d.summary = summary;
+						change(d);
+					}),
+					{ base: own },
+				);
+			const line = "Engineer with 9+ years. Ran 77 made-up sites.";
+			expect(with9(line)).toEqual([]);
+			const refused = "A number its facts don't state: 9+. Use numbers only as the facts state them.";
+			expect(with9("Platform engineer with 9+ years.")).toEqual([refused]);
+			expect(with9(`${line} Ships daily.`)).toContain(refused);
+			// It lends its numbers to nothing else on the page.
+			expect(with9(line, (d) => (d.headline = "Engineer, 9+ years"))).toEqual([refused]);
+		});
+
+		it("still refuses a rejected claim, an em dash or a placeholder in the base resume's own summary", () => {
+			const refusedFor = (summary: string) =>
+				rulesOf(
+					changed((d) => (d.summary = summary)),
+					{
+						base: baseWith((d) => (d.summary.content = `<p>${summary}</p>`)),
+						rules: rules({ rejectedClaims: [{ match: "studio head", why: "", instead: "" }] }),
+					},
+				);
+			expect(refusedFor("Studio head with 9+ years.")).toEqual([
+				expect.stringContaining('The user rejected the claim "studio head"'),
+			]);
+			expect(refusedFor("Engineer \u2014 9+ years.")).toEqual(["No em dashes."]);
+			expect(refusedFor("Engineer with 9+ years at [company].")).toEqual(["No placeholders."]);
+		});
+
 		it("doesn't count a fact the draft doesn't cite for the summary", () => {
 			const draft = changed((d) => (d.summary = "Moved backups for 7 teams."));
 			expect(rulesOf(draft, { facts: [...facts, { id: "f-teams", text: "Supported 7 teams." }] })).toHaveLength(1);

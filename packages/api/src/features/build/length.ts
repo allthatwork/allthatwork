@@ -53,8 +53,9 @@ function fullPageFill({ fills }: Length) {
  * How many words the summary, the bullets and the skills may hold for the pages to come out full, or null when it can't
  * be worked out. The base says how many words a page of this template holds: its own words over what they fill, its
  * render less the smallest draft's. The room is what the smallest draft leaves of the pages before the last, each as
- * full as the base's own are (`fullPageFill`), and of the last up to the middle of its allowed range. Null in two columns, where a page is as full as its longer column and that says nothing about the room
- * in the other, for a base with too few words to tell, and when the room is too small for a draft to have bullets.
+ * full as the base's own are (`fullPageFill`), and of the last up to the middle of its allowed range. Null in two
+ * columns, where a page is as full as its longer column and that says nothing about the room in the other, for a base
+ * with too few words to tell, and when the room is too small for a draft to have bullets.
  */
 export function wordBudget(base: ResumeData, whole: Length, smallest: Length) {
 	const { template, layout } = base.metadata;

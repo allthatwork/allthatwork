@@ -2,7 +2,7 @@ import type { Draft, DraftBullet, DraftDates, DraftProject } from "@reactive-res
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { readLegacyDates } from "@reactive-resume/schema/resume/dates";
-import { applyDraft } from "./build-draft";
+import { applyDraft, summaryText } from "./build-draft";
 import { sectionMarkdown } from "./markdown";
 
 /** One rule the draft broke, and the text that broke it. */
@@ -180,7 +180,7 @@ function writtenTexts(draft: Draft, headline: string, newProjects: readonly Draf
 /**
  * Every rule the draft breaks: empty bullets, uncited or unknown facts, rejected claims, the fixed headline, word caps, the earliest
  * role, identity fields, em dashes, placeholders and anything but plain text, numbers (in any script) and links the
- * facts don't state, skills no fact or base skill names, and items the draft may not add. It checks what code can
+ * facts don't state (in the base's own summary they may be the person's), skills no fact or base skill names, and items the draft may not add. It checks what code can
  * check; whether a cited fact supports its sentence is a reading for a model. An empty headline passes: the draft step
  * refuses the writer's, and leaves one empty when the base has none to use instead.
  * An empty list passes. Pure: the build runs it on the writer's reply before anything is saved.
@@ -262,7 +262,8 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	}
 
 	// Numbers and links in every other string on the page (the headline, the summary, the skills, a new project's name):
-	// in a fact the draft cites, the contact details or the user's own rules, and a skill's also in the base's skills.
+	// in a fact the draft cites, the contact details or the user's own rules, and a skill's also in the base's skills. The
+	// base resume's own summary, put in as it is, may state its own.
 	const citedTexts = [...new Set(allBullets(draft).flatMap(cited))].map((id) => factText.get(id) ?? "");
 	const known = numberSet([
 		...citedTexts,
@@ -274,7 +275,8 @@ export function claimGate(draft: Draft, { base, facts, rules, title, lane }: Cla
 	const knownInSkills = numberSet(baseSkills);
 	const skillTexts = draft.skills.flatMap((skill) => [skill.name, ...skill.keywords]);
 	const others = [headline, draft.summary, ...newProjects.map((item) => item.name ?? ""), ...skillTexts];
-	for (const text of others)
+	const ownSummary = draft.summary === summaryText(base);
+	for (const text of ownSummary ? others.filter((other) => other !== draft.summary) : others)
 		for (const number of numbersIn(text))
 			if (!known.has(numberKey(number)) && !(skillTexts.includes(text) && knownInSkills.has(numberKey(number))))
 				refuse(`A number its facts don't state: ${number}. Use numbers only as the facts state them.`, text);

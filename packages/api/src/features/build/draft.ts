@@ -9,8 +9,9 @@ import type { RunUsage } from "@reactive-resume/schema/runs";
 import z from "zod";
 import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-resume/ai/prompts";
+import { summaryText } from "@reactive-resume/resume/build-draft";
 import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
-import { htmlToMarkdown, markdownText, sectionMarkdown } from "@reactive-resume/resume/markdown";
+import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
 import { sortSectionItemsByPeriod } from "@reactive-resume/resume/section-sort";
 import { buildDraftReplySchema, buildSupportFixReplySchema, DRAFT_TEXT_MAX } from "@reactive-resume/schema/build";
 import { promptStory, take } from "@reactive-resume/utils/knowledge";
@@ -283,25 +284,11 @@ async function rewritesOf(
 }
 
 /**
- * The resume's summary as one line of plain text, as the claim gate wants a draft's: a list's items follow each other
- * as sentences.
- */
-function summaryText({ summary }: ResumeData) {
-	const lines = htmlToMarkdown(summary.content)
-		.split("\n")
-		.map((line) => {
-			const [marker = ""] = /^\s*(?:[-*+]|\d+\.)\s+/.exec(line) ?? [];
-			const text = markdownText(line.slice(marker.length)).trim();
-			return marker && text && !/\p{P}$/u.test(text) ? `${text}.` : text;
-		});
-	return lines.join(" ").replace(/\s+/g, " ").trim();
-}
-
-/**
  * The draft with another summary than the one the check refused last (`refused`). When that was a rewrite
  * (`rewritten`), the connection that wrote the draft writes it once more and it is read once more. Still refused, or
- * with no reading or no rewrite to go by, it is the base resume's own, which is the person's text and isn't read. The
- * run fails only when the base has none, or the claim gate refuses that one too. It never pauses the step.
+ * with no reading or no rewrite to go by, it is the base resume's own, which is the person's text: it isn't read, and
+ * may state a number of its own. The run fails only when the base has none, or the claim gate refuses that one too. It
+ * never pauses the step.
  */
 async function withOtherSummary(
 	context: StepContext,

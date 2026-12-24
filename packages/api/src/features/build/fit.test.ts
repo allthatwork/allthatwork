@@ -289,6 +289,16 @@ describe("fit_draft", () => {
 		60_000,
 	);
 
+	it("lets a bullet go when only the base resume's own summary states its number", async () => {
+		const base = storedBase();
+		base.summary.content = "<p>Developer with 77+ made-up years.</p>";
+		const { setup, draftStep, long } = fixture(6, base);
+		draftStep.draft.summary = "Developer with 77+ made-up years.";
+		writer.next = [answer({ moves: [5, 4, 3].map((n) => ({ remove: long[n]?.id })) })];
+		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));
+		expect(fitted).toMatchObject({ tries: 1, measure: { pass: true }, draft: { summary: draftStep.draft.summary } });
+	}, 60_000);
+
 	it("keeps one of two removals that both cite the only fact stating a number", async () => {
 		const { setup, draftStep, long } = withNumber(5, "skill", [3]);
 		const [item] = draftStep.draft.experience;

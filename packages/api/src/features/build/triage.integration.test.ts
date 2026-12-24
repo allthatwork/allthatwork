@@ -1312,7 +1312,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		const data = { ...made.base, summary: { ...made.base.summary, content } };
 		await db().update(tables.resume).set({ data }).where(eq(tables.resume.id, "base"));
 		await connect(["a", "b"]);
-		write([reply({ findings: [], edits: [] })]);
+		write([change()]);
 		const text = "Studio head of a made-up studio.";
 		models.writer.rewrite = [reply({ sentences: [{ id: "summary", text, factIds: [] }] })];
 		checker.next = ["No", "Still no", "No fact names that role"].map((why) => unsupported({ summary: why }));
@@ -1331,11 +1331,13 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 	}, 120_000);
 
 	it("finishes on the base resume's summary when the draft's is refused every time, and the note says so", async () => {
-		const { id, run, text } = await refusedSummary("<p>Made-up developer who <strong>builds</strong> games.</p>");
+		const { id, run, text } = await refusedSummary("<p>Developer with <strong>77+</strong> made-up years.</p>");
 		expect(run).toMatchObject({ status: "completed", error: null });
 		expect(asks("draft")).toBe(1);
 		expect(asks("rewrite")).toBe(2);
-		expect((await linked(id)).data.summary.content).toBe("<p>Made-up developer who builds games.</p>");
+		// No fact states its number: the editor and triage ran the claim gate on it too, and triage's edit went in.
+		expect((await linked(id)).data.summary.content).toBe("<p>Developer with 77+ made-up years.</p>");
+		expect(await copyText(id)).toContain(REWRITE);
 		expect(await note(id)).toContain(
 			`- Summary replaced: the base resume's. The draft's, "${text}", was refused: No fact names that role.`,
 		);

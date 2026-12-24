@@ -2,7 +2,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { applyDraft, writtenWords } from "./build-draft";
+import { applyDraft, summaryText, writtenWords } from "./build-draft";
 
 const base: ResumeData = structuredClone(sampleResumeData);
 const [cascade] = base.sections.experience.items;
@@ -216,6 +216,18 @@ describe("applyDraft", () => {
 		const { items: _baseSkills, ...baseSkillsSection } = base.sections.skills;
 		expect(skillsSection).toEqual(baseSkillsSection);
 		expect(base).toEqual(sampleResumeData);
+	});
+});
+
+describe("summaryText", () => {
+	it.each([
+		["paragraphs", "<p>Builds games.</p><p>Ships <em>them</em>&nbsp;too.</p>", "Builds games. Ships them too."],
+		["a list", "<ul><li><p>Builds games</p></li><li><p>Ships C++.</p></li></ul>", "Builds games. Ships C++."],
+		["a numbered list", "<ol><li>Builds games</li><li>Ships them</li></ol>", "Builds games. Ships them."],
+		["a link and a line break", '<p>Builds <a href="https://a.test">games</a><br>daily.</p>', "Builds games daily."],
+		["nothing", "", ""],
+	])("puts %s on one line of plain text", (_name, content, line) => {
+		expect(summaryText({ summary: { ...sampleResumeData.summary, content } })).toBe(line);
 	});
 });
 
