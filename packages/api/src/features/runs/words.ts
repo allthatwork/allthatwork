@@ -98,7 +98,6 @@ export const NOTES: Record<RunNoteCode, string> = {
 	waiting: "Waiting for the provider limit to reset.",
 	"provider-limit": "The provider limit prevented a review.",
 	"no-review": "No review was recorded.",
-	"shared-model": "Shares a model with another contributor.",
 };
 
 const lengthFacts = ({ pages = 0, target = 0, lengthFrom }: RunFailureValues) => ({ pages, target, from: lengthFrom });

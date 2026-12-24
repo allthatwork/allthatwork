@@ -1,10 +1,4 @@
-import type {
-	BuildConnection,
-	BuildLineup,
-	BuildReviewer,
-	BuildRunReview,
-	SavedGone,
-} from "@reactive-resume/ai/build-models";
+import type { BuildConnection, BuildLineup, SavedGone } from "@reactive-resume/ai/build-models";
 import type { BuildModels } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
@@ -12,15 +6,8 @@ import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
 import { Link } from "@tanstack/react-router";
 import { useId } from "react";
-import {
-	AUTO_REVIEWERS_MAX,
-	buildLineup,
-	reviewerLetter,
-	runReviewers,
-	savedGone,
-} from "@reactive-resume/ai/build-models";
+import { AUTO_REVIEWERS_MAX, buildLineup, reviewerLetter, savedGone } from "@reactive-resume/ai/build-models";
 import { BUILD_MODELS_LIST_MAX } from "@reactive-resume/schema/career";
-import { Badge } from "@reactive-resume/ui/components/badge";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { IconButton } from "@reactive-resume/ui/components/icon-button";
 import { SegmentedControl, SegmentedControlItem } from "@reactive-resume/ui/components/segmented-control";
@@ -195,29 +182,8 @@ function Builds({ connections, choice, lineup, set, auto, goneRows }: BuildsProp
 	);
 }
 
-type VerdictProps = { independent: boolean; children: ReactNode };
-
-function Verdict({ independent, children }: VerdictProps) {
-	return (
-		<p role="status" className="mt-3 text-[13px]/[22px] [overflow-wrap:anywhere] text-ink-2">
-			{independent ? (
-				<Badge variant="accent" className="me-2 align-middle">
-					<Icon name="check" />
-					<Trans>Independent review</Trans>
-				</Badge>
-			) : (
-				<Badge variant="warn" className="me-2 align-middle">
-					<Icon name="warning" />
-					<Trans>Not independent</Trans>
-				</Badge>
-			)}
-			<span>{children}</span>
-		</p>
-	);
-}
-
-const ownLook = () =>
-	t`A second look by the same model, not an independent review. It carries this label on every build.`;
+const blind = () =>
+	t`Each reviewer sees only the posting and the finished resume, never the writer's notes or the other reviews.`;
 
 /** When a review round counts, from the lineup's quorum. */
 function roundLine(lineup: Pick<BuildLineup, "reviewers" | "quorum">) {
@@ -248,22 +214,6 @@ const countWord = (count: number) =>
 		other: "#",
 	});
 
-/** "Two" at the start of a sentence. */
-const CountWord = (count: number) =>
-	plural(count, {
-		1: "One",
-		2: "Two",
-		3: "Three",
-		4: "Four",
-		5: "Five",
-		6: "Six",
-		7: "Seven",
-		8: "Eight",
-		9: "Nine",
-		10: "Ten",
-		other: "#",
-	});
-
 /** Names in a list, each in bold: "A, B and C". */
 function names(connections: BuildConnection[]) {
 	const parts = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).formatToParts(
@@ -275,9 +225,9 @@ function names(connections: BuildConnection[]) {
 	});
 }
 
-/** What happens when the writer is at its limit: the fallbacks in order, and who reviews then. */
 type LineupProps = { lineup: BuildLineup };
 
+/** What happens when the writer is at its limit: the fallbacks in order. */
 function FallbackLine({ lineup }: LineupProps) {
 	const writer = name(lineup.writer);
 	const [first, ...rest] = lineup.fallbacks;
@@ -298,77 +248,7 @@ function FallbackLine({ lineup }: LineupProps) {
 			If {writer} is at its limit, {next} writes instead.
 		</Trans>
 	);
-	if (!lineup.fallbackSkipsOwnReview) return <p className={quiet}>{order}</p>;
-	// Who reviews each fallback's draft comes from the run function, so every sentence holds for every writer.
-	const runs = lineup.fallbacks.map((fallback) => ({ fallback, run: runReviewers(lineup, fallback) }));
-	const dropsOne = runs.every(({ run }) => !run.waitsForWriter && run.reviewers.length === lineup.reviewers.length - 1);
-	if (dropsOne)
-		return (
-			<p className={quiet}>
-				{order}{" "}
-				{lineup.reviewers.length > 2 ? (
-					<Trans>When a fallback writes, its own review is left out of that run and the others still review.</Trans>
-				) : (
-					<Trans>When a fallback writes, its own review is left out of that run and the other one still reviews.</Trans>
-				)}
-			</p>
-		);
-	if (runs.length === 1 && runs[0]?.run.waitsForWriter)
-		return (
-			<p className={quiet}>
-				<Trans>
-					If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once
-					it is back.
-				</Trans>
-			</p>
-		);
-	return (
-		<>
-			<p className={quiet}>{order}</p>
-			{runs.map(({ fallback, run }) => (
-				<p key={fallback.id} className={quiet}>
-					<RunLine writer={lineup.writer} fallback={fallback} run={run} />
-				</p>
-			))}
-		</>
-	);
-}
-
-type RunLineProps = { writer: BuildConnection; fallback: BuildConnection; run: BuildRunReview };
-
-/** Who reviews when one fallback writes. */
-function RunLine({ writer, fallback, run }: RunLineProps) {
-	const first = name(writer);
-	const wrote = name(fallback);
-	const reviewers = names(run.reviewers.map((reviewer) => reviewer.connection));
-	// A wait only happens when nothing on the first writer's model is left, so that review is always independent.
-	if (run.waitsForWriter)
-		return (
-			<Trans>
-				When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it.
-			</Trans>
-		);
-	if (run.reviewers.length === 1 && run.reviewers[0]?.connection.id === fallback.id)
-		return <Trans>When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent.</Trans>;
-	if (!run.independent)
-		return run.reviewers.length === 1 ? (
-			<Trans>
-				When {wrote} writes, {reviewers} reviews it, labelled not independent.
-			</Trans>
-		) : (
-			<Trans>
-				When {wrote} writes, {reviewers} review it, some labelled not independent.
-			</Trans>
-		);
-	return run.reviewers.length === 1 ? (
-		<Trans>
-			When {wrote} writes, {reviewers} reviews it.
-		</Trans>
-	) : (
-		<Trans>
-			When {wrote} writes, {reviewers} review it.
-		</Trans>
-	);
+	return <p className={quiet}>{order}</p>;
 }
 
 /** The automatic mode: what was picked and why, in sentences. */
@@ -381,60 +261,45 @@ function Picked({ lineup }: LineupProps) {
 	) : (
 		<Trans>{writer} writes, because your default connection is switched off or not working.</Trans>
 	);
-	const each = lineup.models === reviewers.length + 1;
-	const say = !lineup.independent ? (
-		<Trans>{writer} writes the draft and then reviews it once, because it is the only model you have set up.</Trans>
-	) : reviewers.length === 1 ? (
-		<>
-			{writes} <Trans>{a} reviews the draft blind. It is your only other model, so there is one review.</Trans>
-		</>
-	) : reviewers.length === 2 ? (
-		<>
-			{writes}{" "}
-			<Trans>
-				{a} and {b} each review the draft blind, one review for each of your other models.
-			</Trans>
-		</>
-	) : each ? (
-		<>
-			{writes}{" "}
-			<Trans>
-				{a}, {b} and {c} each review the draft blind, one review for each of your other models.
-			</Trans>
-		</>
-	) : (
-		<>
-			{writes}{" "}
-			<Trans>
-				{a}, {b} and {c} each review the draft blind.
-			</Trans>
-		</>
-	);
-	const verdict = !lineup.independent
-		? ownLook()
-		: plural(reviewers.length, {
-				1: `One review. ${ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.`,
-				2: `Two reviews. ${ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.`,
-				3: "Three reviews. No reviewer shares a model with the writer or with another reviewer.",
-				other: "# reviews. No reviewer shares a model with the writer or with another reviewer.",
-			});
+	const say =
+		reviewers.length === 1 ? (
+			<Trans>{writer} writes the draft and then reviews it once, because it is the only model you have set up.</Trans>
+		) : reviewers.length === 2 ? (
+			<>
+				{writes}{" "}
+				<Trans>
+					{a} and {b} each review the draft blind, one review for each of your models.
+				</Trans>
+			</>
+		) : lineup.models === reviewers.length ? (
+			<>
+				{writes}{" "}
+				<Trans>
+					{a}, {b} and {c} each review the draft blind, one review for each of your models.
+				</Trans>
+			</>
+		) : (
+			<>
+				{writes}{" "}
+				<Trans>
+					{a}, {b} and {c} each review the draft blind.
+				</Trans>
+			</>
+		);
 	const models = countWord(lineup.models);
 	const most = countWord(AUTO_REVIEWERS_MAX);
-	const more = !lineup.independent
-		? t`Add a connection on another model and ${ASSISTANT_NAME} uses it for an independent review.`
-		: reviewers.length === 1
+	const more =
+		lineup.models < AUTO_REVIEWERS_MAX
 			? t`Each model you add gives one more review, up to ${most}.`
-			: reviewers.length === 2
-				? t`Add a connection on a fourth model to get a third review.`
-				: each
-					? null
-					: t`${ASSISTANT_NAME} picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
+			: lineup.models === AUTO_REVIEWERS_MAX
+				? null
+				: t`${ASSISTANT_NAME} picks up to ${most} reviewers. You have ${models} models, so it uses ${most}, and you can add more under Choose myself.`;
 	return (
 		<div className="pt-0.5 pb-1.5">
 			<p className="text-[15px]/6 [overflow-wrap:anywhere] text-ink-2">{say}</p>
-			<Verdict independent={lineup.independent}>{verdict}</Verdict>
+			<p className={quiet}>{blind()}</p>
 			<FallbackLine lineup={lineup} />
-			{lineup.independent && <p className={quiet}>{roundLine(lineup)}</p>}
+			{reviewers.length > 1 && <p className={quiet}>{roundLine(lineup)}</p>}
 			{more && <p className={quiet}>{more}</p>}
 		</div>
 	);
@@ -479,7 +344,7 @@ function OneModel({ connections, choice, lineup, set }: ChoiceProps) {
 				/>
 			</div>
 			<div className="pt-0.5 pb-1.5">
-				<Verdict independent={lineup.independent}>{ownLook()}</Verdict>
+				<p className={quiet}>{blind()}</p>
 				<p className={quiet}>
 					<Trans>One model and one review, so a build uses fewer requests and finishes sooner.</Trans>
 				</p>
@@ -564,14 +429,6 @@ function GoneRows({ connections, choice, gone, writerId, set }: GoneRowsProps) {
 	));
 }
 
-function reason(reviewer: BuildReviewer | undefined) {
-	const same = reviewer?.sameModelAs;
-	if (!same) return null;
-	if (same.role === "writer") return t`Same model as the writer`;
-	const letter = same.letter;
-	return t`Same model as reviewer ${letter}`;
-}
-
 /** Choose myself: the writer, the fallback order, and the reviewers, a list of any length. */
 function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 	const id = useId();
@@ -594,29 +451,6 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 		setFallbacks(next);
 	};
 	const setReviewers = (next: string[]) => set({ ...choice, reviewers: next });
-	const independent = lineup.reviewers.filter((reviewer) => !reviewer.sameModelAs).length;
-	const total = lineup.reviewers.length;
-	const reviews = countWord(total);
-	const Independent = CountWord(independent);
-	const Total = CountWord(total);
-	const verdict =
-		independent === total
-			? total === 1
-				? t`One review. No reviewer shares a model with the writer.`
-				: t`${Total} reviews. No reviewer shares a model with the writer or with another reviewer.`
-			: total === 1
-				? t`The one review is not independent. It still runs, labelled.`
-				: independent === 0
-					? t`None of the ${reviews} reviews is independent. They still run, each labelled.`
-					: total - independent === 1
-						? plural(independent, {
-								one: `${Independent} of ${reviews} reviews is independent. The review still runs, with the other one labelled.`,
-								other: `${Independent} of ${reviews} reviews are independent. The review still runs, with the other one labelled.`,
-							})
-						: plural(independent, {
-								one: `${Independent} of ${reviews} reviews is independent. The review still runs, with the others labelled.`,
-								other: `${Independent} of ${reviews} reviews are independent. The review still runs, with the others labelled.`,
-							});
 
 	return (
 		<>
@@ -660,10 +494,7 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<Trans>Fallback order</Trans>
 					</span>
 					<span className="max-w-[520px] text-[13px]/[18px] text-ink-3">
-						<Trans>
-							Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is
-							labelled not independent.
-						</Trans>
+						<Trans>Tried in this order when the writer is at its limit. The reviewers stay the same.</Trans>
 					</span>
 				</span>
 			</div>
@@ -762,17 +593,13 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 						<Trans>Reviewers</Trans>
 					</span>
 					<span className="max-w-[520px] text-[13px]/[18px] text-ink-3">
-						<Trans>
-							As many as you like, from one up. Each scores the draft blind. A review is independent when its model is
-							not the writer's and not an earlier reviewer's.
-						</Trans>
+						<Trans>As many as you like, from one up.</Trans> {blind()}
 					</span>
 				</span>
 			</div>
 			{saved.map((reviewerId, i) => {
 				const letter = reviewerLetter(i);
 				const gone = lineup.gone.reviewers.includes(i);
-				const why = gone ? null : reason(lineup.reviewers.find((reviewer) => reviewer.letter === letter));
 				const pickerId = `${id}-reviewer-${i}`;
 				return (
 					<div key={i} className={subRow}>
@@ -781,15 +608,6 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 								<Trans>Reviewer {letter}</Trans>
 							</label>
 							{gone && <Gone />}
-							{why && (
-								<span className="flex flex-wrap items-center gap-x-2 gap-y-1 pt-0.5">
-									<Badge variant="warn">
-										<Icon name="warning" />
-										<Trans>Not independent</Trans>
-									</Badge>
-									<span className="text-[13px]/[18px] text-ink-3">{why}</span>
-								</span>
-							)}
 						</span>
 						<Combobox
 							id={pickerId}
@@ -838,10 +656,9 @@ function Manual({ connections, choice, lineup, set }: ChoiceProps) {
 			</p>
 			{/* With no saved reviewer left, the automatic lineup is the one used, so that is what the group says. */}
 			{lineup.mode === "manual" ? (
-				<div className="pt-0.5 pb-1.5">
-					<Verdict independent={lineup.independent}>{verdict}</Verdict>
-					<p className={quiet}>{roundLine(lineup)}</p>
-				</div>
+				<p role="status" className={cn(quiet, "pb-1.5")}>
+					{roundLine(lineup)}
+				</p>
 			) : (
 				<>
 					<p className={cn(quiet, "mt-2")}>

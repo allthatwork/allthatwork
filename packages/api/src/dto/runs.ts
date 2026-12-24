@@ -93,11 +93,6 @@ export const runDisplay = z.object({
 				letters: z
 					.array(z.object({ letter: z.string(), current: runConnectionSchema }))
 					.describe("The reviewers without an answer, and the connection each uses now."),
-				usedModels: z
-					.array(z.string())
-					.describe(
-						"The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent.",
-					),
 			}),
 		])
 		.nullable()

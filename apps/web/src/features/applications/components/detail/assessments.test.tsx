@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import type { Application } from "../../types";
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -59,14 +59,13 @@ it("dates the search and targeting assessments on the account's day, not the dev
 	expect(screen.queryByText("Dec 6, 2026")).toBeNull();
 });
 
-it("labels only a review that ran and says it isn't independent", () => {
+it("lists each reviewer the same way, with no label on one saved as not independent", () => {
 	const application = {
 		id: "application",
 		targetingReviews: [
 			{ ...review, reviewer: "A", independent: false },
 			{ ...review, reviewer: "B", independent: true },
-			{ ...review, reviewer: "C" },
-			{ ...review, reviewer: "D", independent: false, status: "skipped", fit: null, reason: "At its limit" },
+			{ ...review, reviewer: "C", independent: false, status: "skipped", fit: null, reason: "At its limit" },
 		],
 	} as unknown as Application;
 	render(
@@ -76,16 +75,12 @@ it("labels only a review that ran and says it isn't independent", () => {
 			</I18nProvider>
 		</QueryClientProvider>,
 	);
-	const rows = screen.getAllByRole("listitem");
-	expect(rows.map((row) => row.firstElementChild?.textContent)).toEqual(["A", "B", "C", "D"]);
-	expect(rows.map((row) => within(row).queryByText("Not independent") !== null)).toEqual([true, false, false, false]);
-	const badge = within(rows[0] as HTMLElement).getByText("Not independent");
-	expect(rows[0]?.lastElementChild).toBe(badge);
-	expect(badge.querySelector("[data-slot=icon]")).not.toBeNull();
-	// The text gives way, never the badge.
-	expect(badge.classList.contains("shrink-0")).toBe(true);
-	expect(badge.previousElementSibling?.classList.contains("truncate")).toBe(true);
-	expect(badge.previousElementSibling?.textContent).toBe("model · yes");
+	const rows = screen.getAllByRole("listitem").map((row) => [...row.children].map((cell) => cell.textContent));
+	expect(rows).toEqual([
+		["A", "80%", "model · yes"],
+		["B", "80%", "model · yes"],
+		["C", "skipped", "model · At its limit"],
+	]);
 });
 
 it.each<[string, boolean | undefined]>([

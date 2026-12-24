@@ -233,8 +233,6 @@ describe("fit_draft", () => {
 		expect(copy.writes).toHaveLength(2);
 		expect(copy.writes.some((write) => JSON.stringify(write.data).includes("reworked"))).toBe(false);
 		expect(fitted).toMatchObject({ tries: 3, measure: { pass: true } });
-		// Only the last try changed the draft.
-		expect(fitted.contributors).toHaveLength(1);
 	}, 60_000);
 
 	const NUMBER_LOST = "A number its facts don't state: 5.3. Use numbers only as the facts state them.";

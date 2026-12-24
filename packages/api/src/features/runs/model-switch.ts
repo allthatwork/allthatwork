@@ -36,9 +36,7 @@ const lineupShape = z.object({
 const setupResult = z.object({
 	lineup: z.custom<BuildLineup>((value) => lineupShape.safeParse(value).success),
 });
-const written = z.object({ connection: runConnectionSchema, model: z.string() });
-const draftResult = z.object({ writtenBy: written });
-const fitResult = z.object({ sha256: z.string().min(1), contributors: z.array(written).default([]) });
+const fitResult = z.object({ sha256: z.string().min(1) });
 
 /** The step whose model can be switched: the one a run failed at, or the one it waits at for a provider's limit. */
 function stoppedStep(run: Run, steps: readonly Step[]) {
@@ -60,12 +58,11 @@ export async function modelSwitch(tx: DbOrTx, run: Run, steps: readonly Step[]) 
 		return { role: "writer" as const, current: runWriters(setup.lineup, overrides.data).writer };
 
 	const round = reviewRound(run.procedure, key, current.get("setup"));
-	const draft = draftResult.safeParse(current.get("draft")).data;
 	const fit = fitResult.safeParse(current.get(key === "review_2" ? "fit_triage" : "fit_editor")).data;
-	if (round === null || !draft || !fit) return null;
+	if (round === null || !fit) return null;
 	const review = tables.careerBuildReview;
 	const answered = await tx
-		.select({ letter: review.letter, model: review.model, answeredModel: review.answeredModel })
+		.select({ letter: review.letter })
 		.from(review)
 		.where(
 			and(
@@ -76,15 +73,11 @@ export async function modelSwitch(tx: DbOrTx, run: Run, steps: readonly Step[]) 
 				eq(review.status, "ran"),
 			),
 		);
-	const letters = runReviewers(setup.lineup, draft.writtenBy.connection, overrides.data)
+	const letters = runReviewers(setup.lineup, overrides.data)
 		.reviewers.filter(({ letter }) => !answered.some((row) => row.letter === letter))
 		.map(({ letter, connection: { id, label, model } }) => ({ letter, current: { id, label, model } }));
 	if (!letters.length) return null;
-	const used = [
-		...[draft.writtenBy, ...fit.contributors].flatMap((writer) => [writer.connection.model, writer.model]),
-		...answered.flatMap((row) => [row.model, row.answeredModel ?? row.model]),
-	];
-	return { role: "reviewer" as const, letters, usedModels: [...new Set(used)], round, sha256: fit.sha256 };
+	return { role: "reviewer" as const, letters, round, sha256: fit.sha256 };
 }
 
 const refused = (reason: "connection-unavailable" | "role-unavailable", message: string) =>

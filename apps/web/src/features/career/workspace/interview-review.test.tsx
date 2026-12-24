@@ -425,32 +425,16 @@ describe("a finished review", () => {
 		expect(screen.getByRole("link", { name: "2 more changes in Knowledge" })).toBeVisible();
 	});
 
-	it("shows each reviewer's fit and verdict, who isn't independent, and the main doubts", async () => {
+	it("shows each reviewer's fit and verdict, with no label on one saved as not independent, and the main doubts", async () => {
 		setUp([review()]);
 		open();
 		fireEvent.click(await screen.findByRole("button", { name: /Fit 86%, 78% and 90% · 3 doubts/ }));
 		const row = (model: string) => screen.getByText(model).closest("li");
 		expect(row("deepseek-v4.1")).toHaveTextContent("deepseek-v4.186%Yes");
 		expect(row("gemma-4")).toHaveTextContent("gemma-478%Maybe");
-		expect(row("opus-5.5")).toHaveTextContent("opus-5.5Not independentIt also writes your resumes90%Yes");
+		expect(row("opus-5.5")).toHaveTextContent("opus-5.590%Yes");
 		expect(row("quiet-1")).toHaveTextContent("quiet-1No answer");
 		expect(screen.getByText("Nothing shows ROS 2.")).toBeVisible();
-	});
-
-	it("says that two reviewers share a model instead of blaming the writer", async () => {
-		const twin = { model: "gemma-4", fit: 78, verdict: "maybe" as const };
-		setUp([
-			review({
-				reviewers: [
-					{ ...twin, independent: true },
-					{ ...twin, independent: false },
-				],
-			}),
-		]);
-		open();
-		fireEvent.click(await screen.findByRole("button", { name: /What the reviewers said/ }));
-		expect(screen.getByText("Another reviewer uses it too")).toBeVisible();
-		expect(screen.queryByText("It also writes your resumes")).not.toBeInTheDocument();
 	});
 
 	it("lists what to add, without a field that was filled in since", async () => {

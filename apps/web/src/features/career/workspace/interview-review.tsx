@@ -12,7 +12,6 @@ import { ORPCError } from "@orpc/client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { useEffect, useId, useState } from "react";
-import { Badge } from "@reactive-resume/ui/components/badge";
 import { Button, buttonVariants } from "@reactive-resume/ui/components/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@reactive-resume/ui/components/dialog";
 import { EmptyState } from "@reactive-resume/ui/components/empty-state";
@@ -900,8 +899,7 @@ function Reviewers({ data }: ReviewersProps) {
 	return (
 		<Fold title={t`What the reviewers said`} line={line || t`No answer`}>
 			<ul>
-				{reviewers.map(({ model, fit: score, verdict, independent }, index) => {
-					const shared = reviewers.filter((other) => other.model === model).length > 1;
+				{reviewers.map(({ model, fit: score, verdict }, index) => {
 					const answered = score !== null || verdict !== null;
 					return (
 						<li
@@ -910,17 +908,6 @@ function Reviewers({ data }: ReviewersProps) {
 							className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 border-b border-line py-1.5"
 						>
 							<span className="font-mono text-[13px]/[18px] [overflow-wrap:anywhere]">{model}</span>
-							{answered && !independent && (
-								<>
-									<Badge variant="warn">
-										<Icon name="warning" />
-										<Trans>Not independent</Trans>
-									</Badge>
-									<span className={cn(quiet, "max-sm:order-last max-sm:w-full")}>
-										{shared ? <Trans>Another reviewer uses it too</Trans> : <Trans>It also writes your resumes</Trans>}
-									</span>
-								</>
-							)}
 							<span className="ms-auto text-sm/5 tabular-nums">
 								{answered ? (
 									<>

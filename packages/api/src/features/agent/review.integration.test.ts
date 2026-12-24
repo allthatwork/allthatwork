@@ -1703,15 +1703,17 @@ describe.skipIf(!databaseUrl)("document assistant review on PostgreSQL", () => {
 		});
 		fixture.plan.push(
 			{ tool: "read_runs", input: { runId } },
-			{ text: "C shared a model. No other reason was recorded." },
+			{ text: "C scored it 61 and said no. No reason was recorded." },
 		);
 		const result = await askBuild(applicationId, "What did reviewer C flag?");
 		expect(fixture.prompts.at(-2)).toContain(runId);
-		expect(fixture.prompts.at(-1)).toContain("Shares a model");
+		expect(fixture.prompts.at(-1)).toMatch(/score\\*":61/);
+		// The saved run says the review shared the writer's model; the assistant isn't told.
+		expect(fixture.prompts.at(-1)).not.toMatch(/independent\\*"|shares a model/i);
 		expect(fixture.prompts.at(-1)).not.toContain("PRIVATE");
 		await askBuild(applicationId, "What about the others?", false);
 		expect(fixture.prompts.at(-1)).not.toContain(runId);
-		expect(fixture.prompts.at(-1)).not.toContain("Shares a model");
+		expect(fixture.prompts.at(-1)).not.toMatch(/score\\*":61/);
 		expect(result.messages.at(-1)).toMatchObject({
 			metadata: { context: { runs: [{ id: runId, applicationId, company: "Fennel" }] } },
 			parts: expect.arrayContaining([expect.objectContaining({ type: "tool-read_runs", state: "output-available" })]),

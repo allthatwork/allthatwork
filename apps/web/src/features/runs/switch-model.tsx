@@ -1,6 +1,5 @@
 import type { Build } from "./queries";
 import { Trans, useLingui } from "@lingui/react/macro";
-import { modelKey } from "@reactive-resume/ai/build-models";
 import { Button } from "@reactive-resume/ui/components/button";
 import {
 	DropdownMenu,
@@ -20,24 +19,13 @@ export type ModelChoice = { connectionId: string } & ({ role: "writer" } | { rol
 export function useModelSwitch({ display: { switch: at } }: Build) {
 	const { usableProviders, isLoading, error, retry } = useHasUsableAiProvider();
 	if (!at) return null;
-	const roles =
-		at.role === "writer"
-			? [{ letter: null, current: at.current, used: new Array<string>() }]
-			: at.letters.map(({ letter, current }) => ({
-					letter,
-					current,
-					// The other reviewers still to answer count too: two of them on one model aren't independent either.
-					used: [
-						...at.usedModels,
-						...at.letters.filter((other) => other.letter !== letter).map((other) => other.current.model),
-					].map((model) => modelKey({ model })),
-				}));
+	const roles = at.role === "writer" ? [{ letter: null, current: at.current }] : at.letters;
 	const groups = roles
-		.map(({ letter, current, used }) => ({
+		.map(({ letter, current }) => ({
 			letter,
 			options: usableProviders
 				.filter((provider) => provider.id !== current.id)
-				.map(({ id, label, model }) => ({ id, label, model, shared: used.includes(modelKey({ model })) })),
+				.map(({ id, label, model }) => ({ id, label, model })),
 		}))
 		// Until the connections are read, every role may have one.
 		.filter(({ options }) => isLoading || error || options.length);
@@ -73,7 +61,7 @@ export function SwitchModel({ from: { groups, isLoading, failed, retry }, busy, 
 					groups.map(({ letter, options }) => (
 						<DropdownMenuGroup key={letter}>
 							{letter && <DropdownMenuLabel>{t`Reviewer ${letter}`}</DropdownMenuLabel>}
-							{options.map(({ id, label, model, shared }) => (
+							{options.map(({ id, label, model }) => (
 								<DropdownMenuItem
 									key={id}
 									className="min-h-14"
@@ -87,15 +75,8 @@ export function SwitchModel({ from: { groups, isLoading, failed, retry }, busy, 
 										<span title={label} className="truncate">
 											{label}
 										</span>
-										<span className="flex min-w-0 gap-1 text-xs text-ink-3">
-											<span title={model} className="truncate">
-												{model}
-											</span>
-											{shared && (
-												<span className="shrink-0">
-													· <Trans>Not independent</Trans>
-												</span>
-											)}
+										<span title={model} className="truncate text-xs text-ink-3">
+											{model}
 										</span>
 									</span>
 								</DropdownMenuItem>

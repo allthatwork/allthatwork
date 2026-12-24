@@ -182,7 +182,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			const note = composeTargetingNote({
 				...outputs,
 				setup: { ...outputs.setup, sourceUrl: link, timezone: "Pacific/Auckland" },
-				review_1: { round: 1, independent: true, reviewers: [{ letter: "A", model: "m", status: "limited", reason }] },
+				review_1: { round: 1, reviewers: [{ letter: "A", model: "m", status: "limited", reason }] },
 			} as unknown as NoteOutputs);
 			expect(note).toContain(`- **Posting:** ${link}\n`);
 			expect(note).toContain("No review (limited): At its provider limit until 2026-12-21. |");
@@ -248,7 +248,6 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		const { targeting } = outputs.draft;
 		const row = { ...targeting.requirements[0], factIds: [id(1), id(9)] };
 		const round = {
-			independent: true,
 			reviewers: [{ letter: "A", model: "m", status: "ran", fit: 60, verdict: "no" }],
 		};
 		const note = composeTargetingNote({
@@ -393,7 +392,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			const text = note.slice(note.indexOf("**On the page:**"), note.indexOf("\n\nLeft out by the AI limits"));
 			return text.replace(/"Made-up fact (\d+)\."/g, "f$1");
 		};
-		const review = { round: 2, independent: true, reviewers: [] };
+		const review = { round: 2, reviewers: [] };
 
 		it("are the final resume's after a fit added two facts and removed one, with reasons only for facts still off", () => {
 			const leftOff = ["f2", "f3", "f4"].map((factId) => ({ factId, why: `Why ${factId.slice(1)}` }));
@@ -776,7 +775,6 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			checked: 1,
 			unchecked: 0,
 			checkedBy: [by("reader")],
-			independent: true,
 			rewritten: [],
 			leftOff: [],
 			dropped: [],
@@ -878,15 +876,9 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			);
 		});
 
-		it("says the check wasn't independent, and in which steps when some were", () => {
+		it("says nothing of whose model checked, also for a build saved when it did", () => {
 			const own = { checkedBy: [by("writer")], independent: false };
-			expect(noteOf({ draft: draftWith(own) })).toContain(
-				"0 left off.\n\nThe support check was not independent: the writer's own model did it.\n",
-			);
-			expect(noteOf({ draft: draftWith(), editor: { ...editor, support: support(own) } })).toContain(
-				"The support check was not independent (Editor): the writer's own model did it.",
-			);
-			expect(noteOf({ draft: draftWith() })).not.toContain("not independent");
+			expect(noteOf({ draft: draftWith(own) })).not.toMatch(/independent/i);
 		});
 
 		it("says which step's sentences weren't checked and why, all of them or some", () => {
@@ -947,7 +939,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).not.toContain("Fit after the editor");
 	});
 
-	it("adds the reviews last: a row per reviewer, why one didn't answer, and why the review wasn't independent", () => {
+	it("adds the reviews last: a row per reviewer, why one didn't answer, and not whose model a review ran on", () => {
 		const reviewer = (letter: string, extra: Record<string, unknown>) => ({
 			letter,
 			model: `made-up-${letter.toLowerCase()}`,
@@ -966,7 +958,6 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				reviewOnly: false,
 				sha256: "a".repeat(64),
 				quorum: 2,
-				independent: false,
 				reviewers: [
 					reviewer("A", {
 						status: "ran",
@@ -992,10 +983,10 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				"| B | made-up-b |   | No review (failed): no fit or verdict |",
 				"| C | made-up-c | 61% | maybe |",
 				"",
-				"The review was not independent: reviewer A ran the writer's model.",
-				"",
 			].join("\n"),
 		);
+		// Row A is as a build from before saved it.
+		expect(note).not.toMatch(/independent/i);
 	});
 
 	it("says per reviewer how it saw the pages, and leaves the column out of a round sent no images", () => {
@@ -1013,7 +1004,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		const noteOf = (...reviewers: object[]) =>
 			composeTargetingNote({
 				...outputs,
-				review_1: { round: 1, independent: true, reviewers },
+				review_1: { round: 1, reviewers },
 			} as unknown as NoteOutputs);
 		const failed = { status: "failed", reason: "no fit or verdict", answeredModel: null };
 		expect(
@@ -1037,21 +1028,6 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		const older = noteOf(reviewer("A", {}), reviewer("D", failed));
 		expect(older).toContain("| Reviewer | Model | Fit | Interview |\n");
 		expect(older).not.toMatch(/Pages \||read as text|seen as images/);
-	});
-
-	it("says nothing about independence when every reviewer that answered was independent", () => {
-		const note = composeTargetingNote({
-			...outputs,
-			review_1: {
-				round: 1,
-				independent: true,
-				reviewers: [
-					{ letter: "A", model: "m", answeredModel: "m", status: "ran", fit: 50, verdict: "no", independent: true },
-				],
-			},
-		} as unknown as NoteOutputs);
-		expect(note).toContain("| A | m | 50% | no |\n");
-		expect(note).not.toContain("not independent");
 	});
 
 	describe("the form's answers", () => {

@@ -1,9 +1,9 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { DraftOutput, SetupOutput } from "./draft";
 import type { FitOutput } from "./fit";
-import type { ModelCall, WrittenBy } from "./model";
+import type { ModelCall } from "./model";
 import type { ReviewVerdict } from "./scores";
-import type { BuildConnection, BuildReviewer, SameModelAs } from "@reactive-resume/ai/build-models";
+import type { BuildConnection, BuildReviewer } from "@reactive-resume/ai/build-models";
 import type { DbOrTx } from "@reactive-resume/db/client";
 import type { TriageEdit } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
@@ -25,7 +25,6 @@ import { requestError, REVIEW_TIMEOUT } from "./errors";
 import { PROVIDER_LIMIT_WAIT_MS, REVIEW_FORMAT_RETRIES, REVIEW_ROUND_RERUNS, REVIEW_WAIT_MAX_MS } from "./limits";
 import { addUsage, budgetWaitedFor, callModel, ProviderLimited } from "./model";
 import { pageImages, withPageImages } from "./page-images";
-import { reviewModels, type ReviewIdentity } from "./review-models";
 import {
 	type CopySetup,
 	PDF_CHANGED,
@@ -47,9 +46,8 @@ export type ReviewerResult = {
 	model: string;
 	/** The model the response named; null when no answer came. */
 	answeredModel: string | null;
+	/** True on every new round: a review is independent because it is blind. False only on older saved rounds. */
 	independent: boolean;
-	/** What the reviewer shares a model with; null when its review is independent. */
-	sameModelAs: SameModelAs | null;
 	status: ReviewRow["status"];
 	fit: number | null;
 	verdict: ReviewVerdict | null;
@@ -69,8 +67,6 @@ export type ReviewOutput = {
 	visibleBulletIds?: string[];
 	/** How many reviewers had to answer. */
 	quorum: number;
-	/** Every reviewer that answered was independent. */
-	independent: boolean;
 	reviewers: ReviewerResult[];
 };
 
@@ -80,20 +76,6 @@ export const NO_SCORE = "no fit or verdict";
 export const CONNECTION_GONE = "Its connection was removed.";
 
 const name = (reviewer: BuildReviewer) => `reviewer ${reviewer.letter} (${reviewer.connection.label})`;
-
-function sameModels(
-	reviewers: readonly BuildReviewer[],
-	identity: (letter: string) => ReviewIdentity | undefined,
-	writers: readonly WrittenBy[],
-) {
-	return reviewModels(
-		reviewers.flatMap(({ letter }) => {
-			const row = identity(letter);
-			return row ? [{ ...row, letter }] : [];
-		}),
-		writers,
-	);
-}
 
 /** Blind reviews read only the PDF, whether the source is linked or staged. */
 async function readCopy(input: ReviewRoundInput) {
@@ -129,8 +111,6 @@ export type ReviewRoundInput = {
 	lockRun: StepContext["lockRun"];
 	signal: AbortSignal;
 	round: number;
-	/** Who wrote the draft: the reviewers follow from it (#187's run reviewers). */
-	writtenBy: WrittenBy;
 	/** What the reviewers' calls are for, when it isn't a resume build. */
 	kind?: ModelCall["kind"];
 	/** Fails the round where it would wait for the server's AI budget to start again. */
@@ -148,7 +128,7 @@ export type ReviewRoundInput = {
 			/** One round on the data given, outside a build: no copy is read or written. */
 			reviewOnly: true;
 			setup: ReviewSetup;
-			fit: Pick<FitOutput, "sha256" | "contributors"> & { candidate: ResumeData };
+			fit: Pick<FitOutput, "sha256"> & { candidate: ResumeData };
 			staged?: undefined;
 	  }
 );
@@ -173,16 +153,8 @@ const hasCandidate = (input: ReviewRoundInput): input is ReviewRoundInput & { fi
  * limited. When the step fails the run the counts start again, so a retry asks each reviewer without an answer at once.
  */
 export async function runReviewRound(input: ReviewRoundInput): Promise<StepResult> {
-	const { run, signal, round, setup, writtenBy } = input;
-	const writers = [writtenBy, ...(input.fit.contributors ?? [])];
-	const review = runReviewers(setup.lineup, writtenBy.connection, run.modelOverrides);
-	if (review.waitsForWriter) {
-		// No one else can review: the run waits until the first writer's limit has passed.
-		const limit = writtenBy.fellBackFrom.find((entry) => entry.connection.id === setup.lineup.writer.id);
-		const until = new Date(limit?.until ?? 0);
-		if (until.getTime() > Date.now())
-			return { pause: { kind: "provider-limit", until, detail: { limited: limit ? [limit] : [] } } };
-	}
+	const { run, signal, round, setup } = input;
+	const review = runReviewers(setup.lineup, run.modelOverrides);
 
 	const [{ sha256, pdf, text, data, visibleBulletIds }, limits, [owner]] = await Promise.all([
 		readCopy(input),
@@ -256,12 +228,7 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 			limitedUntil: null,
 			seenImages: null,
 			...landed,
-			// Marked against what is known as it lands; the finished round marks every row again.
-			independent: !sameModels(
-				review.reviewers,
-				(letter) => (letter === reviewer.letter ? landed : rows.get(letter)),
-				writers,
-			).sameModelAs(reviewer.letter),
+			independent: true,
 			// This life's counts: the first limit stays through a failure in between, and only an answer clears it.
 			limitedSince:
 				landed.status === "ran" ? null : (before?.limitedSince ?? (landed.status === "limited" ? new Date() : null)),
@@ -442,35 +409,27 @@ export async function runReviewRound(input: ReviewRoundInput): Promise<StepResul
 		);
 	}
 
-	// Every row marked again, now that each reviewer's answered model is known.
-	const groups = sameModels(review.reviewers, (letter) => rows.get(letter), writers);
-	const reviewers: ReviewerResult[] = [];
-	for (const reviewer of review.reviewers) {
+	const reviewers = review.reviewers.map((reviewer): ReviewerResult => {
 		const row = rows.get(reviewer.letter);
 		if (!row) throw new Error(`Reviewer ${reviewer.letter} has no row.`);
-		const sameModelAs = groups.sameModelAs(reviewer.letter);
-		if (row.independent !== !sameModelAs)
-			await write((tx) => tx.update(table).set({ independent: !sameModelAs }).where(eq(table.id, row.id)));
-		reviewers.push({
+		return {
 			letter: reviewer.letter,
 			connection: { ...reviewer.connection, model: row.model },
 			model: row.model,
 			answeredModel: row.answeredModel,
-			independent: !sameModelAs,
-			sameModelAs,
+			independent: true,
 			status: row.status,
 			fit: row.fit,
 			verdict: row.verdict,
 			reason: row.reason,
 			...(row.seenImages === null ? {} : { seenImages: row.seenImages }),
-		});
-	}
+		};
+	});
 	const output: ReviewOutput = {
 		round,
 		reviewOnly: input.reviewOnly,
 		sha256,
 		quorum: review.quorum,
-		independent: reviewers.every((reviewer) => reviewer.status !== "ran" || reviewer.independent),
 		reviewers,
 	};
 	if (visibleBulletIds) output.visibleBulletIds = visibleBulletIds;
@@ -489,7 +448,6 @@ export const reviewFirst = (context: StepContext): Promise<StepResult> => {
 		// A stretch gets this one round and no triage after it.
 		reviewOnly: (context.inputs.draft as DraftOutput).classification === "stretch",
 		setup,
-		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
 		fit: context.inputs.fit_editor as FitOutput,
 	});
 };

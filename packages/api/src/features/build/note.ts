@@ -264,7 +264,7 @@ const HEADLINE_FROM: Record<HeadlineReplaced["from"], string> = {
 const headlineLine = ({ was, why, now, from }: HeadlineReplaced) =>
 	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
 
-/** The support check: one line per step, a replaced headline, and whether another model than the writer's did it. */
+/** The support check: one line per step, and a replaced headline. */
 function supportSection(outputs: NoteOutputs) {
 	const steps = supportSteps(outputs);
 	if (!steps.length) return null;
@@ -284,24 +284,11 @@ function supportSection(outputs: NoteOutputs) {
 	});
 	const headline = outputs.draft.support?.headline;
 	if (headline) lines.push(headlineLine(headline));
-	const own = steps.filter(([, support]) => !support.independent).map(([step]) => step);
-	const where = own.length === steps.filter(([, support]) => support.checkedBy.length).length ? "" : ` (${list(own)})`;
-	return [
-		"## Support check",
-		lines.join("\n"),
-		own.length ? `The support check was not independent${where}: the writer's own model did it.` : "",
-	];
+	return ["## Support check", lines.join("\n")];
 }
 
-/** Why a reviewer's review isn't independent. */
-const sameAs = (reviewer: ReviewOutput["reviewers"][number]) =>
-	reviewer.sameModelAs?.role === "writer"
-		? `reviewer ${reviewer.letter} ran the writer's model`
-		: `reviewer ${reviewer.letter} ran the same model as reviewer ${reviewer.sameModelAs?.letter ?? ""}`;
-
-/** The blind review round: one row per reviewer, and why the review wasn't independent when it wasn't. */
+/** The blind review round: one row per reviewer. */
 function reviewsSection(review: ReviewOutput) {
-	const ran = review.reviewers.filter((reviewer) => reviewer.status === "ran");
 	// No column when no images were sent, as in every build before they were.
 	const images = review.reviewers.some((reviewer) => reviewer.seenImages !== undefined);
 	const seen = (reviewer: ReviewOutput["reviewers"][number]) =>
@@ -329,12 +316,6 @@ function reviewsSection(review: ReviewOutput) {
 						],
 			),
 		),
-		review.independent
-			? ""
-			: `The review was not independent: ${ran
-					.filter((reviewer) => !reviewer.independent)
-					.map(sameAs)
-					.join("; ")}.`,
 	];
 }
 

@@ -438,64 +438,20 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		120_000,
 	);
 
-	it("compares a changed reviewer with the fallback writer despite different response aliases", async () => {
-		await connect(["a", "b"], ["a"]);
-		write([limited, change("fallback-alias")]);
-		const { id } = await start();
-		await through(id, "mechanical_triage");
-		models.aliases = true;
-		await db().update(tables.aiProvider).set({ model: "made-up-a" }).where(eq(tables.aiProvider.id, "b"));
-		expect((await drive(id)).status).toBe("completed");
-		expect((await outputs(id)).get("review_2")).toMatchObject({
-			quorum: 2,
-			reviewers: [
-				{ letter: "A", sameModelAs: { role: "writer" } },
-				{ letter: "B", model: "made-up-a", answeredModel: "alias-b", sameModelAs: { role: "writer" } },
-			],
-		});
-	}, 120_000);
-
-	it("labels a fallback reviewing its own rewrite in the row and result without changing seats", async () => {
+	it("has a fallback review its own rewrite blind, without changing seats", async () => {
 		await connect(["a", "b"], ["a"]);
 		write([limited, change()]);
 		const { id } = await start();
 		expect(await drive(id)).toMatchObject({ status: "completed" });
 		const steps = await outputs(id);
 		expect(steps.get("triage_1")).toMatchObject({ writtenBy: { model: "made-up-a" } });
-		expect(steps.get("review_1")).toMatchObject({ independent: true });
-		expect(steps.get("review_2")).toMatchObject({
-			independent: false,
-			quorum: 2,
-			reviewers: [
-				{ letter: "A", independent: false, sameModelAs: { role: "writer" } },
-				{ letter: "B", independent: true },
-			],
-		});
-		const rows = await db().select().from(tables.careerBuildReview).where(eq(tables.careerBuildReview.runId, id));
-		expect(rows.filter((row) => !row.independent)).toMatchObject([{ letter: "A", round: 2 }]);
-	}, 120_000);
-
-	it("counts both the fallback connection and the model it answered as", async () => {
-		await connect(["a", "b", "c"], ["a"]);
-		write([limited, change("vendor/MADE-UP-B")]);
-		const { id } = await start();
-		expect(await drive(id)).toMatchObject({ status: "completed" });
-		const steps = await outputs(id);
 		expect(steps.get("review_2")).toMatchObject({
 			quorum: 2,
 			reviewers: [
-				{ letter: "A", independent: false, sameModelAs: { role: "writer" } },
-				{ letter: "B", independent: false, sameModelAs: { role: "writer" } },
-				{ letter: "C", independent: true },
+				{ letter: "A", model: "made-up-a", status: "ran", independent: true },
+				{ letter: "B", model: "made-up-b", status: "ran", independent: true },
 			],
 		});
-		const rows = await db().select().from(tables.careerBuildReview).where(eq(tables.careerBuildReview.runId, id));
-		expect(
-			rows
-				.filter((row) => !row.independent)
-				.map((row) => row.letter)
-				.sort(),
-		).toEqual(["A", "B"]);
 	}, 120_000);
 
 	it("keeps the first copy when round two fails and publishes only after retry", async () => {
@@ -988,26 +944,23 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		120_000,
 	);
 
-	it("counts one configured model behind different aliases after setup", async () => {
+	it("edits for a finding two reviewers on the same model raised", async () => {
 		await connect(["a", "b"]);
 		write([change()]);
-		models.aliases = true;
 		const { id } = await start();
 		await through(id, "mechanical_editor");
 		await db().update(tables.aiProvider).set({ model: "made-up-a" }).where(eq(tables.aiProvider.id, "b"));
 		expect((await drive(id)).status).toBe("completed");
 		const steps = await outputs(id);
-		expect(steps.get("triage_1")).toMatchObject({ edits: [] });
 		expect(steps.get("review_1")).toMatchObject({
 			quorum: 2,
-			independent: false,
 			reviewers: [
-				{ letter: "A", model: "made-up-a", answeredModel: "alias-a" },
-				{ letter: "B", model: "made-up-a", answeredModel: "alias-b", sameModelAs: { role: "reviewer", letter: "A" } },
+				{ letter: "A", model: "made-up-a" },
+				{ letter: "B", model: "made-up-a" },
 			],
 		});
-		expect(await note(id)).toContain("one reviewer's model");
-		expect(await copyText(id)).not.toContain(REWRITE);
+		expect(steps.get("triage_1")).toMatchObject({ changed: true, edits: [{ finding: "f1" }], dropped: [] });
+		expect(await copyText(id)).toContain(REWRITE);
 	}, 120_000);
 
 	it("withholds the candidate when the mechanical checks could not run", async () => {
@@ -1438,7 +1391,10 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		const triage = (await outputs(id)).get("triage_1") as TriageOutput;
 		expect(triage.edits.map((entry) => entry.finding)).toEqual(["f2"]);
 		expect(triage.dropped).toEqual([
-			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
+			expect.objectContaining({
+				finding: "f1",
+				reason: "only one reviewer answered in the round, and not a rule break",
+			}),
 		]);
 		const copy = await copyText(id);
 		expect(bullet.text).not.toBe(first.text);
@@ -1449,7 +1405,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		// The typo fix changed the draft, so round 2 read it.
 		expect(await rounds(id)).toEqual([1, 2]);
 		expect(await note(id)).toContain(
-			"| Made-up finding f1. | A | one reviewer | one reviewer only | No edit: one reviewer's model in the round, and not a rule break. |",
+			"| Made-up finding f1. | A | one reviewer | one reviewer only | No edit: only one reviewer answered in the round, and not a rule break. |",
 		);
 	}, 120_000);
 
@@ -1842,6 +1798,86 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			expect(failure).toMatch(/^The model's answer couldn't be read\. Retry to ask again\./);
 			expect(await reports()).toEqual([expect.stringContaining(` ${failure} `)]);
 		}, 120_000);
+		// Runs the server paused before a review counted as independent for being blind, in the shapes it saved them.
+		it.each(["round one", "round two"])(
+			"finishes and delivers a build saved before and paused in %s",
+			async (phase) => {
+				const id = await queue();
+				const step = tables.careerRunStep;
+				const save = async (key: string, change: (output: Record<string, unknown>) => object) => {
+					const output = change((await outputs(id)).get(key) as Record<string, unknown>);
+					await db()
+						.update(step)
+						.set({ output })
+						.where(and(eq(step.runId, id), eq(step.key, key)));
+				};
+				const lineup = (auto: boolean) => ({
+					mode: auto ? "auto" : "manual",
+					writer: seat("w"),
+					fallbacks: [seat("a"), seat("b")],
+					reviewers: ["a", "b"].map((name) => ({
+						connection: seat(name),
+						letter: name.toUpperCase(),
+						sameModelAs: null,
+					})),
+					independent: true,
+					quorum: 2,
+					models: 3,
+					writerIsDefault: true,
+					fallbackSkipsOwnReview: auto,
+					gone: { one: false, writer: false, fallbacks: [], reviewers: [] },
+				});
+				const seat = (name: string) => ({ id: name, label: `Made-up ${name}`, model: `made-up-${name}` });
+				const writtenBy = {
+					connection: seat("a"),
+					model: "made-up-a",
+					fellBackFrom: [{ connection: seat("w"), reason: "provider-limit", until: new Date().toISOString() }],
+				};
+				if (phase === "round one")
+					models.onReview = async (model) => {
+						if (model === "made-up-b") limited();
+					};
+				else models.limitSecondReview = true;
+				expect(await drive(id)).toMatchObject({
+					status: "paused",
+					pauseReason: { step: phase === "round one" ? "review_1" : "review_2" },
+				});
+				models.onReview = undefined;
+				await save("setup", (setup) => ({ ...setup, lineup: lineup(phase === "round one") }));
+				await save("draft", (draft) => ({ ...draft, writtenBy }));
+				if (phase === "round one") {
+					// The fallback that wrote was left out, so only the other reviewer had been asked.
+					const review = tables.careerBuildReview;
+					await db()
+						.delete(review)
+						.where(and(eq(review.runId, id), eq(review.letter, "A")));
+				} else
+					await save("review_1", (round) => ({
+						...round,
+						independent: false,
+						reviewers: (round.reviewers as { letter: string }[]).map((row) => ({
+							...row,
+							independent: row.letter !== "A",
+							sameModelAs: row.letter === "A" ? { role: "writer" } : null,
+						})),
+					}));
+				await elapse(id);
+
+				expect(await drive(id)).toMatchObject({ status: "completed", error: null });
+				const built = await card();
+				expect(built).toMatchObject({ targetingBuildStatus: "built", targetingFit: 70 });
+				expect(built?.targetingReviews.map(({ round, reviewer, status }) => [round, reviewer, status])).toEqual([
+					[1, "A", "ran"],
+					[1, "B", "ran"],
+					[2, "A", "ran"],
+					[2, "B", "ran"],
+				]);
+				expect(built?.targetingNotes).toContain("Draft: made-up-a, after made-up-w hit its limit");
+				expect(built?.targetingNotes).not.toMatch(/independent/i);
+				expect(await copyText(id)).toContain(REWRITE);
+			},
+			120_000,
+		);
 		it("retries finish in the same run without another model call", async () => {
 			const id = await queue();
 			await through(id, "answers");

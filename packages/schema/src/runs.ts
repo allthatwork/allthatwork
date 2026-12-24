@@ -107,7 +107,7 @@ export const runFailureValuesSchema = z.object({
 export type RunFailureValues = z.infer<typeof runFailureValuesSchema>;
 
 /** What a reviewer's note says. */
-export const RUN_NOTE_CODES = ["waiting", "provider-limit", "no-review", "shared-model"] as const;
+export const RUN_NOTE_CODES = ["waiting", "provider-limit", "no-review"] as const;
 export type RunNoteCode = (typeof RUN_NOTE_CODES)[number];
 
 /**

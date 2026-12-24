@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import type { BuildModels, CareerProfileData } from "@reactive-resume/schema/career";
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
@@ -97,6 +97,10 @@ const choose = async (name: string, option: string) => {
 	fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 const status = () => screen.getByRole("status");
+const BLIND =
+	"Each reviewer sees only the posting and the finished resume, never the writer's notes or the other reviews.";
+/** No warning and no label about whose model reviews, in any mode. */
+const expectNoLabel = (section: HTMLElement) => expect(section.textContent).not.toMatch(/independent|same model/i);
 
 it.each([
 	["with connections", FOUR],
@@ -111,28 +115,29 @@ it.each([
 });
 
 describe("Dorel picks", () => {
-	it("says what it picked for four models: three reviews, labelled independent", async () => {
+	it("says what it picked for four models: three reviews, the default's first", async () => {
 		const section = await group();
 		expect(section.textContent).toContain(
-			"Anthropic Claude writes, because it is your default connection. OpenAI, Google Gemini and Ollama each review the draft blind, one review for each of your other models.",
+			"Anthropic Claude writes, because it is your default connection. Anthropic Claude, OpenAI and Google Gemini each review the draft blind.",
 		);
-		expect(within(status()).getByText("Independent review")).toBeVisible();
-		expect(status().textContent).toContain("Three reviews. No reviewer shares a model");
+		expect(section.textContent).toContain(BLIND);
+		expectNoLabel(section);
 		expect(section.textContent).toContain(
 			"If Anthropic Claude is at its limit, OpenAI writes instead, then Google Gemini and Ollama.",
 		);
-		expect(section.textContent).toContain(
-			"When a fallback writes, its own review is left out of that run and the others still review.",
-		);
+		expect(section.textContent).not.toContain("a fallback writes");
 		expect(section.textContent).toContain("The review round counts once two of the three reviewers have answered.");
+		expect(section.textContent).toContain("You have four models, so it uses three");
 		expect(screen.getByRole("radio", { name: "Dorel picks" })).toBeChecked();
 	});
 
-	it("uses three of six models and says more can be added under Choose myself", async () => {
-		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
+	it("uses all of three models, and offers no more", async () => {
+		server.providers = [ANTHROPIC, OPENAI, GEMINI];
 		const section = await group();
-		expect(section.textContent).toContain("OpenAI, Google Gemini and Mistral each review the draft blind.");
-		expect(section.textContent).toContain("You have six models, so it uses three");
+		expect(section.textContent).toContain(
+			"Anthropic Claude, OpenAI and Google Gemini each review the draft blind, one review for each of your models.",
+		);
+		expect(section.textContent).not.toContain("up to three");
 	});
 
 	it("counts the server's connection as a model, under its provider's name", async () => {
@@ -140,9 +145,8 @@ describe("Dorel picks", () => {
 		server.providers = [own, provider("server-ai", "Server AI", "gpt-5-mini", { managed: true, provider: "openai" })];
 		const section = await group();
 		expect(section.textContent).toContain(
-			"Anthropic Claude writes, because it is your default connection. OpenAI reviews the draft blind.",
+			"Anthropic Claude writes, because it is your default connection. Anthropic Claude and OpenAI each review the draft blind",
 		);
-		expect(within(status()).getByText("Independent review")).toBeVisible();
 		expect(section.textContent).not.toContain("Server AI");
 		fireEvent.click(screen.getByRole("radio", { name: "One model" }));
 		await screen.findByRole("combobox", { name: "Model" });
@@ -150,20 +154,20 @@ describe("Dorel picks", () => {
 		expect(saved()).toMatchObject({ mode: "one", one: "server-ai" });
 	});
 
-	it("gives two models one review, and the fallback waits for the writer to review", async () => {
+	it("has both of two models review, the writer's included", async () => {
 		server.providers = [ANTHROPIC, OLLAMA];
 		const section = await group();
 		expect(section.textContent).toContain(
-			"Ollama reviews the draft blind. It is your only other model, so there is one review.",
+			"Anthropic Claude and Ollama each review the draft blind, one review for each of your models.",
 		);
-		expect(status().textContent).toContain("One review.");
-		expect(section.textContent).toContain(
-			"If Anthropic Claude is at its limit, Ollama writes instead and does not review its own draft. Anthropic Claude reviews it once it is back.",
-		);
-		expect(section.textContent).toContain("With one reviewer, it must answer before the review round counts.");
+		expect(section.textContent).toContain("If Anthropic Claude is at its limit, Ollama writes instead.");
+		expect(section.textContent).not.toContain("once it is back");
+		expect(section.textContent).toContain("With two reviewers, both must answer before the review round counts.");
+		expect(section.textContent).toContain("Each model you add gives one more review, up to three.");
+		expectNoLabel(section);
 	});
 
-	it("has no mode control with one connection, and labels its own review not independent", async () => {
+	it("has no mode control and no warning with one connection", async () => {
 		server.providers = [OLLAMA];
 		server.profile = profile({ mode: "manual", writer: "ollama", reviewers: ["ollama"] });
 		const section = await group();
@@ -172,7 +176,9 @@ describe("Dorel picks", () => {
 		expect(section.textContent).toContain(
 			"Ollama writes the draft and then reviews it once, because it is the only model you have set up.",
 		);
-		expect(within(status()).getByText("Not independent")).toBeVisible();
+		expect(section.textContent).toContain(BLIND);
+		expectNoLabel(section);
+		expect(section.querySelector("[class*=warn]")).toBeNull();
 		expect(section.textContent).toContain(
 			"There is no fallback. If Ollama is at its limit, the build pauses and resumes later.",
 		);
@@ -195,13 +201,15 @@ describe("Dorel picks", () => {
 });
 
 describe("One model", () => {
-	it("shows one picker on the default, the label, and keeps the choice after a reload", async () => {
+	it("shows one picker on the default, no label, and keeps the choice after a reload", async () => {
 		mount();
 		fireEvent.click(await screen.findByRole("radio", { name: "One model" }));
 		await waitFor(() => expect(saved()).toEqual({ mode: "one" }));
 		expect(screen.getAllByRole("combobox")).toHaveLength(1);
 		expect(picker("Model").textContent).toContain("Anthropic Claude · claude-sonnet-4-5");
-		expect(within(status()).getByText("Not independent")).toBeVisible();
+		const section = screen.getByRole("region", { name: "Resume builds" });
+		expect(section.textContent).toContain(BLIND);
+		expectNoLabel(section);
 		await choose("Model", "Google Gemini · gemini-2.5-pro");
 		await waitFor(() => expect(saved()).toEqual({ mode: "one", one: "gemini" }));
 		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
@@ -224,14 +232,14 @@ describe("Choose myself", () => {
 				mode: "manual",
 				writer: "anthropic",
 				fallbacks: ["openai", "gemini", "ollama"],
-				reviewers: ["openai", "gemini", "ollama"],
+				reviewers: ["anthropic", "openai", "gemini"],
 			}),
 		);
 		expect(picker("Writer").textContent).toContain("Anthropic Claude");
-		expect(picker("Reviewer C").textContent).toContain("Ollama");
+		expect(picker("Reviewer C").textContent).toContain("Google Gemini");
 	});
 
-	it("adds a fifth reviewer, labels one on the writer's model, and never removes the last", async () => {
+	it("adds a fifth reviewer, on the writer's model without a label, and never removes the last", async () => {
 		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
 		server.profile = profile({
 			mode: "manual",
@@ -243,13 +251,11 @@ describe("Choose myself", () => {
 		await screen.findByText("Reviewer D");
 		await choose("Add a reviewer", "Anthropic Claude · claude-sonnet-4-5");
 		await waitFor(() => expect(saved().reviewers).toEqual(["openai", "gemini", "mistral", "deepseek", "anthropic"]));
-		const fifth = (await screen.findByText("Reviewer E")).closest("div") as HTMLElement;
-		expect(within(fifth).getByText("Not independent")).toBeVisible();
-		expect(within(fifth).getByText("Same model as the writer")).toBeVisible();
-		expect(status().textContent).toContain(
-			"Four of five reviews are independent. The review still runs, with the other one labelled.",
-		);
-		expect(screen.getByText(/once four of the five reviewers have answered/)).toBeVisible();
+		await screen.findByText("Reviewer E");
+		const section = screen.getByRole("region", { name: "Resume builds" });
+		expect(section.textContent).toContain(BLIND);
+		expectNoLabel(section);
+		expect(status().textContent).toBe("The review round counts once four of the five reviewers have answered.");
 		expect(
 			screen.getByText("Each reviewer adds one request per review round, so a long list costs more."),
 		).toBeVisible();
@@ -260,28 +266,6 @@ describe("Choose myself", () => {
 		}
 		expect(saved().reviewers).toEqual(["openai"]);
 		expect(screen.getByRole("button", { name: "Remove reviewer A" })).toBeDisabled();
-	});
-
-	it("words five independent reviews as the mockup does", async () => {
-		server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK, OLLAMA];
-		server.profile = profile({
-			mode: "manual",
-			writer: "anthropic",
-			reviewers: ["openai", "gemini", "mistral", "deepseek", "ollama"],
-		});
-		mount();
-		await screen.findByText("Reviewer E");
-		expect(status().textContent).toContain(
-			"Five reviews. No reviewer shares a model with the writer or with another reviewer.",
-		);
-		expect(screen.getByText(/once four of the five reviewers have answered/)).toBeVisible();
-	});
-
-	it("labels a reviewer on an earlier reviewer's model", async () => {
-		server.profile = profile({ mode: "manual", writer: "anthropic", reviewers: ["openai", "openai"] });
-		mount();
-		const second = (await screen.findByText("Reviewer B")).closest("div") as HTMLElement;
-		expect(within(second).getByText("Same model as reviewer A")).toBeVisible();
 	});
 
 	it("moves, removes and adds fallbacks, offering only connections not already writing", async () => {
@@ -319,8 +303,8 @@ describe("Choose myself", () => {
 		expect(screen.getAllByText("This connection is gone. Pick another.")).toHaveLength(2);
 		expect(picker("Writer").textContent).not.toContain("Anthropic");
 		expect(picker("Reviewer B").textContent).not.toContain("·");
-		// Google Gemini, the first fallback, writes; only OpenAI reviews.
-		expect(status().textContent).toContain("One review. No reviewer shares a model with the writer.");
+		// Only OpenAI reviews.
+		expect(status().textContent).toBe("With one reviewer, it must answer before the review round counts.");
 		await choose("Reviewer B", "Ollama · qwen3:32b");
 		await waitFor(() => expect(saved().reviewers).toEqual(["openai", "ollama"]));
 		expect(screen.getAllByText("This connection is gone. Pick another.")).toHaveLength(1);
@@ -338,7 +322,7 @@ describe("Choose myself", () => {
 		mount();
 		await screen.findByText("Reviewer A");
 		expect(screen.getByRole("region", { name: "Resume builds" }).textContent).toContain(
-			"Anthropic Claude writes, because it is your default connection. OpenAI, Google Gemini and Ollama each review the draft blind",
+			"Anthropic Claude writes, because it is your default connection. Anthropic Claude, OpenAI and Google Gemini each review the draft blind",
 		);
 	});
 
@@ -540,36 +524,7 @@ describe("Choose myself", () => {
 		30_000,
 	);
 
-	describe("who reviews when each fallback writes", () => {
-		it("names the sole reviewer when a same-model backup writes, and the wait when that reviewer writes after it", async () => {
-			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5"), OPENAI];
-			const section = await group();
-			expect(section.textContent).toContain(
-				"If Anthropic Claude is at its limit, Claude backup writes instead, then OpenAI.",
-			);
-			expect(section.textContent).toContain("When Claude backup writes, OpenAI reviews it.");
-			// The backup comes before OpenAI in the order, so it is at its limit by then and the build waits.
-			expect(section.textContent).toContain(
-				"When OpenAI writes, it doesn't review its own draft: the build waits for Anthropic Claude to come back and review it.",
-			);
-			expect(section.textContent).not.toContain("When a fallback writes");
-		});
-
-		it("says a same-model backup reviews its own draft in its model's seat when there is one model", async () => {
-			server.providers = [ANTHROPIC, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5")];
-			const section = await group();
-			expect(section.textContent).toContain(
-				"When Claude backup writes, it reviews its own draft in its model's seat, labelled not independent.",
-			);
-		});
-
-		it("names a later same-model backup in the first writer's seat", async () => {
-			server.providers = [ANTHROPIC, OPENAI, provider("claude-2", "Claude backup", "anthropic/claude-sonnet-4-5")];
-			const section = await group();
-			expect(section.textContent).toContain("When OpenAI writes, Claude backup reviews it.");
-			expect(section.textContent).not.toContain("waits");
-		});
-
+	describe("the round's rule", () => {
 		it("promises nothing about one model at its limit when the writer has no fallback", async () => {
 			server.profile = profile({
 				mode: "manual",
@@ -591,13 +546,6 @@ describe("Choose myself", () => {
 			const section = screen.getByRole("region", { name: "Resume builds" });
 			expect(section.textContent).toContain("The review round counts once two of the three reviewers have answered.");
 			expect(section.textContent).not.toContain("never blocks a build");
-		});
-
-		it("lists the reviewers for a fallback outside the reviewers", async () => {
-			server.providers = [ANTHROPIC, OPENAI, GEMINI, MISTRAL, DEEPSEEK];
-			const section = await group();
-			expect(section.textContent).toContain("When OpenAI writes, Google Gemini and Mistral review it.");
-			expect(section.textContent).toContain("When DeepSeek writes, OpenAI, Google Gemini, and Mistral review it.");
 		});
 	});
 

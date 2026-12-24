@@ -125,7 +125,6 @@ export async function setup({ run, signal }: StepContext) {
 /** One blind round on the resume as it was read, by the reviewers a build would ask. */
 export function review({ run, lockRun, signal, inputs }: StepContext) {
 	const setup = inputs.setup as SetupOutput;
-	const { writer } = setup.lineup;
 	return runReviewRound({
 		run,
 		lockRun,
@@ -135,8 +134,6 @@ export function review({ run, lockRun, signal, inputs }: StepContext) {
 		endsOutOfBudget: isScheduled(run),
 		kind: { action: "interview-review" },
 		setup,
-		// Nothing was written: the writer stands in, so a reviewer on its model isn't counted as independent.
-		writtenBy: { connection: writer, model: writer.model, fellBackFrom: [] },
 		fit: { candidate: setup.resume.data, sha256: setup.sha256 },
 	});
 }

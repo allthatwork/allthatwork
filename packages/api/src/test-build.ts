@@ -99,7 +99,6 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 			writer: { id: "w", label: "Connection w", model: "model-w" },
 			fallbacks: [],
 			reviewers: [],
-			independent: true,
 			quorum: 0,
 		},
 	} as unknown as SetupOutput;
