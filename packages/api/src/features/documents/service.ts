@@ -623,6 +623,8 @@ export const documentsService = {
 		detachEmbeddedLetters(data);
 		const restarted = await db.transaction(async (tx) => {
 			const checkRun = await lockRun(tx, userId);
+			const revision = { createdAt: schema.resume.createdAt, updatedAt: schema.resume.updatedAt };
+			const [replaced] = await tx.select(revision).from(schema.resume).where(eq(schema.resume.id, copyId));
 			const [copy] = await tx
 				.update(schema.resume)
 				.set({
@@ -634,7 +636,7 @@ export const documentsService = {
 				})
 				.where(and(eq(schema.resume.id, copyId), eq(schema.resume.userId, userId), isLive(schema.resume)))
 				.returning({ updatedAt: schema.resume.updatedAt });
-			if (!copy) throw new ORPCError("NOT_FOUND");
+			if (!copy || !replaced) throw new ORPCError("NOT_FOUND");
 			await writeBuildVersion(tx, {
 				resumeId: copyId,
 				userId,
@@ -642,6 +644,7 @@ export const documentsService = {
 				aiOperationIds: source.aiOperationIds,
 				sessionId,
 				savedAt: copy.updatedAt,
+				replaced,
 			});
 			await replaceCreateRequest(tx, { id: copyId, userId, request: copyRequest({ resumeId, applicationId }) });
 			await applicationService.selectBuildCopy(tx, userId, applicationId, copyId);

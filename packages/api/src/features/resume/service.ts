@@ -826,6 +826,7 @@ export const resumeService = {
 						isPublic: schema.resume.isPublic,
 						isLocked: schema.resume.isLocked,
 						autoName: schema.resume.autoName,
+						createdAt: schema.resume.createdAt,
 						updatedAt: schema.resume.updatedAt,
 					})
 					.from(schema.resume)
@@ -965,6 +966,7 @@ export const resumeService = {
 						aiOperationIds: updated.aiOperationIds,
 						sessionId: input.sessionId,
 						savedAt: updated.updatedAt,
+						replaced: existing,
 					});
 				await checkRun?.();
 				return updated;

@@ -383,8 +383,8 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 	]);
 	if (!pages) throw new RetryBuildError("The resume copy is gone.");
 	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
-	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
-	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
+	// just made, so nothing can change between the copy and this snapshot; on a copy an earlier build made, finished or
+	// not, it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
 	// Read through the resume data schema, so an entry saved in an older shape comes out in today's.
 	const reused = copyId !== copyIdOf(run.id);
 	const source =

@@ -5,6 +5,7 @@ import { application, careerRun, careerRunStep, feedbackLink, resume, resumeVers
 import { stableId } from "@reactive-resume/utils/string";
 import { activeApplications } from "../applications/access";
 import { isLive } from "../documents/live";
+import { isDatedAs } from "../resume/version-history";
 import { StepFailed } from "../runs/procedure";
 import { COPY_GONE, COPY_PUBLIC, RESUME_PACKAGE } from "./procedure";
 
@@ -106,8 +107,9 @@ export function lockCopy(lockRun: LockRun, applicationId: string | null, identit
  *
  * The evidence is the copy's revision, which every change to a resume moves (content, name, tags, length, lock, sharing,
  * Trash and back). A build's write saves its version in the same transaction, dated exactly as the revision it leaves,
- * and a new copy's revision is the moment it was made. So the newest version must be dated as the copy and hold its
- * content, and every version must be a build's. A copy from before builds dated their writes like that never matches.
+ * and a new copy's revision is the moment it was made. A write over anything else is dated so that it never matches
+ * again (`writeBuildVersion`), so a change before a retry counts too. So the newest version must be dated as the copy and
+ * hold its content, and every version must be a build's. A copy from before builds dated their writes never matches.
  */
 export async function isBuildsOwn(client: DbOrTx, userId: string, applicationId: string, copyId: string) {
 	const builds = await buildsOf(client, userId, applicationId);
@@ -116,10 +118,9 @@ export async function isBuildsOwn(client: DbOrTx, userId: string, applicationId:
 		.select({
 			kind: resumeVersion.kind,
 			sessionId: resumeVersion.sessionId,
-			savedAt: resumeVersion.createdAt,
+			createdAt: resumeVersion.createdAt,
 			sameContent: sql<boolean>`${resumeVersion.data} = ${resume.data}`,
-			madeAt: resume.createdAt,
-			revision: resume.updatedAt,
+			revision: { createdAt: resume.createdAt, updatedAt: resume.updatedAt },
 		})
 		.from(resumeVersion)
 		.innerJoin(resume, eq(resume.id, resumeVersion.resumeId))
@@ -143,8 +144,7 @@ export async function isBuildsOwn(client: DbOrTx, userId: string, applicationId:
 		)
 	)
 		return false;
-	const lastWrite = newest.kind === "created" ? newest.madeAt : newest.savedAt;
-	if (newest.revision.getTime() !== lastWrite.getTime()) return false;
+	if (!isDatedAs(newest, newest.revision)) return false;
 	// Used elsewhere: linked to another job, or sent to someone to read.
 	const [linked] = await client
 		.select({ id: application.id })

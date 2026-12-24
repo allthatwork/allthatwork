@@ -795,14 +795,15 @@ describe.skipIf(!databaseUrl)("who builds a queued job", () => {
 					};
 				expect(read(first?.id).base.basics.headline).toBe("Before");
 				expect(read(second?.id).base.basics.headline).toBe("After");
-				// Its own copy: the failed run's stays, unlocked.
+				// One copy: the new run took over the failed run's, started again from the edited resume.
 				const copies = await db
-					.select({ id: tables.resume.id, isLocked: tables.resume.isLocked })
+					.select({ id: tables.resume.id, isLocked: tables.resume.isLocked, data: tables.resume.data })
 					.from(tables.resume)
 					.where(eq(tables.resume.applicationId, "job"));
-				expect(read(second?.id).copyId).not.toBe(read(first?.id).copyId);
-				expect(copies).toContainEqual({ id: read(first?.id).copyId, isLocked: false });
-				expect(copies).toHaveLength(2);
+				expect(read(second?.id).copyId).toBe(read(first?.id).copyId);
+				expect(copies).toMatchObject([
+					{ id: read(first?.id).copyId, isLocked: false, data: { basics: { headline: "After" } } },
+				]);
 			}));
 
 		it.each(["queued", "running", "paused", "failed", "completed", "canceled"] as const)(

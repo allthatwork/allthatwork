@@ -1674,7 +1674,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
-				request.on("end", () => {
+				request.on("end", async () => {
 					const check = checked(body);
 					const step = body.includes("You fit a resume draft")
 						? "fit"
@@ -1693,7 +1693,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 						(step === "review"
 							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
 							: step === "fit"
-								? answers.fit()
+								? await answers.fit()
 								: step === "triage"
 									? { findings: [], edits: [] }
 									: answers[step]);
@@ -1855,6 +1855,71 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 					expect(await draft()).not.toContain(fifth?.text);
 					expect((await history()).map((version) => version.sessionId)).toContain(`build-${first.id}`);
 					expect(await card()).toMatchObject({ status, resumeId: left });
+				} finally {
+					stand.close();
+				}
+			},
+			120_000,
+		);
+
+		it.each([
+			["renamed, tagged and given its length", "before a retry"],
+			["renamed, tagged and given its length", "between two writes of the build"],
+			["shared and made private again", "before a retry"],
+			["locked and unlocked", "before a retry"],
+			["in Trash and back", "before a retry"],
+		] as const)(
+			"leaves a copy alone that was %s %s, though the build wrote on it after",
+			async (what, when) => {
+				const made = await seed(7);
+				const { resumeService } = await import("../resume/service");
+				const { documentsService } = await import("../documents/service");
+				const { procedures } = await import("../runs/procedures");
+				const copyOf = async (id: string) =>
+					(await getDb().select().from(tables.resume).where(eq(tables.resume.id, id)))[0];
+				let left = "";
+				const change = async () => {
+					const owned = { id: left, userId: "alice" };
+					if (what === "renamed, tagged and given its length")
+						await resumeService.update({ ...owned, name: "My own name", tags: ["mine"], resumePages: 1 });
+					else if (what === "shared and made private again")
+						for (const isPublic of [true, false]) await resumeService.update({ ...owned, isPublic });
+					else if (what === "locked and unlocked")
+						for (const isLocked of [true, false]) await resumeService.setLocked({ ...owned, isLocked });
+					else {
+						await documentsService.trash({ type: "resume", ...owned });
+						await documentsService.restore({ type: "resume", ...owned });
+					}
+				};
+				let fits = 0;
+				const stand = await standIn({
+					draft: draftReply(made),
+					fit: async () => {
+						if (when === "before a retry" || fits++) return { moves: [] };
+						left = (await copiesFor("app"))[0]?.id ?? "";
+						await change();
+						return { moves: [{ remove: made.long[6]?.id }] };
+					},
+					editor: {},
+				});
+				try {
+					const first = await start("app", procedures);
+					expect((await drive(first.id, procedures)).status).toBe("failed");
+					left = (await setupOf(first.id)).copyId;
+					if (when === "before a retry") {
+						await change();
+						const changed = await copyOf(left);
+						await runs.retryRun("alice", first.id, procedures);
+						expect((await drive(first.id, procedures)).status).toBe("failed");
+						// The retry wrote on it again, which must not hide the change.
+						expect((await copyOf(left))?.updatedAt).not.toEqual(changed?.updatedAt);
+					} else expect(await copyOf(left)).toMatchObject({ name: "My own name", tags: ["mine"], resumePages: 1 });
+					const before = await copyOf(left);
+					const second = await start("app", procedures);
+					await drive(second.id, procedures);
+					expect((await setupOf(second.id)).copyId).not.toBe(left);
+					expect(await copyOf(left)).toEqual(before);
+					expect(await copiesFor("app")).toHaveLength(2);
 				} finally {
 					stand.close();
 				}
