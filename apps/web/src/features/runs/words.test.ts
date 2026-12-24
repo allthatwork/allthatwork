@@ -225,6 +225,23 @@ describe("in German, no text the server can send stays in English", () => {
 	});
 });
 
+describe("the reviewers of a round", () => {
+	const count = (answered: number, total: number) => showSummary({ code: "reviewers", answered, total });
+
+	it("are counted against the total only when there is more than one", () => {
+		expect(count(1, 1)).toBe("1 reviewer answered.");
+		expect(count(0, 1)).toBe("0 reviewers answered.");
+		expect(count(1, 2)).toBe("1 of 2 recorded reviewers answered.");
+		expect(count(3, 3)).toBe("3 of 3 recorded reviewers answered.");
+	});
+	it("read the same way in German", async () => {
+		i18n.loadAndActivate(await getLocaleMessages("de-DE"));
+		expect(count(1, 1)).toBe("1 Prüfer hat geantwortet.");
+		expect(count(0, 1)).toBe("0 Prüfer haben geantwortet.");
+		expect(count(1, 2)).toBe("1 von 2 erfassten Prüfern haben geantwortet.");
+	});
+});
+
 describe("the steps a failed build kept", () => {
 	const kept = (count: number) => {
 		const event = { version: 1 as const, kind: "failed" as const, company: "Halden", stopped: null };

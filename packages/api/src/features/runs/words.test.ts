@@ -21,7 +21,7 @@ import * as reviewErrors from "../interview-prep/procedure";
 import * as searchErrors from "../search/errors";
 import { roleSearch } from "../search/procedure";
 import { OVERRIDES_UNREADABLE, StepFailed } from "./procedure";
-import { failure as why, STEP_LABELS } from "./words";
+import { failure as why, STEP_LABELS, summaryText } from "./words";
 
 const failure = (error: string | null) => why(error).text;
 
@@ -237,4 +237,13 @@ it("names the day the AI budget starts again, for every month and timezone", () 
 		month: 12,
 		day: 31,
 	});
+});
+
+it.each([
+	[1, 1, "1 reviewer answered."],
+	[0, 1, "0 reviewers answered."],
+	[1, 2, "1 of 2 recorded reviewers answered."],
+	[3, 3, "3 of 3 recorded reviewers answered."],
+])("counts %i of %i reviewers against the total only when there is more than one", (answered, total, text) => {
+	expect(summaryText({ code: "reviewers", answered, total })).toBe(text);
 });

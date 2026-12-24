@@ -1465,6 +1465,10 @@ msgid "{answerCount} of {0} written"
 msgstr "{answerCount} dari {0} ditulis"
 
 #: src/features/runs/words.ts
+msgid "{answered, plural, one {{answered} reviewer answered.} other {{answered} reviewers answered.}}"
+msgstr ""
+
+#: src/features/runs/words.ts
 msgid "{answered} of {total} recorded reviewers answered."
 msgstr ""
 

@@ -277,6 +277,9 @@ export function summaryText(summary: RunSummary): string {
 		case "edited":
 			return summary.changed ? "Revised the draft." : "No changes to the draft.";
 		case "reviewers":
+			// One connection gives one reviewer, so there is nothing to count it against.
+			if (summary.total === 1)
+				return `${summary.answered} ${summary.answered === 1 ? "reviewer" : "reviewers"} answered.`;
 			return `${summary.answered} of ${summary.total} recorded reviewers answered.`;
 		case "answers":
 			return summary.drafted

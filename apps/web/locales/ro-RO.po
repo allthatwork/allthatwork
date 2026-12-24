@@ -1524,6 +1524,10 @@ msgstr "{answerCount, plural, one {# răspuns scris} few {# răspunsuri scrise} 
 msgid "{answerCount} of {0} written"
 msgstr "{answerCount} din {0} scrise"
 
+#: src/features/runs/words.ts
+msgid "{answered, plural, one {{answered} reviewer answered.} other {{answered} reviewers answered.}}"
+msgstr ""
+
 # machine-translated
 #: src/features/runs/words.ts
 msgid "{answered} of {total} recorded reviewers answered."
