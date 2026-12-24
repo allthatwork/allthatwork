@@ -94,6 +94,16 @@ describe("buildTriageSystemPrompt", () => {
 	});
 });
 
+it("tells the fit how many bullets a short page needs", () => {
+	// A real local model asked for 8, 5 and 2 bullets at 39%, 65% and 79%, and ran out of tries at 84% of the 85% needed.
+	for (const rule of [
+		"one bullet usually fills 2 to 4 percent of a page",
+		"aim halfway between `minLastPageFill` and 100%, not just at `minLastPageFill`",
+		"a reply that stops just short wastes one",
+	])
+		expect(prompts.buildFitSystemPrompt).toContain(rule);
+});
+
 it("tells the assistant, in every conversation, to write without em dashes", () => {
 	const rule = "Use commas, colons or periods, never em dashes.";
 	expect(prompts.dorelSystemPrompt).toContain(rule);

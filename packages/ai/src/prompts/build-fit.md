@@ -36,6 +36,6 @@ Nothing else changes. Never trim, reword or merge a bullet that stays; never cha
 - Never remove the only bullet that cites a fact whose number the headline, the summary or a skill uses (a version such as 5.3 counts): the number would lose its source, so that removal is refused.
 - Plain text only: no Markdown, HTML, line breaks, em dashes or placeholders.
 - Respect every `rules.wordCaps` entry, and never make a claim in `rules.rejectedClaims`.
-- Make as few moves as fix the failing checks, up to `movesMax`. A page roughly one page too long usually needs several removals at once; size them from `pages`.
+- Make as few moves as fix the failing checks, up to `movesMax`, and size them from `pages`: one bullet usually fills 2 to 4 percent of a page. A page roughly one page too long usually needs several removals at once. For a last page that is too short, aim halfway between `minLastPageFill` and 100%, not just at `minLastPageFill`: a last page at 65% that must reach 85% needs about 8 bullets, not 5, and one at 79% needs about 4, not 2. You get few tries, and a reply that stops just short wastes one.
 
 Reply with the JSON object and nothing else.
