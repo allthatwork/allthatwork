@@ -21,7 +21,7 @@ import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
 import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
-import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
+import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE, unchanged } from "./errors";
 import { fitFrom } from "./fit";
 import { SHARED_FINDING_REVIEWERS, TITLE_LABEL_CHARS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
@@ -65,7 +65,6 @@ export type TriageOutput = {
 export { TRIAGE_UNREADABLE };
 
 export const STRETCH = "stretch: one review round";
-export const unchanged = (round: number) => `round ${round}'s triage changed nothing`;
 
 const UNREADABLE_TRIAGE =
 	"The reply must be one JSON object with findings and edits, in the shape asked for: each finding with its id, letters, kind, done and why.";

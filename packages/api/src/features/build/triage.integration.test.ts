@@ -1706,9 +1706,9 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				"Mechanical checks",
 				"Page check",
 				"Editor pass",
-				"Reviews (round 5)",
+				"Reviews (round 1)",
 				"Changed after review",
-				"Reviews (round 6)",
+				"Reviews (round 2)",
 				"Written by",
 				"Draft: made-up-w",
 				"Editor: made-up-w",
@@ -1716,6 +1716,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				"Earlier note",
 			])
 				expect(built?.targetingNotes).toContain(name);
+			expect(built?.targetingNotes).toContain("**Why the reviews stopped:** round 2 reviewed the changed resume.");
+			expect(built?.targetingNotes).not.toMatch(/round [3-9]/);
 			expect(await linked(id)).toMatchObject({ isLocked: true, applicationId: "app", id: built?.resumeId });
 			expect(await reports()).toEqual([
 				expect.stringContaining("The package for Fictional Arcade is built: a resume and the targeting note."),

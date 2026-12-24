@@ -294,6 +294,61 @@ it("delivers a finished run whose note is in an older wording, but not with othe
 	expect(deliver("UTC", { ...old, targetingReviews: [] }, [], { projectOrder: undefined })).toBe(refused);
 });
 
+it("counts the note's rounds from 1 on a job with four saved rounds, and the rows on from them", () => {
+	const { setup, draftStep } = fixture(3);
+	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
+	const review = (round: number, reviewOnly: boolean) => ({
+		round,
+		reviewOnly,
+		reviewers: [{ ...row, independent: true }],
+	});
+	const changed = { changed: true, findings: [], edits: [], dropped: [] };
+	const earlier = Array.from({ length: 4 }, (_, n) => ({
+		round: n + 1,
+		reviewer: "A",
+		model: "one",
+		independent: true,
+		status: "ran" as const,
+		fit: 60,
+		verdict: "no",
+		reason: null,
+	}));
+	const notes = "## Reviews (round 4)";
+	const outputs = (triage_1: object, review_2: object) => ({
+		setup: { ...setup, timezone: "UTC" },
+		draft: draftStep,
+		review_1: review(5, false),
+		triage_1,
+		review_2,
+	});
+	const unchanged = { skipped: "round 5's triage changed nothing" };
+	for (const [inputs, rounds, stopped] of [
+		[outputs(changed, review(6, true)), [5, 6], "round 2 reviewed the changed resume"],
+		[outputs(unchanged, unchanged), [5], "round 1's triage changed nothing"],
+	] as const) {
+		const { output } = finish(inputs);
+		expect(output.targetingReviews.map((entry) => entry.round)).toEqual(rounds);
+		const headings = output.targetingNotes.match(/(?<=^## Reviews \(round )\d+/gm);
+		expect(headings).toEqual(rounds.map((_, n) => String(n + 1)));
+		expect(output.targetingNotes).toContain(`**Why the reviews stopped:** ${stopped}.`);
+		const deliver = (targetingNotes: string) =>
+			deliveryError(new Map(Object.entries({ ...inputs, finish: { ...output, targetingNotes } })), {
+				targetingReviews: earlier,
+				targetingNotes: notes,
+			});
+		expect(deliver(output.targetingNotes)).toBeNull();
+		// A run that finished before the note counted its own rounds, and is only now delivered.
+		const before = output.targetingNotes
+			.replace("Reviews (round 1)", "Reviews (round 5)")
+			.replace("Reviews (round 2)", "Reviews (round 6)")
+			.replace("stopped:** round 1", "stopped:** round 5")
+			.replace("stopped:** round 2", "stopped:** round 6");
+		expect(before).not.toBe(output.targetingNotes);
+		expect(deliver(before)).toBeNull();
+		expect(deliver(before.replace("round 5", "round 7"))).toBe("The saved package no longer matches its reviews.");
+	}
+});
+
 it("names the job in both notifications and explains the failure", () => {
 	const job = { company: "Fictional Arcade", role: "Engineer" };
 	expect(noticeText({ ...job, type: "build-done" })).toEqual({

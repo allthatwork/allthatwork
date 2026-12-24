@@ -981,10 +981,10 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				],
 			},
 		} as unknown as NoteOutputs);
-		expect(note).toMatch(/## Gaps\n\n- Rust isn't in Knowledge\.\n\n## Reviews \(round 2\)\n/);
+		expect(note).toMatch(/## Gaps\n\n- Rust isn't in Knowledge\.\n\n## Reviews \(round 1\)\n/);
 		expect(note).toContain(
 			[
-				"## Reviews (round 2)",
+				"## Reviews (round 1)",
 				"",
 				"| Reviewer | Model | Fit | Interview |",
 				"| --- | --- | --- | --- |",
@@ -1211,6 +1211,15 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				"**Changed after review:** nothing.\n\n**Why the reviews stopped:** round 1's triage changed nothing.\n",
 			);
 			expect(note).not.toContain("## Reviews (round 2)");
+		});
+
+		it("counts this build's rounds from 1, whatever the saved rows' numbers are", () => {
+			const noteOf = (first: number, second: unknown) =>
+				composeTargetingNote({ ...outputs, review_1: round(first, false), review_2: second } as unknown as NoteOutputs);
+			expect(noteOf(5, round(6, true))).toBe(noteOf(1, round(2, true)));
+			const unchanged = (n: number) => ({ skipped: `round ${n}'s triage changed nothing` });
+			expect(noteOf(5, unchanged(5))).toBe(noteOf(1, unchanged(1)));
+			expect(noteOf(5, unchanged(5))).toContain("**Why the reviews stopped:** round 1's triage changed nothing.");
 		});
 
 		it("says a stretch had one review round and nothing changed", () => {
