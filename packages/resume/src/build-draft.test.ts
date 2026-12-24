@@ -1,7 +1,9 @@
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
+import * as fc from "fast-check";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
+import { escapeHtml } from "@reactive-resume/utils/string";
 import { applyDraft, summaryText, writtenWords } from "./build-draft";
 
 const base: ResumeData = structuredClone(sampleResumeData);
@@ -220,14 +222,108 @@ describe("applyDraft", () => {
 });
 
 describe("summaryText", () => {
+	const line = (content: string) => summaryText({ summary: { ...sampleResumeData.summary, content } });
+
 	it.each([
 		["paragraphs", "<p>Builds games.</p><p>Ships <em>them</em>&nbsp;too.</p>", "Builds games. Ships them too."],
-		["a list", "<ul><li><p>Builds games</p></li><li><p>Ships C++.</p></li></ul>", "Builds games. Ships C++."],
-		["a numbered list", "<ol><li>Builds games</li><li>Ships them</li></ol>", "Builds games. Ships them."],
 		["a link and a line break", '<p>Builds <a href="https://a.test">games</a><br>daily.</p>', "Builds games daily."],
 		["nothing", "", ""],
-	])("puts %s on one line of plain text", (_name, content, line) => {
-		expect(summaryText({ summary: { ...sampleResumeData.summary, content } })).toBe(line);
+		["a space inside bold", "<p><strong>Engineer </strong>with 9+ years.</p>", "Engineer with 9+ years."],
+		["a space before the bold word", "<p>An<strong> engineer</strong> here.</p>", "An engineer here."],
+		["bold on only a space", "<p>An<strong> </strong>engineer.</p>", "An engineer."],
+		["two bold runs", "<p><strong>Engi</strong><strong>neer</strong> here.</p>", "Engineer here."],
+		["a line break inside bold", "<p><strong>Engineer<br>here</strong> now.</p>", "Engineer here now."],
+		["underline", "<p><u>Engineer</u> with teams.</p>", "Engineer with teams."],
+		["strikethrough", "<p>Who <s>builds </s>games.</p>", "Who builds games."],
+		["italic", "<p><em>Engineer </em>with teams.</p>", "Engineer with teams."],
+		["italic inside a word", "<p>Engin<em>eer</em>ing.</p>", "Engineering."],
+		["hidden characters", "<p>Engi\u00adneer\u200b with&shy; te&#8203;ams.</p>", "Engineer with teams."],
+		["color, highlight and code", '<p><span style="color:red">A</span> <mark>B</mark> <code>C</code></p>', "A B C"],
+		["entities", "<p>R&amp;D &ndash; &lt;200&nbsp;ms &#8364;5&hellip;</p>", "R&D \u2013 <200 ms \u20ac5\u2026"],
+		["a table", "<table><tbody><tr><td><p>A</p></td><td>B</td></tr></tbody></table>", "A B"],
+		["a heading", "<h2>Profile</h2><p># 1 in 2 * 3 snake_case.</p>", "Profile # 1 in 2 * 3 snake_case."],
+		// Not a numbered list: these are the person's words.
+		["a paragraph that starts with a year", "<p>Here since</p><p>2014. Builds.</p>", "Here since 2014. Builds."],
+		["a paragraph that starts with a dash", "<p>Here</p><p>- since 2014</p>", "Here - since 2014"],
+	])("puts %s on one line of plain text", (_name, content, text) => {
+		expect(line(content)).toBe(text);
+	});
+
+	it.each([
+		["a list", "<ul><li><p>Builds games</p></li><li><p>Ships C++.</p></li></ul>", "Builds games. Ships C++."],
+		["a numbered list", "<ol><li>Builds games</li><li>Ships C++</li></ol>", "Builds games. Ships C++."],
+		["items that end in bold", "<ul><li><strong>Ships </strong></li><li><em>C#</em></li></ul>", "Ships. C#."],
+		[
+			"items that end in a bracket, a sign or a quote",
+			"<ul><li>Clouds (AWS)</li><li>Cut 40%</li><li>Won \u201cBest.\u201d</li><li>Asked: why?</li></ul>",
+			"Clouds (AWS). Cut 40%. Won \u201cBest.\u201d Asked: why?",
+		],
+		[
+			"a list inside an item",
+			"<p>Does</p><ul><li><p>Leads</p><ul><li>Ops</li><li>Dev</li></ul></li><li>Hires</li></ul><p>Daily</p>",
+			"Does Leads. Ops. Dev. Hires. Daily",
+		],
+		["an item that goes on after its list", "<ul><li>A<ul><li>B</li></ul>C</li><li></li></ul>", "A. B. C."],
+	])("ends the items of %s as sentences", (_name, content, text) => {
+		expect(line(content)).toBe(text);
+	});
+
+	it("keeps the same words, and no mark, in any mix of formatting, lists and breaks", () => {
+		const word = fc
+			.array(fc.constantFrom("a", "B", "9", "+", "%", "#", "&", "<", "'", "\u00e9", "\u6587"), {
+				minLength: 1,
+				maxLength: 5,
+			})
+			.map((parts) => parts.join(""));
+		const tag = fc.constantFrom("strong", "b", "em", "i", "u", "s", "a", "mark", "span", "code");
+		const hidden = fc.constantFrom("", "\u200b", "\u00ad", "&shy;");
+		const space = fc.constantFrom(" ", "&nbsp;", "<br>", " <br/> ", "\n", "<strong> </strong>", " <em></em>");
+		// Each run of characters gets its own tags, so they open and close inside words and around spaces.
+		const words = fc
+			.array(fc.tuple(word, space, hidden, fc.array(tag, { maxLength: 3 }), fc.nat(5), fc.boolean()), {
+				minLength: 1,
+				maxLength: 5,
+			})
+			.map((parts) => ({
+				text: parts.map(([text]) => text).join(" "),
+				html: parts
+					.map(([text, gap, mark, tags, at, inside], index) => {
+						const wrap = (html: string) => tags.reduce((inner, name) => `<${name}>${inner}</${name}>`, html);
+						const after = index < parts.length - 1 ? gap : "";
+						const [head, tail] = [text.slice(0, at), text.slice(at)].map(escapeHtml);
+						return `${head}${mark}${wrap(`${tail}${inside ? after : ""}`)}${inside ? "" : after}`;
+					})
+					.join(""),
+			}));
+		const { block } = fc.letrec<{ block: { text: string; html: string }; list: { text: string; html: string } }>(
+			(tie) => ({
+				block: fc.oneof(
+					fc
+						.tuple(fc.constantFrom("p", "h2", "blockquote", "div"), words)
+						.map(([name, { text, html }]) => ({ text, html: `<${name}>${html}</${name}>` })),
+					tie("list"),
+				),
+				list: fc
+					.tuple(
+						fc.constantFrom("ul", "ol"),
+						fc.array(fc.tuple(words, fc.option(tie("list"), { maxDepth: 2, depthIdentifier: "list" }), fc.boolean()), {
+							minLength: 1,
+							maxLength: 3,
+						}),
+					)
+					.map(([name, items]) => ({
+						text: items.map(([own, inner]) => `${own.text}.${inner ? ` ${inner.text}` : ""}`).join(" "),
+						html: `<${name}>${items
+							.map(([own, inner, p]) => `<li>${p ? `<p>${own.html}</p>` : own.html}${inner?.html ?? ""}</li>`)
+							.join("")}</${name}>`,
+					})),
+			}),
+		);
+		fc.assert(
+			fc.property(fc.array(block, { maxLength: 4 }), (blocks) => {
+				expect(line(blocks.map(({ html }) => html).join(""))).toBe(blocks.map(({ text }) => text).join(" "));
+			}),
+		);
 	});
 });
 
