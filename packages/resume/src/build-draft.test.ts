@@ -2,7 +2,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { applyDraft } from "./build-draft";
+import { applyDraft, writtenWords } from "./build-draft";
 
 const base: ResumeData = structuredClone(sampleResumeData);
 const [cascade] = base.sections.experience.items;
@@ -28,7 +28,7 @@ const draft = (values: Record<string, unknown> = {}) =>
 			},
 		],
 		skills: [
-			{ name: "unreal engine", keywords: ["C++", "Gameplay Ability System"] },
+			{ name: "Unreal Engine", keywords: ["C++", "Gameplay Ability System"] },
 			{ name: "Rust", keywords: ["Bevy"] },
 			{ name: "Rust", keywords: ["twice"] },
 		],
@@ -53,13 +53,10 @@ const identity = (data: ResumeData) => ({
 			})),
 		}),
 	),
-	projects: data.sections.projects.items.map(({ id, name, period, dates, website }) => ({
-		id,
-		name,
-		period,
-		dates,
-		website,
-	})),
+	// By id: the draft chooses their order.
+	projects: Object.fromEntries(
+		data.sections.projects.items.map(({ id, name, period, dates, website }) => [id, { name, period, dates, website }]),
+	),
 });
 
 describe("applyDraft", () => {
@@ -73,20 +70,50 @@ describe("applyDraft", () => {
 		});
 	});
 
-	it("hides the project items the draft leaves out and adds the new ones after the base's", () => {
-		const items = applyDraft(base, draft()).sections.projects.items;
-		expect(items.map((item) => [item.name, item.hidden])).toEqual([
-			[echoes.name, true],
-			[dialogue.name, false],
-			[jams.name, true],
+	const project = (id: string, name?: string) => ({
+		id,
+		...(name ? { name } : {}),
+		bullets: [{ id: `b-${id}`, text: `About ${id}.`, factIds: ["f3"] }],
+	});
+	// Another order than the base's, with a new project between two of its own.
+	const reordered = { projects: [project(jams.id), project("new-1", "Made-up Puzzle Engine"), project(echoes.id)] };
+	const shown = (data: ResumeData) => data.sections.projects.items.map((item) => [item.name, item.hidden]);
+
+	it("prints the projects in the draft's order, a new one in its place, and the hidden ones after them", () => {
+		const result = applyDraft(base, draft(reordered));
+		expect(shown(result)).toEqual([
+			[jams.name, false],
 			["Made-up Puzzle Engine", false],
+			[echoes.name, false],
+			[dialogue.name, true],
 		]);
-		expect(items[3]).toMatchObject({
+		const [first, added] = result.sections.projects.items;
+		expect(first).toEqual({ ...jams, hidden: false, description: `<ul><li><p>About ${jams.id}.</p></li></ul>` });
+		expect(added).toMatchObject({
 			period: "",
 			website: { url: "", label: "", inlineLink: false },
-			description: "<ul><li><p>A puzzle engine.</p></li></ul>",
+			description: "<ul><li><p>About new-1.</p></li></ul>",
 		});
-		expect(items[3]?.id).toMatch(/^[0-9a-f-]{36}$/);
+		expect(added?.id).toMatch(/^[0-9a-f-]{36}$/);
+	});
+
+	it("keeps the base's order with the new projects last for a run from before the draft's order was printed", () => {
+		expect(shown(applyDraft(base, draft(reordered), { projectOrder: "base" }))).toEqual([
+			[echoes.name, false],
+			[dialogue.name, true],
+			[jams.name, false],
+			["Made-up Puzzle Engine", false],
+		]);
+	});
+
+	it("keeps the base's order of jobs, whatever order the draft lists them in", () => {
+		const two: ResumeData = structuredClone(base);
+		two.sections.experience.items.push({ ...cascade, id: "job-2", company: "Made-up Studio" });
+		const experience = ["job-2", cascade.id].map((id) => ({ id, bullets: [] }));
+		expect(applyDraft(two, draft({ experience })).sections.experience.items.map((item) => item.id)).toEqual([
+			cascade.id,
+			"job-2",
+		]);
 	});
 
 	it("hides an experience item the draft leaves out", () => {
@@ -100,6 +127,17 @@ describe("applyDraft", () => {
 		expect(items[1]).toMatchObject({ name: "Rust", keywords: ["Bevy"], hidden: false, level: 0, icon: "" });
 		expect(items.slice(2).every((item) => item.hidden)).toBe(true);
 		expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
+	});
+
+	it("prints a known skill's name as the draft writes it, or as the base has it in a run from before that", () => {
+		const lower: ResumeData = structuredClone(base);
+		const [known] = lower.sections.skills.items;
+		if (!known) throw new Error("The sample resume changed");
+		known.name = "dashboards";
+		const written = draft({ skills: [{ name: "Dashboards", keywords: ["Charts"] }] });
+		const first = (data: ResumeData) => data.sections.skills.items[0];
+		expect(first(applyDraft(lower, written))).toEqual({ ...known, name: "Dashboards", keywords: ["Charts"] });
+		expect(first(applyDraft(lower, written, { projectOrder: "base" }))?.name).toBe("dashboards");
 	});
 
 	it("writes a role's bullets into the role, and drops a role the draft leaves out", () => {
@@ -178,5 +216,27 @@ describe("applyDraft", () => {
 		const { items: _baseSkills, ...baseSkillsSection } = base.sections.skills;
 		expect(skillsSection).toEqual(baseSkillsSection);
 		expect(base).toEqual(sampleResumeData);
+	});
+});
+
+describe("writtenWords", () => {
+	it("counts a draft's own words, the headline aside, once it is on the resume", () => {
+		// Summary 6; bullets 8, 4 and 3; skills 6 and 2. Hidden items, titles and every other section count for nothing.
+		expect(writtenWords(applyDraft(base, draft()))).toBe(6 + 8 + 4 + 3 + 6 + 2);
+	});
+
+	it("reads a base's rich text as the page prints it, and only the sections it prints", () => {
+		const data = applyDraft(base, draft({ experience: [], projects: [], skills: [] }));
+		data.summary.content = '<p><strong>Ships</strong> R&amp;D &amp; <a href="https://example.com/a b">tools</a></p>';
+		expect(writtenWords(data)).toBe(3);
+		const pages = data.metadata.layout.pages.map((page) => ({ ...page, fullWidth: true, main: [] }));
+		expect(writtenWords({ ...data, metadata: { ...data.metadata, layout: { ...data.metadata.layout, pages } } })).toBe(
+			0,
+		);
+		expect(writtenWords({ ...data, summary: { ...data.summary, hidden: true } })).toBe(0);
+	});
+
+	it("says nothing of a script without spaces between words", () => {
+		expect(writtenWords(applyDraft(base, draft({ summary: "\u30b2\u30fc\u30e0\u3092\u4f5c\u308b" })))).toBeNull();
 	});
 });

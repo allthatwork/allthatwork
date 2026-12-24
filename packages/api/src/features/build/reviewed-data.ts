@@ -13,7 +13,9 @@ export const isSkipped = (output: unknown): output is Skipped =>
 
 /** Use the same write-time normalization for the staged document and for the original copy comparison. */
 export function fittedData(setup: SetupOutput, draft: Draft, metadata: ResumeData["metadata"]) {
-	return parseWritableResumeData({ ...applyDraft(setup.base, draft), metadata });
+	// A run set up before the order was saved wrote, measured and reviewed its copy in the base's.
+	const projectOrder = setup.projectOrder ?? "base";
+	return parseWritableResumeData({ ...applyDraft(setup.base, draft, { projectOrder }), metadata });
 }
 
 /** The step already rendered and verified the PDF. Reconstruct its exact input without rendering under lock. */

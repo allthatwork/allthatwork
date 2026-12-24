@@ -366,12 +366,14 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 	if (!source) throw new RetryBuildError("The resume copy is gone.");
 	const base = parseResumeData(source.data);
 	const baseName = resumes.find((resume) => resume.id === baseId)?.name;
-	// The first two are for the messages about a length the build can't reach, the timezone for the days in the note.
+	// The first two are for the messages about a length the build can't reach, the timezone for the days in the note, the
+	// last says the shown projects print in the draft's order.
 	// Optional: runs saved before these existed still read.
-	const added: { lengthFrom?: LengthFrom; baseName?: string; timezone?: string } = {
+	const added: { lengthFrom?: LengthFrom; baseName?: string; timezone?: string; projectOrder?: "draft" } = {
 		lengthFrom: pages.copy === null ? "account" : "resume",
 		...(baseName ? { baseName } : {}),
 		timezone: pages.timezone || "UTC",
+		projectOrder: "draft",
 	};
 	const groupOf = new Map(groups.map((fact) => [fact.id, fact.group]));
 

@@ -205,6 +205,23 @@ describe("the draft step, before it asks the writer", () => {
 		expect(writer.systems).toHaveLength(1);
 	}, 60_000);
 
+	it("tells the writer how many words the length has room for", async () => {
+		const base = fixtureBase();
+		base.metadata.template = "onyx";
+		copy.made = base;
+		await expect(runDraft(fixture(3, base).setup)).rejects.toThrow("The writer was asked");
+		const { wordBudget, pageTarget } = JSON.parse(writer.users[0] ?? "null");
+		expect(pageTarget).toBe(2);
+		// The sample's own 307 words fill its second page to 90%; the budget aims at 88%.
+		expect(wordBudget).toBeGreaterThanOrEqual(280);
+		expect(wordBudget).toBeLessThanOrEqual(340);
+	}, 60_000);
+
+	it("doesn't say so of two columns, where the longer one says nothing about the room in the other", async () => {
+		await expect(runDraft(fixture(3).setup)).rejects.toThrow("The writer was asked");
+		expect(JSON.parse(writer.users[0] ?? "null")).not.toHaveProperty("wordBudget");
+	}, 60_000);
+
 	it("goes on to the writer when the check can't render the resume", async () => {
 		const { setup } = fixture(3);
 		copy.made = { metadata: { layout: null } };
@@ -212,6 +229,7 @@ describe("the draft step, before it asks the writer", () => {
 			"The writer was asked more times than the test allows.",
 		);
 		expect(writer.systems).toHaveLength(1);
+		expect(JSON.parse(writer.users[0] ?? "null")).not.toHaveProperty("wordBudget");
 	}, 60_000);
 });
 

@@ -35,6 +35,21 @@ export const DRAFT_GATE_RERUNS = 1;
 /** How much of an unreadable reply's error goes back to the writer with the refusal: enough to say what to fix. */
 export const UNREADABLE_REPLY_ERROR_CHARS = 1000;
 
+/** The fewest words a base must hold to say how many fit a page: with less, its titles and spacing decide the number. */
+export const BUDGET_BASE_WORDS_MIN = 100;
+
+/** The smallest word budget worth sending: with less, a draft would be a summary and no bullet. */
+export const BUDGET_WORDS_MIN = 50;
+
+/**
+ * Where in the last page's allowed range the word budget aims: the middle, so a draft somewhat over or under it still
+ * passes the length check.
+ */
+export const BUDGET_LAST_PAGE_AIM = 0.5;
+
+/** The draft's word budget is rounded to this: about a line of text, and no more exact than the budget is. */
+export const BUDGET_WORDS_STEP = 10;
+
 /** Reasons a failed draft's message lists before "and N more", so the whole message fits the run's error. */
 export const GATE_REASONS_SHOWN = 10;
 

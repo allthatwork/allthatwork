@@ -377,16 +377,21 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 						: LAYOUT_FAILS,
 			);
 
-		// The facts the page doesn't state yet, the most related to the posting first when they don't all fit.
-		const offPage = withinBudget(
-			setup.facts
-				.filter((fact) => !onPage.has(fact.id) && !removed.has(fact.id))
-				.map(({ id, text, category }) => ({ id, text, category })),
-			limits.buildFactChars,
-			(fact) => fact.text,
-			// Ranked against the posting as the draft and the editor read it.
-			setup.posting.text.slice(0, limits.buildPostingChars),
-		).kept;
+		// The facts the page doesn't state yet, the most related to the posting first when they don't all fit. None while
+		// there are too many pages: an added bullet can't help, and the facts are most of what a try sends.
+		const additions = tooLong
+			? { removeOnly: true }
+			: {
+					factsNotOnPage: withinBudget(
+						setup.facts
+							.filter((fact) => !onPage.has(fact.id) && !removed.has(fact.id))
+							.map(({ id, text, category }) => ({ id, text, category })),
+						limits.buildFactChars,
+						(fact) => fact.text,
+						// Ranked against the posting as the draft and the editor read it.
+						setup.posting.text.slice(0, limits.buildPostingChars),
+					).kept,
+				};
 		const message = {
 			pageTarget: setup.pageTarget,
 			minLastPageFill: length.minLastPageFill,
@@ -403,7 +408,7 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			posting: { title: setup.role, company: setup.company },
 			requirements: targeting.requirements,
 			draft: draftView(draft, base),
-			factsNotOnPage: offPage,
+			...additions,
 			rules: {
 				wordCaps: setup.resumeRules.wordCaps,
 				rejectedClaims: setup.resumeRules.rejectedClaims,

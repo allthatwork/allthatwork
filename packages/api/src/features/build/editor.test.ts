@@ -58,6 +58,7 @@ vi.mock("../resume/page-images", async (original) => {
 
 const { rasterizePages } = await import("../resume/page-images");
 const { composeTargetingNote } = await import("./note");
+const { fittedData } = await import("./reviewed-data");
 const { editor, EDITOR_BROKE_RULE, EDITOR_UNREADABLE, markedPages } = await import("./editor");
 const { EDITOR_FINDINGS_MAX, PAGE_IMAGE_SCALE, PAGE_IMAGES_MAX } = await import("./limits");
 
@@ -351,6 +352,25 @@ describe("the editor step", () => {
 		expect(output.changed).toBe(true);
 	});
 
+	it("prints the project swapped in where the old one was", async () => {
+		const [first, second, third] = build.draft.projects;
+		// Another order than the base resume's.
+		const draft = { ...fit.draft, projects: [third, first, second].flatMap((item) => item ?? []) };
+		const bullets = [{ text: "Built Harbor Tiles, a made-up level editor plugin.", factIds: ["f-harbor"] }];
+		const swap = { out: first?.id, in: { id: "p-harbor", name: "Harbor Tiles", bullets }, why: "Closer." };
+		writer.next = [reply({ swap })];
+		const inputs = { ...context().inputs, fit_draft: { ...fit, draft } };
+		const { output } = (await editor({ ...context(), inputs })) as { output: EditorOutput };
+		const { items } = fittedData(build.setup, output.draft, build.base.metadata).sections.projects;
+		const named = (id: string | undefined) => build.base.sections.projects.items.find((item) => item.id === id)?.name;
+		expect(items.map((item) => [item.name, item.hidden])).toEqual([
+			[named(third?.id), false],
+			["Harbor Tiles", false],
+			[named(second?.id), false],
+			[named(first?.id), true],
+		]);
+	});
+
 	it("keeps the highest rated findings first, at most EDITOR_FINDINGS_MAX, and judges changed by the draft", async () => {
 		const findings = [
 			...Array.from({ length: EDITOR_FINDINGS_MAX }, (_, n) => ({
@@ -545,6 +565,15 @@ describe("the editor step's support check", () => {
 		]);
 		// What the editor said of the page with the dropped rewrite on it no longer holds.
 		expect(output.requirements).toEqual([]);
+	});
+
+	it("sends a rewrite with the text it replaces, and a swapped-in project's bullets without one", async () => {
+		writer.next = [reply({ rewrites: [rewriteOf()], swap })];
+		await run();
+		const [sent, ...added] = checker.asked[0]?.message.sentences ?? [];
+		expect(sent).toMatchObject({ id: first?.id, text: "Rebuilt a made-up asset pipeline.", was: first?.text });
+		expect(added).toHaveLength(2);
+		for (const bullet of added) expect(bullet).not.toHaveProperty("was");
 	});
 
 	it("doesn't take a bullet sent back as it reads for a rewrite, so no reading of it is ignored", async () => {

@@ -260,6 +260,43 @@ describe("the writing rules", () => {
 	});
 });
 
+describe("the build prompts' rules from rebuilding real packages", () => {
+	it.each([
+		["Draft", "the project closest to the posting first"],
+		["Draft", "together hold no more words than that"],
+		["Draft", "a few words under is better than over"],
+		["Draft", "write fewer and stronger bullets, and paid work keeps the larger share"],
+		["Draft", "State a result (a deal, a number, an outcome) in one bullet only."],
+		["Draft", "holds for the whole page, the summary included"],
+		["Draft", "use the posting's word for it"],
+		["Draft", "so its bullets never repeat that address"],
+		["Draft", "Say the same thing in a resume's tone"],
+		["Draft", "Words a fact quotes from the person tell you what to cover, not how to word it."],
+		["Draft", "name the one they do have that does the same job or speaks its language"],
+		["Draft", "In the summary and the bullets, only `rules.approvedWordings` stay word for word."],
+		["Draft", "the bullet about that work still cites its fact, without the figure"],
+		["Draft", "Start each group's name and its first keyword with a capital letter"],
+		["Editor", "Look for repeats"],
+		["Editor", "The address in an entry's `url` is a repeat too"],
+		["Editor", "still cites every fact the bullet cited"],
+		["Editor", "Rewrite a bullet that sounds spoken so it says the same in a resume's tone"],
+		["Editor", "Go through `mechanical.gaps`."],
+		["Editor", "Never add a term the facts don't support."],
+		["Fit", "send only removals"],
+		["Fit", "never cut a job of a year or more to one bullet while an independent project keeps three"],
+		["Fit", "say the same thing in a resume's tone"],
+		["Fit", "Leave out the address in the entry's `url`: it prints with the entry."],
+		["Support", "Work the person directed a tool or a coding agent to do is that person's own work"],
+		["Support", "Someone who only advised on the work or watched it is still not its author"],
+		["Support", "refuse it only for what it adds to `was` or makes bigger"],
+		["Support", "A sentence without `was` is judged whole."],
+		["SupportFix", "Work the person directed a tool or a coding agent to do is theirs"],
+		["Triage", "may leave the repeat out of its text; it still cites its fact"],
+	] as const)("%s: %s", (name, rule) => {
+		expect(prompts[`build${name}SystemPrompt`]).toContain(rule);
+	});
+});
+
 describe("the support check's prompts", () => {
 	it.each([
 		["the check", buildSupportSystemPrompt, buildSupportReplySchema],

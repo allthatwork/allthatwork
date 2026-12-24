@@ -263,8 +263,8 @@ export function applyEditorChanges(draft: Draft, raw: { rewrites: readonly unkno
 }
 
 /**
- * The draft as a fit try or the editor reads it: each shown item with its company or name and title from the base
- * (the draft can't change those), and its bullets with their ids and facts.
+ * The draft as a fit try or the editor reads it: each shown item with its company or name, title and link from the
+ * base (the draft can't change those), and its bullets with their ids and facts.
  */
 export function draftView(draft: Draft, base: ResumeData) {
 	const experience = new Map(base.sections.experience.items.map((item) => [item.id, item]));
@@ -279,6 +279,7 @@ export function draftView(draft: Draft, base: ResumeData) {
 				company: known?.company ?? "",
 				position: known?.position ?? "",
 				period: known?.period ?? "",
+				url: known?.website.url ?? "",
 				bullets: item.bullets,
 				roles: item.roles.map((role) => {
 					const knownRole = known?.roles.find((entry) => entry.id === role.id);
@@ -294,6 +295,7 @@ export function draftView(draft: Draft, base: ResumeData) {
 		projects: draft.projects.map((item) => ({
 			id: item.id,
 			name: projects.get(item.id)?.name ?? item.name ?? "",
+			url: projects.get(item.id)?.website.url ?? "",
 			bullets: item.bullets,
 		})),
 		skills: draft.skills,

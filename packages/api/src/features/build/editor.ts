@@ -172,7 +172,12 @@ async function editorFrom(
 	// facts don't support is dropped: the bullet as it was, checked by an earlier step, stays.
 	const swapped = fixed.result.draft.projects.find((item) => item.id === fixed.result.swap?.in.id)?.bullets ?? [];
 	const sentences = [
-		...fixed.result.rewrites.map(({ bulletId, text, factIds }) => ({ id: bulletId, text, factIds })),
+		...fixed.result.rewrites.map(({ bulletId, text, factIds }) => ({
+			id: bulletId,
+			text,
+			factIds,
+			was: before.get(bulletId),
+		})),
 		...swapped,
 	].map((bullet) => ({ ...bullet, kind: "bullet" as const }));
 	const check = await supportCheck({
