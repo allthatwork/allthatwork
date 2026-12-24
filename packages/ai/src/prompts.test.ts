@@ -284,7 +284,7 @@ describe("the build prompts' rules from rebuilding real packages", () => {
 		["Draft", 'say "former", or open with the field or the work'],
 		["Draft", "only one of the two goes on the page, the summary included: the one that counts more for the posting"],
 		["Draft", "The posting's word never makes the work bigger or other than its fact"],
-		["Draft", "That holds for every field the headline and the summary name too"],
+		["Draft", "That holds for every field the summary names too, and for a headline you write yourself"],
 		["Draft", "A field goes there only with work in that field behind it, at the employers the sentence names."],
 		["Draft", "Tell each piece of work once, under the one entry it belongs to"],
 		["Editor", "Look for repeats"],
