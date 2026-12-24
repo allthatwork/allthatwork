@@ -5,7 +5,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
-import type { HeadlineReplaced, Support } from "./support";
+import type { HeadlineReplaced, SummaryReplaced, Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
 import { markdownText } from "@reactive-resume/resume/markdown";
@@ -261,11 +261,16 @@ const HEADLINE_FROM: Record<HeadlineReplaced["from"], string> = {
 	title: "the build uses a job title from the base resume",
 	none: "it is empty, because the build can't use a headline or a job title of the base resume",
 };
+/** The draft's own text that the build replaced, and why. */
+const refusedText = ({ was, why }: { was: string; why: string }) =>
+	`${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
 /** The line for a headline the build replaced, and why. */
-const headlineLine = ({ was, why, now, from }: HeadlineReplaced) =>
-	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
+const headlineLine = ({ now, from, ...refused }: HeadlineReplaced) =>
+	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${refusedText(refused)}`;
+/** The same for a summary, which only the base resume's own ever replaces. */
+const summaryLine = (refused: SummaryReplaced) => `- Summary replaced: the base resume's. ${refusedText(refused)}`;
 
-/** The support check: one line per step, and a replaced headline. */
+/** The support check: one line per step, and a replaced headline and summary. */
 function supportSection(outputs: NoteOutputs) {
 	const steps = supportSteps(outputs);
 	if (!steps.length) return null;
@@ -283,8 +288,9 @@ function supportSection(outputs: NoteOutputs) {
 				: "";
 		return `- ${step}: ${count(support.checked, "sentence", "sentences")} checked, ${did}.${unread}`;
 	});
-	const headline = outputs.draft.support?.headline;
+	const { headline, summary } = outputs.draft.support ?? {};
 	if (headline) lines.push(headlineLine(headline));
+	if (summary) lines.push(summaryLine(summary));
 	return ["## Support check", lines.join("\n")];
 }
 

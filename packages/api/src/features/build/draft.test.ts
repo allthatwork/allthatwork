@@ -15,6 +15,8 @@ import { StepFailed } from "../runs/procedure";
 /** What the made-up writer does on each call, in order, and the prompts it was sent. */
 const writer = vi.hoisted(() => ({ next: [] as (() => unknown)[], prompts: [] as unknown[] }));
 const store = vi.hoisted(() => ({ limits: {} as Record<string, number> }));
+/** What a queued answer or reading throws to give no answer until its call's time is up. */
+const HANG = vi.hoisted(() => Symbol("hang"));
 
 vi.mock("../ai-providers/service", () => ({
 	aiProvidersService: {
@@ -31,7 +33,7 @@ vi.mock("../ai-providers/service", () => ({
 	},
 }));
 vi.mock("../career/service", () => ({
-	careerService: { aiLimits: vi.fn(async () => aiLimitsSchema.parse(store.limits)) },
+	careerService: { aiLimits: vi.fn(async () => ({ ...aiLimitsSchema.parse({}), ...store.limits })) },
 }));
 // No test calls a provider: the writer is a mock model that answers what the test queued.
 vi.mock("../ai/service", () => ({
@@ -40,12 +42,18 @@ vi.mock("../ai/service", () => ({
 			new MockLanguageModelV4({
 				modelId: input.model,
 				doGenerate: async (options) => {
-					const check = checkerReply(input.model, options.prompt);
-					if (check) return check as never;
-					writer.prompts.push(options.prompt);
-					const next = writer.next.shift();
-					if (!next) throw new Error("The writer was asked more times than the test allows.");
-					return next() as never;
+					try {
+						const check = checkerReply(input.model, options.prompt);
+						if (check) return check as never;
+						writer.prompts.push(options.prompt);
+						const next = writer.next.shift();
+						if (!next) throw new Error("The writer was asked more times than the test allows.");
+						return next() as never;
+					} catch (error) {
+						if (error !== HANG) throw error;
+						const { abortSignal } = options;
+						return new Promise((_, reject) => abortSignal?.addEventListener("abort", () => reject(abortSignal.reason)));
+					}
 				},
 			}),
 	),
@@ -110,6 +118,10 @@ const failing = (statusCode: number) => () => {
 		responseHeaders: {},
 		isRetryable: statusCode >= 500,
 	});
+};
+
+const hang = () => {
+	throw HANG;
 };
 
 const facts = [
@@ -900,18 +912,152 @@ describe("the draft step's support check", () => {
 		await expect(draft(context())).rejects.toThrow(`${GATE_REFUSED_TWICE} A number its facts don't state: 40%`);
 	});
 
-	it("fails the run with the summary and the reason when it is unsupported twice, whatever the headline is", async () => {
+	describe("a summary refused after its rewrite", () => {
+		const drafted = "Gameplay engineer who builds combat systems.";
 		const text = "Gameplay engineer who runs a studio.";
-		checker.next = [
-			unsupported({ summary: "No", headline: "No" }),
-			unsupported({ summary: "No fact says that", headline: "No" }),
-		];
-		writer.next = [answer(two()), again({ summary: { text }, headline: { text: "Studio head" } })];
-		const failure = (await draft(context()).catch((error: unknown) => error)) as Error;
-		expect(failure).toBeInstanceOf(StepFailed);
-		expect(failure.message).toBe(
-			`${SUPPORT_REFUSED} The facts don't support the summary: No fact says that ("${text}")`,
-		);
+		const third = "Engineer of combat systems.";
+		const setupWith = (content: string) => {
+			const setup = setupOutput();
+			setup.base.summary.content = content;
+			return setup;
+		};
+		/** A summary the claim gate passes: the sample's own has a number that none of the facts here state. */
+		const plain = "<p>Engineer who <strong>builds</strong> games.</p>";
+		const refusedTwice = () => [unsupported({ summary: "No" }), unsupported({ summary: "No fact says that" })];
+		const rewrittenOnce = () => [answer(two()), again({ summary: { text } })];
+
+		it("goes on with a second rewrite the check supports, told what the second reading refused", async () => {
+			checker.next = [
+				unsupported({ summary: "No", b2: "No", headline: "No" }),
+				unsupported({ summary: "No fact says that", b2: "Still no", headline: "No" }),
+			];
+			writer.next = [
+				answer(two()),
+				again({
+					summary: { text },
+					b2: { text: "Led the tools.", factIds: ["f-tools"] },
+					headline: { text: "Studio head" },
+				}),
+				again({ summary: { text: third } }),
+			];
+			const { output, usage } = await run(setupWith(plain));
+			expect(output.draft).toMatchObject({ headline: sampleResumeData.basics.headline, summary: third });
+			expect(bulletsOf(output)).toEqual([combat]);
+			// Only the summary goes back, and is read, a second time.
+			expect(asked()[2]?.sentences).toEqual([
+				{ id: "summary", kind: "summary", text, factIds: [], why: "No fact says that", max: 3000 },
+			]);
+			expect(checker.asked).toHaveLength(3);
+			expect(checker.asked[2]?.message.sentences).toEqual([
+				{ id: "summary", kind: "summary", text: third, factIds: [] },
+			]);
+			expect(output.support).toMatchObject({
+				checked: 4,
+				unchecked: 0,
+				rewritten: [{ was: drafted, text: third, why: "No" }],
+				error: null,
+			});
+			expect(output.support).not.toHaveProperty("summary");
+			expect(output.support?.checkedBy).toHaveLength(3);
+			expect(output.operationIds).toHaveLength(3);
+			expect(usage).toMatchObject({ totalTokens: 45 });
+			expect(noteOf(output)).toContain("- Draft: 4 sentences checked, 1 rewritten, 1 left off.");
+			expect(noteOf(output)).not.toContain("Summary replaced");
+		});
+
+		it("prints the base resume's as plain text when every one is refused, and the note says so and why", async () => {
+			checker.next = [...refusedTwice(), unsupported({ summary: "Nor this" })];
+			writer.next = [...rewrittenOnce(), again({ summary: { text: third } })];
+			const { output } = await run(setupWith(plain));
+			expect(output.draft.summary).toBe("Engineer who builds games.");
+			const { base } = setupOutput();
+			expect(applyDraft(base, output.draft).summary.content).toBe("<p>Engineer who builds games.</p>");
+			expect(bulletsOf(output)).toEqual([combat, tools]);
+			// The person's own text isn't read against the facts.
+			expect(checker.asked).toHaveLength(3);
+			expect(output.support).toMatchObject({ checked: 4, unchecked: 0, rewritten: [], leftOff: [] });
+			expect(noteOf(output)).toContain(
+				[
+					"- Draft: 4 sentences checked, 0 rewritten, 0 left off.",
+					`- Summary replaced: the base resume's. The draft's, "${third}", was refused: Nor this.`,
+					"",
+				].join("\n"),
+			);
+		});
+
+		it.each([
+			["paragraphs", "<p>Builds games.</p><p>Ships <em>them</em>&nbsp;too.</p>", "Builds games. Ships them too."],
+			["a list", "<ul><li><p>Builds games</p></li><li><p>Ships C++.</p></li></ul>", "Builds games. Ships C++."],
+			["a numbered list", "<ol><li>Builds games</li><li>Ships them</li></ol>", "Builds games. Ships them."],
+			["a link and a line break", '<p>Builds <a href="https://a.test">games</a><br>daily.</p>', "Builds games daily."],
+		])("puts a base summary of %s on one line, as the claim gate wants it", async (_name, content, line) => {
+			checker.next = refusedTwice();
+			writer.next = [...rewrittenOnce(), answer("Sorry.")];
+			expect((await run(setupWith(content))).output.draft.summary).toBe(line);
+		});
+
+		it.each([
+			["the writer is at its limit", [failing(429)]],
+			["the writer times out", [hang, hang]],
+			["the request fails", [failing(401)]],
+			["the reply can't be read", [answer("Sorry.")]],
+			["the reply leaves it out", [again({})]],
+			["it is too long", [again({ summary: { text: "Games. ".repeat(500).trim() } })]],
+			["the claim gate refuses it", [again({ summary: { text: "Engineer of 90 studios." } })]],
+		])("uses the base resume's when %s on the second rewrite, and never pauses", async (_name, last) => {
+			store.limits = { buildCallTimeoutSeconds: 0.5 };
+			checker.next = refusedTwice();
+			writer.next = [...rewrittenOnce(), ...last];
+			const { output } = await run(setupWith(plain));
+			expect(output.draft.summary).toBe("Engineer who builds games.");
+			expect(output.support?.summary).toEqual({ was: text, why: "No fact says that" });
+			expect(output.support?.error).toBeNull();
+			expect(checker.asked).toHaveLength(2);
+			expect(writer.next).toHaveLength(0);
+		});
+
+		it.each([
+			["can't be read", () => "?", 4, "the checker's reply couldn't be read"],
+			["is at a provider limit", failing(429), 3, "the AI provider is at its limit"],
+			["fails", failing(401), 3, "the AI request failed"],
+			["times out", hang, 4, "the AI didn't finish in time"],
+		])("doesn't trust the second rewrite when its reading %s", async (_name, read, calls, why) => {
+			store.limits = { buildCallTimeoutSeconds: 0.5 };
+			checker.next = [...refusedTwice(), read, read];
+			writer.next = [...rewrittenOnce(), again({ summary: { text: third } })];
+			const { output } = await run(setupWith(plain));
+			expect(output.draft.summary).toBe("Engineer who builds games.");
+			expect(output.support).toMatchObject({ rewritten: [], unchecked: 0, summary: { was: text } });
+			expect(checker.asked).toHaveLength(calls);
+			expect(noteOf(output)).toContain(`0 left off. One more check could not run (${why}).`);
+		});
+
+		it.each([
+			["has no summary", ""],
+			["has one the claim gate refuses", "<p>Game director.</p>"],
+		])("fails the run with the summary and the reason when the base %s", async (_name, content) => {
+			checker.next = [
+				unsupported({ summary: "No", headline: "No" }),
+				unsupported({ summary: "No fact says that", headline: "No" }),
+			];
+			writer.next = [answer(two()), again({ summary: { text }, headline: { text: "Studio head" } }), answer("Sorry.")];
+			const failure = (await draft(context(setupWith(content))).catch((error: unknown) => error)) as Error;
+			expect(failure).toBeInstanceOf(StepFailed);
+			expect(failure.message).toBe(
+				`${SUPPORT_REFUSED} The facts don't support the summary: No fact says that ("${text}")`,
+			);
+		});
+
+		it("isn't stopped by a headline that lost its number with a bullet that came off", async () => {
+			checker.next = [unsupported({ summary: "No", b2: "No" }), unsupported({ summary: "No" })];
+			writer.next = [
+				answer(two({ headline: "Engineer who cut iteration time by 40%" })),
+				again({ summary: { text } }),
+				again({ summary: { text: third } }),
+			];
+			const { output } = await run();
+			expect(output.draft).toMatchObject({ headline: sampleResumeData.basics.headline, summary: third });
+		});
 	});
 
 	describe("a headline it can't use", () => {
@@ -1165,11 +1311,16 @@ describe("the draft step's support check", () => {
 		});
 	});
 
-	it("waits when the writer is at its limit and the summary needs it, and fails on any other failed call", async () => {
+	it("waits when the writer is at its limit and the summary needs its first rewrite, and only then", async () => {
+		const setup = setupOutput();
+		setup.base.summary.content = "<p>Engineer.</p>";
 		checker.next = [unsupported({ summary: "No" }), unsupported({ summary: "No" })];
 		writer.next = [answer(two()), failing(429), answer(two()), failing(401)];
-		expect(await draft(context())).toMatchObject({ pause: { kind: "provider-limit" } });
-		await expect(draft(context())).rejects.toThrow(`${SUPPORT_REFUSED} The facts don't support the summary: No`);
+		expect(await draft(context(setup))).toMatchObject({ pause: { kind: "provider-limit" } });
+		// Any other failed call leaves no rewrite: the base resume's goes in at once.
+		const { output } = await run(setup);
+		expect(output.draft.summary).toBe("Engineer.");
+		expect(output.support?.summary).toEqual({ was: "Gameplay engineer who builds combat systems.", why: "No" });
 	});
 
 	it("never sends a headline the rules fix for the posting", async () => {

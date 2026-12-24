@@ -878,6 +878,15 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			);
 		});
 
+		it("says after the headline that the summary is the base resume's, on one line and why", () => {
+			const summary = { was: "Runs\n\na studio. ", why: "No role\nsays that." };
+			const headline = { was: "Studio head", why: "No such role", now: "Engineer", from: "base" };
+			const line = `- Summary replaced: the base resume's. The draft's, "Runs a studio.", was refused: No role says that.`;
+			expect(noteOf({ draft: draftWith({ summary }) })).toContain(`0 left off.\n${line}\n`);
+			expect(noteOf({ draft: draftWith({ headline, summary }) })).toContain(`was refused: No such role.\n${line}\n`);
+			expect(noteOf({ draft: draftWith({}) })).not.toContain("Summary replaced");
+		});
+
 		it("lists the left off bullets under Gaps when the draft named no gap", () => {
 			const targeting = { ...outputs.draft.targeting, gaps: [] };
 			expect(noteOf({ draft: { ...draftWith({ leftOff: [lost] }), targeting } })).toContain(
