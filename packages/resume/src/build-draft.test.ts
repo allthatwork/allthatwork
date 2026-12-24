@@ -2,7 +2,7 @@ import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { describe, expect, it } from "vite-plus/test";
 import { draftSchema } from "@reactive-resume/schema/build";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
-import { applyDraft } from "./build-draft";
+import { applyDraft, writtenWords } from "./build-draft";
 
 const base: ResumeData = structuredClone(sampleResumeData);
 const [cascade] = base.sections.experience.items;
@@ -216,5 +216,27 @@ describe("applyDraft", () => {
 		const { items: _baseSkills, ...baseSkillsSection } = base.sections.skills;
 		expect(skillsSection).toEqual(baseSkillsSection);
 		expect(base).toEqual(sampleResumeData);
+	});
+});
+
+describe("writtenWords", () => {
+	it("counts a draft's own words, the headline aside, once it is on the resume", () => {
+		// Summary 6; bullets 8, 4 and 3; skills 6 and 2. Hidden items, titles and every other section count for nothing.
+		expect(writtenWords(applyDraft(base, draft()))).toBe(6 + 8 + 4 + 3 + 6 + 2);
+	});
+
+	it("reads a base's rich text as the page prints it, and only the sections it prints", () => {
+		const data = applyDraft(base, draft({ experience: [], projects: [], skills: [] }));
+		data.summary.content = '<p><strong>Ships</strong> R&amp;D &amp; <a href="https://example.com/a b">tools</a></p>';
+		expect(writtenWords(data)).toBe(3);
+		const pages = data.metadata.layout.pages.map((page) => ({ ...page, fullWidth: true, main: [] }));
+		expect(writtenWords({ ...data, metadata: { ...data.metadata, layout: { ...data.metadata.layout, pages } } })).toBe(
+			0,
+		);
+		expect(writtenWords({ ...data, summary: { ...data.summary, hidden: true } })).toBe(0);
+	});
+
+	it("says nothing of a script without spaces between words", () => {
+		expect(writtenWords(applyDraft(base, draft({ summary: "\u30b2\u30fc\u30e0\u3092\u4f5c\u308b" })))).toBeNull();
 	});
 });

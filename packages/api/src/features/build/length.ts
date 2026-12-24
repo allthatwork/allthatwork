@@ -4,11 +4,13 @@ import type { ResumeMeasure } from "@reactive-resume/pdf/measure";
 import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { env } from "@reactive-resume/env/server";
+import { writtenWords } from "@reactive-resume/resume/build-draft";
 import { requiredTitleLines } from "@reactive-resume/resume/claim-gate";
 import { templateLayouts } from "@reactive-resume/schema/templates";
 import { measureRenderedResume } from "../resume/measure";
+import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { pageCount, percent } from "./errors";
-import { PAGES_TAKEN_DECIMALS } from "./limits";
+import { BUDGET_BASE_WORDS_MIN, BUDGET_LAST_PAGE_AIM, BUDGET_WORDS_MIN, BUDGET_WORDS_STEP } from "./limits";
 import { bulletLists } from "./moves";
 import { fittedData } from "./reviewed-data";
 
@@ -32,14 +34,28 @@ export function smallestDraft({ base, resumeRules }: Pick<SetupOutput, "base" | 
 	return { headline: "Headline", summary: "Summary", experience: [...experience.values()], projects: [], skills: [] };
 }
 
+const filled = ({ fills }: Length) => fills.reduce((sum, fill) => sum + fill, 0);
+
 /**
- * How many pages the smallest draft's render fills: what the writer doesn't write. Null in two columns, where a page is
- * as full as its longer column and that says nothing about the room in the other.
+ * How many words the summary, the bullets and the skills may hold for the pages to come out full, or null when it can't
+ * be worked out. The base says how many words a page of this template holds: its own words over what they fill, its
+ * render less the smallest draft's. The room is what the smallest draft leaves up to the middle of the last page's
+ * allowed range. Null in two columns, where a page is as full as its longer column and that says nothing about the room
+ * in the other, for a base with too few words to tell, and when the room is too small for a draft to have bullets.
  */
-export function pagesTaken({ fills }: Length, { template, layout }: ResumeData["metadata"]) {
+export function wordBudget(base: ResumeData, whole: Length, smallest: Length) {
+	const { template, layout } = base.metadata;
 	const sidebar = layout.pages.some((page) => !page.fullWidth && page.sidebar.length > 0);
 	if (sidebar && templateLayouts[template].columns !== 1) return null;
-	return Number(fills.reduce((sum, fill) => sum + fill, 0).toFixed(PAGES_TAKEN_DECIMALS));
+	const words = writtenWords(base);
+	const taken = filled(smallest);
+	const written = filled(whole) - taken;
+	if (words === null || words < BUDGET_BASE_WORDS_MIN || written <= 0) return null;
+	const { targetPages, minLastPageFill } = smallest;
+	const lastPage = minLastPageFill + (1 - minLastPageFill) * BUDGET_LAST_PAGE_AIM;
+	const room = targetPages - 1 + lastPage - taken;
+	const budget = Math.round((room * words) / written / BUDGET_WORDS_STEP) * BUDGET_WORDS_STEP;
+	return budget >= BUDGET_WORDS_MIN ? budget : null;
 }
 
 /** The draft with every bullet list cut to its shortest bullet: the shortest a fit step can make it. */
@@ -51,18 +67,18 @@ export function shortestBullets(draft: Draft): Draft {
 }
 
 /**
- * The length of a draft that is never written to the copy, or null when it can't be rendered: this only finds out
- * early that a length is out of reach, so a render that fails here never fails the step.
+ * The length of a draft that is never written to the copy, or of the base as it stands (`draft` null). Null when it
+ * can't be rendered: this only finds out early how long a resume gets, so a render that fails here never fails the step.
  */
 export async function lengthOf(
 	{ signal }: Pick<StepContext, "signal">,
 	setup: SetupOutput,
-	draft: Draft,
+	draft: Draft | null,
 	metadata: ResumeData["metadata"],
 ): Promise<Length | null> {
 	try {
 		const { measure } = await measureRenderedResume({
-			data: fittedData(setup, draft, metadata),
+			data: draft ? fittedData(setup, draft, metadata) : parseWritableResumeData({ ...setup.base, metadata }),
 			targetPages: setup.pageTarget,
 			minLastPageFill: setup.resumeRules.lastPageFill,
 			uploadOrigin: env.APP_URL,

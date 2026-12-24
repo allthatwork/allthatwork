@@ -1,6 +1,7 @@
 import type { Draft, DraftBullet } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { escapeHtml, stableId } from "@reactive-resume/utils/string";
+import { htmlToMarkdown, markdownText } from "./markdown";
 
 /** Bullets as the rich text a description holds; none leaves the description empty. */
 export const bulletList = (bullets: readonly DraftBullet[]) =>
@@ -115,4 +116,29 @@ export function applyDraft(
 			},
 		},
 	};
+}
+
+// Scripts written without spaces between words.
+const UNSPACED = /[\p{sc=Han}\p{sc=Hiragana}\p{sc=Katakana}\p{sc=Thai}\p{sc=Lao}\p{sc=Khmer}\p{sc=Myanmar}]/u;
+
+/**
+ * How many words the resume prints of what a draft writes besides the headline: the summary, the bullets of jobs, roles
+ * and projects, and the skills' names and keywords. Null in a script that doesn't put spaces between words.
+ */
+export function writtenWords({ summary, sections, metadata }: ResumeData) {
+	const printed = new Set(
+		metadata.layout.pages.flatMap((page) => [...page.main, ...(page.fullWidth ? [] : page.sidebar)]),
+	);
+	const shown = <Item extends { hidden: boolean }>(id: string, section: { hidden: boolean; items: Item[] }) =>
+		printed.has(id) && !section.hidden ? section.items.filter((item) => !item.hidden) : [];
+	const plain = (html: string) => markdownText(htmlToMarkdown(html));
+	const text = [
+		printed.has("summary") && !summary.hidden ? plain(summary.content) : "",
+		...shown("experience", sections.experience).flatMap((item) =>
+			[item, ...item.roles].map((entry) => plain(entry.description)),
+		),
+		...shown("projects", sections.projects).map((item) => plain(item.description)),
+		...shown("skills", sections.skills).flatMap((item) => [item.name, ...item.keywords]),
+	].join("\n");
+	return UNSPACED.test(text) ? null : text.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length;
 }

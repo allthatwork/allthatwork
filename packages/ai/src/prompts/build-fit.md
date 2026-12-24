@@ -29,7 +29,7 @@ Nothing else changes. Never trim, reword or merge a bullet that stays; never cha
 
 ## How to fit
 
-- Too long, or a break that needs a shorter entry: remove the whole bullets least tied to the posting and its requirements, the weakest first. Prefer bullets in older or less relevant entries; keep at least one bullet on every entry that has some.
+- Too long, or a break that needs a shorter entry: remove the whole bullets least tied to the posting and its requirements, the weakest first. Weigh independent projects as well as older or less relevant jobs: never cut a job of a year or more to one bullet while an independent project keeps three. Keep at least one bullet on every entry that has some.
 - Last page too short, or a break that needs a longer entry, and no `removeOnly`: add bullets from `factsNotOnPage` that matter to the posting, paid work first.
 - A bullet goes only on the entry its fact is about. Never put work for another employer, a project or education under an experience item. When no fact left belongs to an entry on the page, add nothing.
 - An added bullet states its facts as recorded: never invent or improve a number, scope, title, customer or outcome, and use a number only as a cited fact states it. Leave out any limit, correction note or clause about what happened afterwards that a fact carries. Lead with the decision and the result. Facts are notes, often in the person's spoken words: say the same thing in a resume's tone. Leave out the address in the entry's `url`: it prints with the entry.

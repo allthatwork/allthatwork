@@ -263,7 +263,9 @@ describe("the writing rules", () => {
 describe("the build prompts' rules from rebuilding real packages", () => {
 	it.each([
 		["Draft", "the project closest to the posting first"],
-		["Draft", "`pageTarget` minus `pagesTaken`"],
+		["Draft", "together hold no more words than that"],
+		["Draft", "a few words under is better than over"],
+		["Draft", "write fewer and stronger bullets, and paid work keeps the larger share"],
 		["Draft", "State a result (a deal, a number, an outcome) in one bullet only."],
 		["Draft", "holds for the whole page, the summary included"],
 		["Draft", "use the posting's word for it"],
@@ -278,6 +280,7 @@ describe("the build prompts' rules from rebuilding real packages", () => {
 		["Editor", "Go through `mechanical.gaps`."],
 		["Editor", "Never add a term the facts don't support."],
 		["Fit", "send only removals"],
+		["Fit", "never cut a job of a year or more to one bullet while an independent project keeps three"],
 		["Fit", "say the same thing in a resume's tone"],
 		["Fit", "Leave out the address in the entry's `url`: it prints with the entry."],
 		["Support", "Work the person directed a tool or a coding agent to do is that person's own work"],
