@@ -373,11 +373,21 @@ export const careerRouter = {
 			tags: ["Career"],
 			operationId: "saveResumeRules",
 			summary: "Save resume rules",
-			description: `Replaces every resume rule; omitted ones go back to their defaults, so read the rules first and send them back whole. Make a rejected claim exactly as wide as what the user rejected: a phrase or pattern that also matches claims they still make would block those too. A regex that doesn't compile is refused, a headline needs a lane or a title to match, and baseResumeId must be one of the account's resumes outside Trash. ${RESUME_RULE_FIELDS}`,
+			description: `Replaces every resume rule; omitted ones go back to their defaults, so read the rules first and send them back whole. Send the set you read as expected too, so a change made in between is never overwritten. Make a rejected claim exactly as wide as what the user rejected: a phrase or pattern that also matches claims they still make would block those too. A regex that doesn't compile is refused, a headline needs a lane or a title to match, and baseResumeId must be one of the account's resumes outside Trash. ${RESUME_RULE_FIELDS}`,
 		})
-		.input(resumeRulesSchema)
+		.input(
+			resumeRulesSchema.extend({
+				expected: resumeRulesSchema
+					.optional()
+					.describe(
+						"The whole set as it was last read. When the stored rules no longer read as this, nothing is saved and the answer is CONFLICT: read them again and redo the change. Left out, the save replaces whatever is stored.",
+					),
+			}),
+		)
 		.output(resumeRulesSchema)
-		.handler(({ context, input }) => careerService.saveResumeRules(context.user.id, input)),
+		.handler(({ context, input: { expected, ...rules } }) =>
+			careerService.saveResumeRules(context.user.id, rules, expected),
+		),
 	facts: protectedProcedure
 		.route({
 			method: "GET",

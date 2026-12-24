@@ -1,4 +1,5 @@
-import type { EditorProps, RuleRow } from "./rule-sheet";
+import type { EditorProps } from "./rule-editor";
+import type { RuleRow } from "./rule-sheet";
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -17,14 +18,7 @@ type Claim = ResumeRules["rejectedClaims"][number];
 type Headline = ResumeRules["headlines"][number];
 type WordCap = ResumeRules["wordCaps"][number];
 
-/** How many of each the schema keeps, and how long each text may be. */
-export const RULE_LIMITS = {
-	notes: 100,
-	rejectedClaims: 200,
-	headlines: 50,
-	approvedWordings: 200,
-	wordCaps: 30,
-} as const;
+/** What the schema takes. */
 const TEXT_LENGTH = 1000;
 export const WORDS = { min: 1, max: 2000 } as const;
 

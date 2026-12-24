@@ -195,14 +195,16 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	const saveState: SaveState =
 		failed || rules.saveState === "failed"
 			? "failed"
-			: dirty || rules.saveState === "saving"
-				? "saving"
-				: justNow || rules.saveState === "just-now"
-					? "just-now"
-					: "saved";
+			: rules.saveState === "changed"
+				? "changed"
+				: dirty || rules.saveState === "saving"
+					? "saving"
+					: justNow || rules.saveState === "just-now"
+						? "just-now"
+						: "saved";
 	const retry = () => {
 		if (failed) flush(true);
-		if (rules.saveState === "failed") rules.retry();
+		if (rules.saveState === "failed") void rules.store.save();
 	};
 
 	return (
@@ -387,7 +389,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 						minRoleScore={draft.minRoleScore}
 						onChange={change}
 					/>
-					<ResumeRulesSection store={rules} lanes={draft.lanes} />
+					<ResumeRulesSection rules={rules} lanes={draft.lanes} />
 					<p className="pt-5 t-small text-ink-3">
 						<Trans>Times are shown in {timeZone}.</Trans>{" "}
 						<Link

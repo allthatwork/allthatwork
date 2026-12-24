@@ -1,9 +1,33 @@
 import type { ReactNode } from "react";
 import { Trans } from "@lingui/react/macro";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef } from "react";
 import { Icon } from "@reactive-resume/ui/components/icon";
 import { Label } from "@reactive-resume/ui/components/label";
 import { cn } from "@reactive-resume/utils/style";
+
+/** Runs when the page is left with the field or row still open, which gives no blur. */
+export function useOnLeave(leave: () => unknown) {
+	const latest = useRef(leave);
+	useLayoutEffect(() => {
+		latest.current = leave;
+	});
+	// A layout effect: it runs before what's inside is taken apart.
+	useLayoutEffect(() => () => void latest.current(), []);
+}
+
+type ChangedElsewhereProps = { onLoad: () => void };
+
+/** Under a setting whose edit isn't written because it changed somewhere else too. */
+export function ChangedElsewhere({ onLoad }: ChangedElsewhereProps) {
+	return (
+		<p role="alert" className="t-small text-warn-text">
+			<Trans>This changed somewhere else, so yours isn't saved.</Trans>{" "}
+			<button type="button" onClick={onLoad} className="rounded-xs font-medium text-accent-text hover:underline">
+				<Trans>Use the saved value</Trans>
+			</button>
+		</p>
+	);
+}
 
 type ControlProps = { id: string; "aria-describedby": string | undefined; "aria-invalid": true | undefined };
 

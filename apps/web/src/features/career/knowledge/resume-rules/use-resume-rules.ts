@@ -1,21 +1,16 @@
 import type { SaveState } from "../save-status";
-import type { RulesChange } from "./changes";
-import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import { t } from "@lingui/core/macro";
-import { ORPCError } from "@orpc/client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from "react";
 import { toast } from "@reactive-resume/ui/components/toast";
 import { useNow } from "../../shared";
-import { sameRule } from "./changes";
+import { createRulesStore } from "./rules-store";
 import { getAccountGeneration } from "@/libs/auth/clear-account-data";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
-const isBadRequest = (error: unknown) => error instanceof ORPCError && error.code === "BAD_REQUEST";
-
-/** Saves read the stored rules and write them back whole, so two of them (also from two visits) never overlap. */
+/** Saves run one after another, also when the page was left and opened again. */
 let queue: Promise<unknown> = Promise.resolve();
 const inTurn = <T>(task: () => Promise<T>) => {
 	const turn = queue.then(task);
@@ -23,157 +18,80 @@ const inTurn = <T>(task: () => Promise<T>) => {
 	return turn;
 };
 
-type Held = {
-	/** The set as last read or written; undefined until it has loaded. */
-	stored: ResumeRules | undefined;
-	/** Edits made here that aren't stored yet, oldest first. */
-	pending: RulesChange[];
-	/** A base resume that reads as none since this page showed it: it went to Trash or was deleted. */
-	lostBase: string | null;
-};
+export type ResumeRules = ReturnType<typeof useResumeRules>;
 
-export type ResumeRulesStore = ReturnType<typeof useResumeRules>;
-
-/**
- * The account's resume rules, saved as they're edited. The API replaces the whole set, so an edit is kept as a change
- * and applied to a fresh copy of what is stored: nothing is sent before the rules have loaded, and a save never writes
- * back a rule from this page's older copy. Edits that failed to save stay on screen and go with the next save.
- */
+/** The account's resume rules on this page, saved as they're edited. Nothing can be edited before they have loaded. */
 export function useResumeRules() {
 	const queryClient = useQueryClient();
 	const { session } = useRouteContext({ strict: false });
 	const now = useNow();
 	const query = useQuery(orpc.career.resumeRules.queryOptions());
-	const [shown, setShown] = useState<Held>({ stored: undefined, pending: [], lostBase: null });
-	const [status, setStatus] = useState<{ saving: boolean; failed: boolean; at: number | null }>({
-		saving: false,
-		failed: false,
-		at: null,
-	});
-	// The page belongs to the account it rendered for, also after an Undo pressed on another page.
-	const [owner] = useState(() => ({ id: session?.user.id, generation: getAccountGeneration() }));
-	// Saves run on after the page is left, so they work from this copy, never from a render's.
-	const held = useRef(shown);
-	const running = useRef(false);
-	/** What the last failed write sent: it may have been stored before its answer got lost. */
-	const sentLast = useRef<{ rules: ResumeRules; count: number } | null>(null);
-
-	const hold = (next: Partial<Held>) => {
-		held.current = { ...held.current, ...next };
-		setShown(held.current);
-	};
-	const adopt = (stored: ResumeRules) => {
-		const before = held.current.stored?.baseResumeId;
-		const lost = before && !stored.baseResumeId ? before : null;
-		hold({ stored, ...(lost ? { lostBase: lost } : {}) });
-		// The page's own list of resumes may still have the one that went.
-		if (lost) void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
-	};
-	useLayoutEffect(() => {
-		if (query.data) adopt(query.data);
-		// oxlint-disable-next-line react/exhaustive-deps -- only a new server copy is taken over
-	}, [query.data]);
-
-	const checkOwner = () => {
-		if (owner.generation !== getAccountGeneration()) throw new Error("Account changed");
-	};
-
-	const saveOnce = async () => {
+	const [store] = useState(() => {
+		// The page belongs to the account it rendered for, also after an Undo pressed on another page.
+		const generation = getAccountGeneration();
+		const options = { context: session ? { accountId: session.user.id } : {} };
+		const forOwner = async <T>(task: () => Promise<T>) => {
+			if (generation !== getAccountGeneration()) throw new Error("Account changed");
+			const result = await task();
+			if (generation !== getAccountGeneration()) throw new Error("Account changed");
+			return result;
+		};
 		const queryKey = orpc.career.resumeRules.queryKey();
-		const options = { context: owner.id ? { accountId: owner.id } : {} };
-		const cache = async (rules: ResumeRules) => {
-			// A read that started earlier would put an older copy back.
-			await queryClient.cancelQueries({ queryKey });
-			checkOwner();
-			queryClient.setQueryData(queryKey, rules);
-		};
-		const finish = async (rules: ResumeRules, count: number) => {
-			sentLast.current = null;
-			await cache(rules);
-			hold({ stored: rules, pending: held.current.pending.slice(count) });
-		};
-
-		checkOwner();
-		const stored = await client.career.resumeRules(undefined, options);
-		checkOwner();
-		const last = sentLast.current;
-		if (last && sameRule(stored, last.rules)) return finish(stored, last.count);
-		adopt(stored);
-
-		const changes = held.current.pending;
-		const write = async (applied: RulesChange[]) => {
-			const rules = applied.reduce((current, change) => change.apply(current), stored);
-			if (sameRule(rules, stored)) return finish(stored, changes.length);
-			sentLast.current = { rules, count: changes.length };
-			await client.career.saveResumeRules(rules, options);
-			await finish(rules, changes.length);
-		};
-		try {
-			await write(changes);
-		} catch (error) {
-			const base = changes.findLast((change) => change.base)?.base;
-			if (!isBadRequest(error) || !base) throw error;
-			// The chosen resume went to Trash before the save reached the server: keep the other edits.
-			sentLast.current = null;
-			await write(changes.filter((change) => !change.base));
-			hold({ lostBase: base });
-			void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
-			toast.add({ type: "error", description: t`That resume is in Trash or was deleted. Pick another one.` });
-		}
-	};
-
-	const save = async () => {
-		if (running.current || held.current.pending.length === 0) return;
-		running.current = true;
-		setStatus((current) => ({ ...current, saving: true, failed: false }));
-		try {
-			while (held.current.pending.length > 0) await inTurn(saveOnce);
-			setStatus({ saving: false, failed: false, at: Date.now() });
-		} catch (error) {
-			if (owner.generation !== getAccountGeneration()) return;
-			setStatus((current) => ({ ...current, saving: false, failed: true }));
-			void queryClient.invalidateQueries({ queryKey: orpc.career.resumeRules.queryKey() });
-			toastError(error, t`Couldn't save your resume rules. Try again.`);
-		} finally {
-			running.current = false;
-		}
-	};
-
-	// Leaving the page tries once more to store edits whose save failed.
-	const saveOnLeave = useRef(save);
-	useLayoutEffect(() => {
-		saveOnLeave.current = save;
+		const store = createRulesStore({
+			read: () => forOwner(() => client.career.resumeRules(undefined, options)),
+			save: (rules, expected) =>
+				inTurn(() => forOwner(() => client.career.saveResumeRules({ ...rules, expected }, options))),
+			isGone: (id) =>
+				forOwner(async () => {
+					const lists = await Promise.all([
+						client.documents.list({ trashed: false }, options),
+						client.documents.list({ archived: true }, options),
+					]);
+					void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
+					return !lists.flat().some((document) => document.type === "resume" && document.id === id);
+				}),
+			onStored: (rules) =>
+				forOwner(async () => {
+					// A read that started earlier would put an older copy back.
+					await queryClient.cancelQueries({ queryKey });
+					queryClient.setQueryData(queryKey, rules);
+				}),
+			onFailed: (error) => {
+				if (generation === getAccountGeneration()) toastError(error, t`Couldn't save your resume rules. Try again.`);
+			},
+			onBaseRefused: () =>
+				toast.add({ type: "error", description: t`That resume is in Trash or was deleted. Pick another one.` }),
+			onChangedElsewhere: () => {
+				if (!store.isWatched())
+					toast.add({
+						type: "error",
+						description: t`Your resume rules changed somewhere else, so your last change isn't saved.`,
+					});
+			},
+		});
+		return store;
 	});
-	useEffect(() => () => void saveOnLeave.current(), []);
+	const state = useSyncExternalStore(store.subscribe, store.get);
 
-	const rules = useMemo(
-		() => shown.stored && shown.pending.reduce((current, change) => change.apply(current), shown.stored),
-		[shown],
-	);
-	const saveState: SaveState = status.saving
-		? "saving"
-		: status.failed
-			? "failed"
-			: status.at !== null && now.getTime() - status.at < 60_000
-				? "just-now"
-				: "saved";
+	useLayoutEffect(() => {
+		if (query.data) store.refresh(query.data);
+	}, [query.data, store]);
+	// The page's own list of resumes may still have the base that went.
+	useEffect(() => {
+		if (state.lostBase) void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
+	}, [state.lostBase, queryClient]);
+	// Leaving the page tries once more to store edits whose save failed.
+	useEffect(() => () => void store.save(), [store]);
 
-	return {
-		/** What's on screen: the stored set with this page's edits. Undefined until it has loaded. */
-		rules,
-		isError: query.isError,
-		reload: () => void query.refetch(),
-		lostBase: shown.lostBase,
-		saveState,
-		retry: () => void save(),
-		/** The set with the latest edits, for an action that runs later, such as Undo. */
-		current: () =>
-			held.current.stored && held.current.pending.reduce((all, change) => change.apply(all), held.current.stored),
-		/** Applies an edit on screen and saves it. Does nothing until the rules have loaded. */
-		change: (change: RulesChange) => {
-			if (!held.current.stored || owner.generation !== getAccountGeneration()) return;
-			hold({ pending: [...held.current.pending, change], ...("base" in change ? { lostBase: null } : {}) });
-			void save();
-		},
-	};
+	const saveState: SaveState = state.failed
+		? "failed"
+		: state.changedElsewhere.size > 0
+			? "changed"
+			: state.saving
+				? "saving"
+				: state.savedAt !== null && now.getTime() - state.savedAt < 60_000
+					? "just-now"
+					: "saved";
+
+	return { ...state, saveState, isError: query.isError, reload: () => void query.refetch(), store };
 }

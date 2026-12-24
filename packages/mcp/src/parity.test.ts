@@ -189,6 +189,9 @@ it("exposes the account's resume rules: reading is read-only, saving replaces th
 	const result = await client.callTool({ name: "api_career_save_resume_rules", arguments: rules });
 	expect(result.isError).not.toBe(true);
 	expect(calls.career.saveResumeRules).toHaveBeenCalledWith(expect.objectContaining({ lastPageFill: 0.9 }));
+	const save = tools.find((tool) => tool.name === "api_career_save_resume_rules");
+	expect(save?.inputSchema.properties).toHaveProperty("expected");
+	expect(save?.inputSchema.required ?? []).not.toContain("expected");
 });
 
 it("starts a review of the sent resume, as a write that reaches the user's AI connections", async () => {

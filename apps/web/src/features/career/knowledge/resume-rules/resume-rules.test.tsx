@@ -51,6 +51,7 @@ vi.mock("@/libs/orpc/client", () => {
 		},
 		client: {
 			career: { updateProfile: server.saveProfile, resumeRules: () => server.read(), saveResumeRules: server.save },
+			documents: { list: async (input: Record<string, boolean>) => documents(input) },
 		},
 	};
 });
@@ -75,7 +76,8 @@ vi.mock("../lane-marks-editor", () => ({ LaneMarksEditor: () => null }));
 vi.mock("../../role-suggestions", () => ({ RoleSuggestions: () => null }));
 
 import { PreferencesPage } from "../preferences";
-import { RULE_LIMITS, WORDS } from "./lists";
+import { WORDS } from "./lists";
+import { RULE_LIMITS } from "./rules-store";
 import { clearAccountData } from "@/libs/auth/clear-account-data";
 
 /** One of each kind, with values this screen can't make itself. */
@@ -113,6 +115,9 @@ const readRules = async () => {
 const saveRules = async (input: unknown) => {
 	const rules = resumeRulesSchema.safeParse(input);
 	if (!rules.success) throw new ORPCError("BAD_REQUEST", { message: "Input validation failed" });
+	const { expected } = input as { expected?: unknown };
+	if (expected && JSON.stringify(resumeRulesSchema.parse(expected)) !== JSON.stringify(await readRules()))
+		throw new ORPCError("CONFLICT", { message: "The resume rules changed since they were read." });
 	if (rules.data.baseResumeId && !live(rules.data.baseResumeId))
 		throw new ORPCError("BAD_REQUEST", { message: "The base resume must be one of your resumes, not in Trash." });
 	server.rules = structuredClone(rules.data);
@@ -474,6 +479,134 @@ describe("a resume brought back from Trash", () => {
 	});
 });
 
+const refetch = () => act(() => queryClient.invalidateQueries());
+
+describe("what broke the first version", () => {
+	it("1: keeps two limits for one section when one is edited, and Undo brings a removed one back", async () => {
+		const wordCaps = [
+			{ section: "Summary", words: 80 },
+			{ section: "summary", words: 40 },
+		];
+		await open({ wordCaps });
+		await sheet("Word limits");
+		fireEvent.click(screen.getAllByRole("button", { name: "Edit Summary" })[0] as HTMLElement);
+		fireEvent.change(screen.getByRole("spinbutton", { name: "At most" }), { target: { value: "70" } });
+		press("Done");
+		await settled();
+		expect(stored().wordCaps).toEqual([{ section: "Summary", words: 70 }, wordCaps[1]]);
+		fireEvent.click(screen.getAllByRole("button", { name: "Remove Summary" })[0] as HTMLElement);
+		await waitFor(() => expect(stored().wordCaps).toEqual([wordCaps[1]]));
+		fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+		await waitFor(() => expect(stored().wordCaps).toEqual([{ section: "Summary", words: 70 }, wordCaps[1]]));
+	});
+
+	it("2: keeps what another tab saved between this one's read and its write", async () => {
+		await open(EVERYTHING);
+		server.save.mockImplementationOnce(async (input: unknown) => {
+			server.rules = { ...EVERYTHING, notes: ["From the other tab."] };
+			return saveRules(input);
+		});
+		leaveField(lastPage(), "70");
+		await waitFor(() => expect(stored().lastPageFill).toBe(0.7));
+		expect(stored()).toEqual({ ...EVERYTHING, notes: ["From the other tab."], lastPageFill: 0.7 });
+	});
+
+	it("3: doesn't remove twice when the answer is lost and another setting changes before Retry", async () => {
+		await open({ ...EVERYTHING, notes: ["Same", "Same"] });
+		server.save.mockImplementationOnce(async (input: unknown) => {
+			await saveRules(input);
+			throw new Error("Connection lost");
+		});
+		const dialog = await sheet("Rules in your words");
+		fireEvent.click(screen.getAllByRole("button", { name: "Remove Same" })[0] as HTMLElement);
+		const retry = await within(dialog).findByRole("button", { name: "Retry" });
+		server.rules = { ...server.rules, lastPageFill: 0.6 };
+		fireEvent.click(retry);
+		await settled();
+		expect(stored()).toEqual({ ...EVERYTHING, notes: ["Same"], lastPageFill: 0.6 });
+	});
+
+	it("4: never edits another row that says the same", async () => {
+		await open({ notes: ["A", "B", "A"] });
+		await sheet("Rules in your words");
+		fireEvent.click(screen.getAllByRole("button", { name: "Edit A" })[1] as HTMLElement);
+		write("Rule", "C");
+		server.rules = { notes: ["A", "A"] };
+		await refetch();
+		await screen.findByText(/^This list changed somewhere else while the row was open/);
+		press("Close");
+		await act(async () => {});
+		expect(stored().notes).toEqual(["A", "A"]);
+		expect(field("Rule")).toHaveDisplayValue("C");
+	});
+
+	it("5: keeps the place of a headline added elsewhere when others are reordered", async () => {
+		const [a, b, x] = ["A", "B", "X"].map((headline) => ({ lane: "Data", titleContains: null, headline }));
+		await open({ headlines: [a, b] });
+		const dialog = await sheet("Fixed headlines");
+		server.rules = { headlines: [x, a, b] };
+		fireEvent.keyDown(button("Reorder B"), { key: "ArrowUp" });
+		await within(dialog).findByText(/^This list changed somewhere else/);
+		expect(stored().headlines).toEqual([x, a, b]);
+	});
+
+	it("6: never saves an open row because the list reloaded", async () => {
+		await open({ notes: ["A", "B"] });
+		await sheet("Rules in your words");
+		press("Edit A");
+		write("Rule", "Half a sent");
+		server.rules = { notes: ["Changed by an agent", "B"] };
+		await refetch();
+		expect(await screen.findByText("Changed by an agent")).toBeVisible();
+		await act(async () => {});
+		expect(server.save).not.toHaveBeenCalled();
+		expect(field("Rule")).toHaveDisplayValue("Half a sent");
+	});
+
+	it("7: refuses an Undo that no longer fits, and later saves still work", async () => {
+		const notes = Array.from({ length: 100 }, (_, index) => `Rule ${index}`);
+		await open({ notes });
+		await sheet("Rules in your words");
+		press("Remove Rule 7");
+		press("Add rule");
+		write("Rule", "One more");
+		press("Done");
+		await waitFor(() => expect(stored().notes).toContain("One more"));
+		fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+		await waitFor(() =>
+			expect(screen.getAllByText("You've reached 100 rules. Remove one to add another.")).toHaveLength(2),
+		);
+		press("Close");
+		leaveField(lastPage(), "70");
+		await waitFor(() => expect(stored().lastPageFill).toBe(0.7));
+		expect(stored().notes).toEqual([...notes.filter((note) => note !== "Rule 7"), "One more"]);
+	});
+
+	it("7: doesn't blame a chosen resume that is fine for another refusal", async () => {
+		await open();
+		server.save.mockRejectedValueOnce(new ORPCError("BAD_REQUEST", { message: "Input validation failed" }));
+		await start("Cloud resume");
+		await screen.findByText("Not saved");
+		expect(startFrom()).toHaveTextContent("Cloud resume");
+		expect(screen.queryByText(/in Trash or was deleted/)).toBeNull();
+		press("Retry");
+		await waitFor(() => expect(stored().baseResumeId).toBe("cloud"));
+	});
+
+	it("8: never writes back a month that was typed and put back", async () => {
+		await open(EVERYTHING);
+		fireEvent.focus(earliest());
+		fireEvent.change(earliest(), { target: { value: "2016" } });
+		fireEvent.change(earliest(), { target: { value: "2015-01" } });
+		fireEvent.blur(earliest());
+		server.rules = { ...EVERYTHING, earliestRole: "2018-01" };
+		await refetch();
+		await act(() => new Promise((resolve) => setTimeout(resolve, 2100)));
+		expect(stored().earliestRole).toBe("2018-01");
+		expect(earliest()).toHaveDisplayValue("Jan 2018");
+	});
+});
+
 describe("a save never loses a rule", () => {
 	it("while the rules are loading: there is nothing to edit, and leaving saves nothing", async () => {
 		server.rules = EVERYTHING;
@@ -672,13 +805,17 @@ describe("a save never loses a rule", () => {
 		expect(stored()).toEqual({ ...EVERYTHING, notes: [...EVERYTHING.notes, "One line a bullet."] });
 	});
 
-	it("when the rules can't be read before a save: nothing is written", async () => {
+	it("when the rules can't be read again after another change: nothing is written, and Retry works", async () => {
 		await open(EVERYTHING);
+		server.rules = { ...EVERYTHING, notes: ["Changed by an agent."] };
 		server.read.mockRejectedValueOnce(new Error("Offline"));
 		leaveField(lastPage(), "70");
 		await screen.findByText("Not saved");
-		expect(server.save).not.toHaveBeenCalled();
-		expect(stored()).toEqual(EVERYTHING);
+		expect(stored()).toEqual({ ...EVERYTHING, notes: ["Changed by an agent."] });
+		press("Retry");
+		await waitFor(() =>
+			expect(stored()).toEqual({ ...EVERYTHING, notes: ["Changed by an agent."], lastPageFill: 0.7 }),
+		);
 	});
 
 	it("when the sheet is closed mid-edit: the edit is stored", async () => {
@@ -734,34 +871,141 @@ describe("a save never loses a rule", () => {
 		});
 	});
 
-	it("with rules changed elsewhere since the page loaded: they stay", async () => {
+	it("with other rules changed elsewhere since the page loaded: they stay, and the edit is stored", async () => {
 		await open(EVERYTHING);
-		const elsewhere = {
-			...EVERYTHING,
-			notes: ["Added by an agent.", ...EVERYTHING.notes],
-			lastPageFill: 0.6,
-			wordCaps: [],
-		};
+		const elsewhere = { ...EVERYTHING, headlines: [], lastPageFill: 0.6, wordCaps: [] };
 		server.rules = elsewhere;
 		await sheet("Rules in your words");
 		press("Remove Spell out an acronym once.");
-		await waitFor(() =>
-			expect(stored()).toEqual({ ...elsewhere, notes: ["Added by an agent.", "Lead with outcomes."] }),
-		);
-		expect(rowTitles()).toEqual(["Added by an agent.", "Lead with outcomes."]);
+		await waitFor(() => expect(stored()).toEqual({ ...elsewhere, notes: ["Lead with outcomes."] }));
+		expect(lastPage()).toHaveDisplayValue("60");
+	});
+
+	it("with the same list changed elsewhere: nothing is written until the saved list is loaded", async () => {
+		await open(EVERYTHING);
+		const elsewhere = { ...EVERYTHING, notes: ["Added by an agent.", ...EVERYTHING.notes] };
+		server.rules = elsewhere;
+		const dialog = await sheet("Rules in your words");
+		press("Add rule");
+		write("Rule", "One line a bullet.");
+		press("Done");
+		expect(await within(dialog).findByText(/^This list changed somewhere else, so what you changed/)).toBeVisible();
+		expect(within(dialog).getByText("Not saved")).toBeVisible();
+		expect(within(dialog).queryByRole("button", { name: "Retry" })).toBeNull();
+		expect(rowTitles()).toEqual([...EVERYTHING.notes, "One line a bullet."]);
+		press("Remove Lead with outcomes.");
+		press("Close");
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(screen.getByText("Changed somewhere else, so your change isn't saved")).toBeVisible();
+		// The rest still saves.
+		leaveField(lastPage(), "70");
+		await waitFor(() => expect(stored()).toEqual({ ...elsewhere, lastPageFill: 0.7 }));
+		await sheet("Rules in your words");
+		press("Load the saved list");
+		expect(rowTitles()).toEqual(elsewhere.notes);
+		press("Add rule");
+		write("Rule", "One line a bullet.");
+		press("Done");
+		await waitFor(() => expect(stored().notes).toEqual([...elsewhere.notes, "One line a bullet."]));
+	});
+
+	it("with the same setting changed elsewhere: it isn't written over, and says so at the field", async () => {
+		await open(EVERYTHING);
+		server.rules = { ...EVERYTHING, lastPageFill: 0.6, earliestRole: null, baseResumeId: "copy" };
+		leaveField(lastPage(), "70");
+		expect(await screen.findByText("This changed somewhere else, so yours isn't saved.")).toBeVisible();
+		expect(lastPage()).toHaveDisplayValue("70");
+		press("Use the saved value");
+		expect(lastPage()).toHaveDisplayValue("60");
+		expect(screen.queryByText("Not saved")).toBeNull();
+		expect(stored()).toMatchObject({ lastPageFill: 0.6, earliestRole: null });
+	});
+
+	it("with a setting changed elsewhere while it's being typed: it isn't written over", async () => {
+		await open(EVERYTHING);
+		fireEvent.focus(lastPage());
+		fireEvent.change(lastPage(), { target: { value: "70" } });
+		server.rules = { ...EVERYTHING, lastPageFill: 0.6, notes: [] };
+		await refetch();
+		await within(section()).findByText("None yet");
+		fireEvent.blur(lastPage());
+		expect(await screen.findByText("This changed somewhere else, so yours isn't saved.")).toBeVisible();
+		await act(async () => {});
+		expect(stored().lastPageFill).toBe(0.6);
+	});
+
+	it("with an open row whose list reloaded: Add as new saves it, Cancel drops it", async () => {
+		await open({ notes: ["A", "B"] });
+		await sheet("Rules in your words");
+		const edit = async (name: string, notes: string[]) => {
+			press(`Edit ${name}`);
+			write("Rule", "Typed here");
+			server.rules = { notes };
+			await refetch();
+			await screen.findByText(/^This list changed somewhere else while the row was open/);
+		};
+		await edit("A", ["A2", "B"]);
+		press("Cancel");
+		await act(async () => {});
+		expect(stored().notes).toEqual(["A2", "B"]);
+		await edit("B", ["A2", "B2"]);
+		press("Add as new");
+		await waitFor(() => expect(stored().notes).toEqual(["A2", "B2", "Typed here"]));
+	});
+
+	it("when the page is left with an open row whose list reloaded: it isn't written", async () => {
+		const { leave } = await open({ notes: ["A", "B"] });
+		await sheet("Rules in your words");
+		press("Edit A");
+		write("Rule", "Typed here");
+		server.rules = { notes: ["A2", "B"] };
+		await refetch();
+		await screen.findByText(/^This list changed somewhere else while the row was open/);
+		leave();
+		await act(async () => {});
+		expect(stored().notes).toEqual(["A2", "B"]);
+	});
+
+	it("when the page is left before the save finds a change elsewhere: a message says so", async () => {
+		const { leave } = await open(EVERYTHING);
+		const go = holdSave();
+		await sheet("Rules in your words");
+		press("Edit Lead with outcomes.");
+		write("Rule", "Lead with results.");
+		leave();
+		await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
+		server.rules = { ...EVERYTHING, notes: [] };
+		go();
+		expect(
+			await screen.findByText("Your resume rules changed somewhere else, so your last change isn't saved."),
+		).toBeVisible();
+		expect(stored().notes).toEqual([]);
+	});
+
+	it("when a list reloaded after a removal: Undo says why it can't", async () => {
+		await open(EVERYTHING);
+		await sheet("Rules in your words");
+		press("Remove Lead with outcomes.");
+		await settled();
+		server.rules = { ...EVERYTHING, notes: ["Changed by an agent."] };
+		await refetch();
+		await screen.findByText("Changed by an agent.");
+		press("Undo");
+		expect(await screen.findByText("This list changed somewhere else, so the removal can't be undone.")).toBeVisible();
+		expect(stored().notes).toEqual(["Changed by an agent."]);
 	});
 
 	it("when the account changes: an edit waiting to be saved is never written to the next one", async () => {
 		await open(EVERYTHING);
-		let answer = (_rules: unknown) => {};
-		server.read.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+		const go = holdSave();
 		leaveField(lastPage(), "70");
-		await waitFor(() => expect(server.read).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(server.save).toHaveBeenCalledTimes(1));
+		leaveField(earliest(), "2018");
 		act(() => clearAccountData(queryClient));
-		await act(async () => answer(stored()));
+		await act(async () => go());
 		leaveField(lastPage(), "75");
 		await act(async () => {});
-		expect(server.save).not.toHaveBeenCalled();
+		expect(server.save).toHaveBeenCalledTimes(1);
 	});
 
 	it("when the chosen resume went to Trash before the save: the other edits are stored and it says so", async () => {

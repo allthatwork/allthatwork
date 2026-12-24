@@ -1,9 +1,9 @@
-import type { RuleItem, RuleList } from "./changes";
-import type { RuleEditorHandle } from "./rule-editor";
-import type { ResumeRulesStore } from "./use-resume-rules";
-import type { ReactNode, RefObject } from "react";
+import type { EditorProps, RuleEditorHandle } from "./rule-editor";
+import type { Row, RuleItem, RuleList } from "./rules-store";
+import type { ResumeRules } from "./use-resume-rules";
+import type { ReactNode } from "react";
 import { closestCenter, DndContext, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
-import { arrayMove, SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
@@ -30,25 +30,17 @@ import { toast } from "@reactive-resume/ui/components/toast";
 import { useBreakpoint } from "@reactive-resume/ui/hooks/use-breakpoint";
 import { cn } from "@reactive-resume/utils/style";
 import { SaveStatus } from "../save-status";
-import { addRule, arrangeRules, removeRule, replaceRule, restoreRule } from "./changes";
+import { useOnLeave } from "./field";
 import { List, ListRow, rowLinkClassName } from "@/components/calm/list-row";
 import { dndContextProps } from "@/libs/dnd";
 
 /** How a row reads: its own words, a quiet line under them, and whether the words are a pattern. */
 export type RuleRow = { title: string; subtitle?: string; code?: boolean; strong?: boolean };
 
-export type EditorProps<T> = {
-	/** The rule being edited, or null for a new one. */
-	item: T | null;
-	onDone: (item: T) => void;
-	onCancel: () => void;
-	handle: RefObject<RuleEditorHandle | null>;
-};
-
 type RuleSheetProps<K extends RuleList> = {
 	list: K;
-	store: ResumeRulesStore;
-	items: RuleItem<K>[];
+	rules: ResumeRules;
+	rows: Row<RuleItem<K>>[];
 	open: boolean;
 	onClose: () => void;
 	onClosed: (open: boolean) => void;
@@ -57,6 +49,8 @@ type RuleSheetProps<K extends RuleList> = {
 	addLabel: string;
 	/** Why nothing can be added; null while there is room. */
 	full: string | null;
+	/** What to say to an addition or an Undo that no longer fits. */
+	atLimit: string;
 	/** What the Undo toast says. */
 	removed: string;
 	/** The order counts: rows get a grip, and a menu to move them. */
@@ -65,24 +59,14 @@ type RuleSheetProps<K extends RuleList> = {
 	editor: (props: EditorProps<RuleItem<K>>) => ReactNode;
 };
 
-type Editing<T> = { item: T; key: string; index: number } | "new" | null;
-
-/** Rules have no ids: a row is known by its content, and by its count among rows that say the same. */
-const withKeys = <T,>(items: T[]) => {
-	const seen = new Map<string, number>();
-	return items.map((item) => {
-		const content = JSON.stringify(item);
-		const count = seen.get(content) ?? 0;
-		seen.set(content, count + 1);
-		return { item, key: `${content}#${count}` };
-	});
-};
+/** The open row: `id` is null for a new one. `opening` tells one opening from the next. */
+type Editing<T> = { id: string | null; value: T | null; index: number | "add"; opening: number };
 
 /** One list of rules: a compact row each, added and edited in place, removed with Undo. Every change saves at once. */
 export function RuleSheet<K extends RuleList>({
 	list,
-	store,
-	items,
+	rules,
+	rows,
 	open,
 	onClose,
 	onClosed,
@@ -90,23 +74,26 @@ export function RuleSheet<K extends RuleList>({
 	description,
 	addLabel,
 	full,
+	atLimit,
 	removed,
 	ordered = false,
 	row,
 	editor,
 }: RuleSheetProps<K>) {
-	const [editing, setEditing] = useState<Editing<RuleItem<K>>>(null);
+	const { store } = rules;
+	const [editing, setEditing] = useState<Editing<RuleItem<K>> | null>(null);
 	const [announcement, setAnnouncement] = useState("");
 	const handle = useRef<RuleEditorHandle>(null);
 	const body = useRef<HTMLDivElement>(null);
+	const openings = useRef(0);
 	const addButton = useRef<HTMLButtonElement>(null);
 	// Where focus goes once the row that held it has changed: a row's place in the list, or Add.
 	const focusNext = useRef<number | "add" | HTMLElement | null>(null);
 	const phone = useBreakpoint() === "mobile";
 	const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
-	const rows = withKeys(items);
-	// A row that changed elsewhere while it was open is edited at the end of the list.
-	const editingKey = editing && editing !== "new" && rows.some(({ key }) => key === editing.key) ? editing.key : null;
+	// A reloaded list has new rows: one that was open moves to the end, with what was typed.
+	const isListed = rows.some((entry) => entry.id === editing?.id);
+	useOnLeave(() => handle.current?.done());
 
 	useLayoutEffect(() => {
 		const target = focusNext.current;
@@ -127,64 +114,88 @@ export function RuleSheet<K extends RuleList>({
 		};
 	}, [phone]);
 
-	const remove = (item: RuleItem<K>, index: number) => {
-		store.change(removeRule(list, item, index));
+	const openRow = (id: string | null, value: RuleItem<K> | null, index: number | "add") => {
+		// Opening another row is leaving the open one: it saves, or stays open with what's wrong.
+		if (handle.current && !handle.current.done()) return;
+		openings.current += 1;
+		setEditing({ id, value, index, opening: openings.current });
+	};
+	const closeRow = (current: Editing<RuleItem<K>>) => {
+		focusNext.current = current.index;
+		setEditing(null);
+	};
+	const remove = (id: string, index: number) => {
+		store.remove(list, id);
 		focusNext.current = index;
 		toast.add({
 			description: removed,
 			actionProps: {
 				children: t`Undo`,
-				onClick: () => store.change(restoreRule(list, item, index)),
+				onClick: () => {
+					const result = store.restore(list, id);
+					if (result === "restored") return;
+					toast.add({
+						type: "error",
+						description:
+							result === "full" ? atLimit : t`This list changed somewhere else, so the removal can't be undone.`,
+					});
+				},
 			},
 		});
 	};
-	const move = (from: number, to: number) => {
-		const moving = items[from];
-		if (!moving || from === to || to < 0 || to >= items.length) return;
-		const label = row(moving).title;
-		const position = to + 1;
-		const total = items.length;
+	const move = (id: string, to: string | undefined) => {
+		const moving = rows.find((entry) => entry.id === id);
+		if (!moving || !to || id === to) return;
+		const label = row(moving.value).title;
+		const position = rows.findIndex((entry) => entry.id === to) + 1;
+		const total = rows.length;
 		if (document.activeElement instanceof HTMLElement && body.current?.contains(document.activeElement))
 			focusNext.current = document.activeElement;
-		store.change(arrangeRules(list, arrayMove(items, from, to)));
+		store.move(list, id, to);
 		setAnnouncement(t`${label} moved to position ${position} of ${total}`);
 	};
 
-	/** Closes the open row, saving what was done in it. */
-	const settle = (current: Exclude<Editing<RuleItem<K>>, null>, next?: RuleItem<K>) => {
-		if (next !== undefined)
-			store.change(current === "new" ? addRule(list, next) : replaceRule(list, current.item, current.index, next));
-		focusNext.current = current === "new" ? "add" : current.index;
-		setEditing(null);
-	};
-	const openRow = editing && (
-		<OpenRow
-			editor={editor}
-			item={editing === "new" ? null : editing.item}
-			handle={handle}
-			onDone={(next) => settle(editing, next)}
-			onCancel={() => settle(editing)}
-		/>
-	);
-
-	const listed = rows.map(({ item, key }, index) => {
-		if (editingKey === key) return <div key={key}>{openRow}</div>;
-		const shown = row(item);
+	const listed = rows.map(({ id, value }, index) => {
+		if (editing?.id === id) return null;
 		const props: RuleListRowProps = {
-			...shown,
-			onEdit: () => {
-				// Opening another row is leaving the open one: it saves, or stays open with what's wrong.
-				if (handle.current && !handle.current.done()) return;
-				setEditing({ item, key, index });
-			},
-			onRemove: () => remove(item, index),
+			...row(value),
+			onEdit: () => openRow(id, value, index),
+			onRemove: () => remove(id, index),
 		};
 		return ordered ? (
-			<SortableRuleRow key={key} id={key} index={index} total={items.length} onMove={move} {...props} />
+			<SortableRuleRow
+				key={id}
+				id={id}
+				before={rows[index - 1]?.id}
+				after={rows[index + 1]?.id}
+				onMove={(to) => move(id, to)}
+				{...props}
+			/>
 		) : (
-			<RuleListRow key={key} {...props} />
+			<RuleListRow key={id} {...props} />
 		);
 	});
+	// Among the rows under a key of its own, so it keeps what was typed when it moves.
+	if (editing)
+		listed.splice(
+			isListed ? rows.findIndex((entry) => entry.id === editing.id) : rows.length,
+			isListed ? 1 : 0,
+			<div key={`open-${editing.opening}`} role="listitem">
+				<OpenRow
+					editor={editor}
+					item={editing.value}
+					detached={editing.id !== null && !isListed}
+					handle={handle}
+					onDone={(next) => {
+						if (editing.id !== null && isListed) store.replace(list, editing.id, next);
+						else if (!store.add(list, next)) return atLimit;
+						closeRow(editing);
+						return null;
+					}}
+					onCancel={() => closeRow(editing)}
+				/>
+			</div>,
+		);
 
 	return (
 		<Sheet
@@ -207,6 +218,29 @@ export function RuleSheet<K extends RuleList>({
 					<SheetDescription>{description}</SheetDescription>
 				</SheetHeader>
 				<div ref={body} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 pb-4 sm:px-6">
+					{rules.changedElsewhere.has(list) && (
+						<div
+							role="alert"
+							className="mb-3 grid justify-items-start gap-2 rounded-lg bg-sunken p-3 t-small text-ink-2"
+						>
+							<p>
+								<Trans>
+									This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you
+									load the saved list.
+								</Trans>
+							</p>
+							<Button
+								variant="secondary"
+								size="sm"
+								onClick={() => {
+									focusNext.current = "add";
+									store.discard(list);
+								}}
+							>
+								<Trans>Load the saved list</Trans>
+							</Button>
+						</div>
+					)}
 					{listed.length > 0 && (
 						<List tight role="list" aria-label={title}>
 							{ordered ? (
@@ -214,13 +248,9 @@ export function RuleSheet<K extends RuleList>({
 									{...dndContextProps(false)}
 									sensors={sensors}
 									collisionDetection={closestCenter}
-									onDragEnd={({ active, over }) => {
-										if (!over) return;
-										const place = (id: string | number) => rows.findIndex(({ key }) => key === id);
-										move(place(active.id), place(over.id));
-									}}
+									onDragEnd={({ active, over }) => move(String(active.id), over ? String(over.id) : undefined)}
 								>
-									<SortableContext items={rows.map(({ key }) => key)} strategy={verticalListSortingStrategy}>
+									<SortableContext items={rows.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
 										{listed}
 									</SortableContext>
 								</DndContext>
@@ -229,8 +259,7 @@ export function RuleSheet<K extends RuleList>({
 							)}
 						</List>
 					)}
-					{editingKey === null && openRow}
-					{listed.length === 0 && !editing && (
+					{listed.length === 0 && (
 						<p className="t-small text-ink-3">
 							<Trans>None yet.</Trans>
 						</p>
@@ -240,7 +269,7 @@ export function RuleSheet<K extends RuleList>({
 					{editing ? (
 						<span className="h-9 pointer-coarse:h-11" />
 					) : (
-						<SaveStatus state={store.saveState} onRetry={store.retry} />
+						<SaveStatus state={rules.saveState} onRetry={() => void store.save()} />
 					)}
 					{!editing &&
 						(full ? (
@@ -248,7 +277,7 @@ export function RuleSheet<K extends RuleList>({
 								{full}
 							</p>
 						) : (
-							<Button ref={addButton} onClick={() => setEditing("new")}>
+							<Button ref={addButton} onClick={() => openRow(null, null, "add")}>
 								<Icon name="plus" />
 								{addLabel}
 							</Button>
@@ -307,13 +336,14 @@ function RuleListRow({ onRemove, ...words }: RuleListRowProps) {
 
 type SortableRuleRowProps = RuleListRowProps & {
 	id: string;
-	index: number;
-	total: number;
-	onMove: (from: number, to: number) => void;
+	/** The rows it can trade places with. */
+	before: string | undefined;
+	after: string | undefined;
+	onMove: (to: string | undefined) => void;
 };
 
 /** A row whose place counts: drag its grip, press the arrow keys on it, or use the row's menu. */
-function SortableRuleRow({ id, index, total, onMove, onRemove, ...words }: SortableRuleRowProps) {
+function SortableRuleRow({ id, before, after, onMove, onRemove, ...words }: SortableRuleRowProps) {
 	const { title } = words;
 	const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
 		id,
@@ -341,7 +371,7 @@ function SortableRuleRow({ id, index, total, onMove, onRemove, ...words }: Sorta
 						if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
 						event.preventDefault();
 						event.stopPropagation();
-						onMove(index, index + (event.key === "ArrowUp" ? -1 : 1));
+						onMove(event.key === "ArrowUp" ? before : after);
 					}}
 					className="touch-target relative z-10 cursor-grab touch-none text-ink-3 before:absolute before:-inset-1 active:cursor-grabbing"
 				>
@@ -357,11 +387,11 @@ function SortableRuleRow({ id, index, total, onMove, onRemove, ...words }: Sorta
 						render={<IconButton icon="dots-three" size="icon-sm" label={t`More for ${title}`} className="-me-1" />}
 					/>
 					<DropdownMenuContent align="end" className="w-[200px]">
-						<DropdownMenuItem disabled={index === 0} onClick={() => onMove(index, index - 1)}>
+						<DropdownMenuItem disabled={!before} onClick={() => onMove(before)}>
 							<Icon name="arrow-up" />
 							<Trans>Move up</Trans>
 						</DropdownMenuItem>
-						<DropdownMenuItem disabled={index === total - 1} onClick={() => onMove(index, index + 1)}>
+						<DropdownMenuItem disabled={!after} onClick={() => onMove(after)}>
 							<Icon name="arrow-down" />
 							<Trans>Move down</Trans>
 						</DropdownMenuItem>
