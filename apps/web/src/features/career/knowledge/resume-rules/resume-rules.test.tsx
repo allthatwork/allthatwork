@@ -830,7 +830,7 @@ describe("a save never loses a rule", () => {
 				approvedWordings: [...EVERYTHING.approvedWordings, "Moved 300 services without an outage."],
 			}),
 		);
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: /^(Rules in|Keep word)/ })).toBeNull());
 	});
 
 	it("when the page is left mid-edit: a good value is stored, a bad one isn't", async () => {
@@ -878,6 +878,8 @@ describe("a save never loses a rule", () => {
 		await sheet("Rules in your words");
 		press("Remove Spell out an acronym once.");
 		await waitFor(() => expect(stored()).toEqual({ ...elsewhere, notes: ["Lead with outcomes."] }));
+		press("Close");
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: /^(Rules in|Keep word)/ })).toBeNull());
 		expect(lastPage()).toHaveDisplayValue("60");
 	});
 
@@ -895,7 +897,7 @@ describe("a save never loses a rule", () => {
 		expect(rowTitles()).toEqual([...EVERYTHING.notes, "One line a bullet."]);
 		press("Remove Lead with outcomes.");
 		press("Close");
-		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		await waitFor(() => expect(screen.queryByRole("dialog", { name: /^(Rules in|Keep word)/ })).toBeNull());
 		expect(screen.getByText("Changed somewhere else, so your change isn't saved")).toBeVisible();
 		// The rest still saves.
 		leaveField(lastPage(), "70");

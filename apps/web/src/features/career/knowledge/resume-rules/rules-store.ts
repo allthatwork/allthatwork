@@ -1,5 +1,6 @@
 import type { ResumeRules } from "@reactive-resume/schema/resume-rules";
 import { ORPCError } from "@orpc/client";
+import { isEqual } from "es-toolkit";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 
 /** How many of each list the schema takes. */
@@ -55,7 +56,6 @@ type RulesApi = {
 
 const KEYS = resumeRulesSchema.keyof().options;
 const isList = (key: RuleKey): key is RuleList => key in RULE_LIMITS;
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const refusedWith = (error: unknown, code: string) => error instanceof ORPCError && error.code === code;
 
 let lastId = 0;
@@ -86,8 +86,11 @@ export function createRulesStore(api: RulesApi) {
 		savedAt: null,
 	};
 	const listeners = new Set<() => void>();
+	const writable = () => [...state.unsaved].filter((key) => !state.changedElsewhere.has(key));
 	const set = (patch: Partial<RulesState>) => {
 		state = { ...state, ...patch };
+		// A reload can show that the failed save went through after all.
+		if (state.failed && writable().length === 0) state = { ...state, failed: false };
 		for (const listener of listeners) listener();
 	};
 	/** Sets sent without an answer: finding one's value stored means that save went through. */
@@ -100,13 +103,13 @@ export function createRulesStore(api: RulesApi) {
 		const unsaved = new Set(state.unsaved);
 		const changedElsewhere = new Set(state.changedElsewhere);
 		for (const key of KEYS) {
-			const unchanged = before && same(before[key], stored[key]);
+			const unchanged = before && isEqual(before[key], stored[key]);
 			if (!state.shown || !unsaved.has(key)) {
 				if (!unchanged) shown[key] = show(stored, key);
-			} else if (same(valueOf(state.shown, key), stored[key])) {
+			} else if (isEqual(valueOf(state.shown, key), stored[key])) {
 				unsaved.delete(key);
 				changedElsewhere.delete(key);
-			} else if (!unchanged && !unanswered.some((sent) => same(sent[key], stored[key]))) changedElsewhere.add(key);
+			} else if (!unchanged && !unanswered.some((sent) => isEqual(sent[key], stored[key]))) changedElsewhere.add(key);
 		}
 		const lostBase = before?.baseResumeId && !stored.baseResumeId ? before.baseResumeId : state.lostBase;
 		const more = changedElsewhere.size > state.changedElsewhere.size;
@@ -125,13 +128,12 @@ export function createRulesStore(api: RulesApi) {
 		});
 	};
 
-	const writable = () => [...state.unsaved].filter((key) => !state.changedElsewhere.has(key));
 	const write = async () => {
 		const { stored: expected, shown } = state;
 		if (!expected || !shown) return;
 		const keys = writable();
 		const rules: ResumeRules = { ...expected, ...Object.fromEntries(keys.map((key) => [key, valueOf(shown, key)])) };
-		if (!same(rules, expected)) {
+		if (!isEqual(rules, expected)) {
 			unanswered.push(rules);
 			try {
 				await api.save(rules, expected);
@@ -139,7 +141,7 @@ export function createRulesStore(api: RulesApi) {
 				if (refusedWith(error, "CONFLICT")) {
 					const current = await api.read();
 					// Refused for a set that reads the same: trying again would never end.
-					if (same(current, expected)) throw error;
+					if (isEqual(current, expected)) throw error;
 					load(current);
 					unanswered = [];
 					return;
@@ -155,7 +157,7 @@ export function createRulesStore(api: RulesApi) {
 		}
 		// What was edited again during the save is still unsaved.
 		const now = state.shown ?? shown;
-		const done = keys.filter((key) => same(valueOf(now, key), rules[key]));
+		const done = keys.filter((key) => isEqual(valueOf(now, key), rules[key]));
 		set({ stored: rules, unsaved: new Set([...state.unsaved].filter((key) => !done.includes(key))) });
 		await api.onStored(rules);
 	};
