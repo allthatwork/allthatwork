@@ -25,10 +25,10 @@ type Allowance = { uses: number; reason: string };
 
 /** Files that may open connections themselves, with how many uses each has and why its addresses are safe. */
 const allowed: Record<string, Allowance> = {
-	"packages/api/src/features/ai/usage.ts": {
+	"packages/api/src/features/ai/url-policy.ts": {
 		uses: 1,
 		reason:
-			"Plain fetch only when aiTransport() returns none: the server's own connection or the unsafe flag, both the operator's choice.",
+			"aiTransport() picks fetchPatiently only for the server's own connection or with the unsafe flag, both the operator's choice.",
 	},
 	"packages/api/src/features/auth/apple-revocation.ts": {
 		uses: 1,
@@ -76,8 +76,9 @@ const allowed: Record<string, Allowance> = {
 		reason: "Test setup that caches font downloads; it never runs on a server.",
 	},
 	"packages/utils/src/url-security.node.ts": {
-		uses: 4,
-		reason: "The guards themselves: the socket imports behind fetchPublic, and fetch on Cloudflare Workers.",
+		uses: 6,
+		reason:
+			"The guards themselves: the socket imports behind fetchPublic, and fetch on Cloudflare Workers. Also fetchPatiently, which hands a redirect to fetch and whose own uses are counted.",
 	},
 };
 
@@ -86,8 +87,10 @@ const fix =
 	"If this address is fixed or set by the operator, add the file to the list with the reason.";
 
 /** Only a file with one of these words is parsed, which keeps the rule fast on a busy machine. */
-const worthParsing = /\bfetch\b|\bhttps?\b|\bhttp2\b|\bundici\b/;
+const worthParsing = /\bfetch(?:Patiently)?\b|\bhttps?\b|\bhttp2\b|\bundici\b/;
 const connectionModule = /^(?:(?:node:)?(?:https?|http2)|undici(?:\/.*)?)$/;
+/** Our own fetch for the operator's addresses. It checks none, so it counts wherever a file takes it from its module. */
+const unguarded = "fetchPatiently";
 const globalObjects = new Set(["globalThis", "global", "window", "self"]);
 /** `TS…` nodes that hold running code; every other one is a type. */
 const runtimeTypeScript = new Set([
@@ -161,7 +164,10 @@ function declaredIn(node: Node, ancestors: Node[]): Node | undefined {
 	return undefined;
 }
 
-/** Every way a file opens connections itself: the global `fetch`, called or passed on, and Node's HTTP modules. */
+/**
+ * Every way a file opens connections itself: the global `fetch`, called or passed on, Node's HTTP modules, and our own
+ * fetch that checks no address.
+ */
 export function serverFetches(path: string, source: string): string[] {
 	if (!worthParsing.test(source)) return [];
 	const uses: { name: string; at: number; found: string }[] = [];
@@ -195,6 +201,17 @@ export function serverFetches(path: string, source: string): string[] {
 				node.exportKind === "type" ||
 				(names.length > 0 && names.every((name) => name.importKind === "type" || name.exportKind === "type"));
 			if (!onlyTypes) useModule(node, child(node, "source"));
+		}
+		// import { fetchPatiently }, export { fetchPatiently } from, module.fetchPatiently and const { fetchPatiently } = module.
+		if (
+			(node.type === "ImportSpecifier" && keyName(child(node, "imported"), false) === unguarded) ||
+			(node.type === "ExportSpecifier" && parent?.source && keyName(child(node, "local"), false) === unguarded) ||
+			(node.type === "MemberExpression" && keyName(child(node, "property"), node.computed) === unguarded) ||
+			(node.type === "Property" &&
+				parent?.type === "ObjectPattern" &&
+				keyName(child(node, "key"), node.computed) === unguarded)
+		) {
+			uses.push({ name: "", at: node.start, found: `uses ${unguarded}` });
 		}
 		if (node.type === "ImportExpression") useModule(node, child(node, "source"));
 		if (node.type === "CallExpression") {
@@ -291,6 +308,16 @@ describe("the server fetches addresses users control only through the guards", (
 			expect(serverFetches("service.ts", `const client = require("${name}");`)).toEqual(found);
 		},
 	);
+
+	it.each([
+		["imported", 'import { fetchPatiently } from "./guards";'],
+		["imported under another name", 'import { fetchPatiently as get } from "./guards";'],
+		["passed on by a re-export", 'export { fetchPatiently as get } from "./guards";'],
+		["read off the module", "await guards.fetchPatiently(url);"],
+		["taken off the module", 'const { fetchPatiently: get } = await import("./guards");'],
+	])("reports the fetch that checks no address, %s", (_, source) => {
+		expect(serverFetches("service.ts", source)).toEqual(["service.ts:1 uses fetchPatiently"]);
+	});
 
 	it.each([
 		["a method named fetch", "class Worker { async fetch(request: Request) {} }"],
