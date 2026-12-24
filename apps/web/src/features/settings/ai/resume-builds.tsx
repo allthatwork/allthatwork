@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { i18n } from "@lingui/core";
 import { plural, t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { Link } from "@tanstack/react-router";
 import { useId } from "react";
 import {
 	AUTO_REVIEWERS_MAX,
@@ -29,8 +30,10 @@ import { useHasUsableAiProvider } from "../integrations/hooks/use-has-usable-ai-
 import { SettingsRow, SettingsSection, subRowClassName } from "../section";
 import { BuiltInBuildsRow } from "./built-in-builds";
 import { providerLabel } from "./catalog";
+import { ListRow } from "@/components/calm/list-row";
 import { Combobox } from "@/components/ui/combobox";
 import { useProfile } from "@/features/career/knowledge/preferences";
+import { RESUME_RULES_ANCHOR } from "@/features/career/knowledge/resume-rules/section";
 
 type Mode = BuildModels["mode"];
 
@@ -106,6 +109,18 @@ export function ResumeBuildsSection() {
 					{goneRows}
 				</>
 			)}
+			<ListRow
+				render={<Link to="/dashboard/career/knowledge/preferences" hash={RESUME_RULES_ANCHOR} />}
+				title={<Trans>Resume rules</Trans>}
+				subtitle={
+					<Trans>
+						What {ASSISTANT_NAME} follows in every resume build: the resume it starts from, phrases it can't use, word
+						limits and more.
+					</Trans>
+				}
+				wrap
+				caret
+			/>
 		</SettingsSection>
 	);
 }

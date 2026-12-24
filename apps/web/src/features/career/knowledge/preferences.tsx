@@ -1,3 +1,4 @@
+import type { SaveState } from "./save-status";
 import type { MessageDescriptor } from "@lingui/core";
 import type { CareerProfileData } from "@reactive-resume/schema/career";
 import type { Dealbreakers } from "@reactive-resume/schema/role-search";
@@ -26,6 +27,9 @@ import { RoleSuggestions } from "../role-suggestions";
 import { FilterChip, useCareerTime, useNow } from "../shared";
 import { KnowledgeFrame } from "./frame";
 import { LaneMarksEditor } from "./lane-marks-editor";
+import { ResumeRulesSection } from "./resume-rules/section";
+import { useResumeRules } from "./resume-rules/use-resume-rules";
+import { SaveStatus } from "./save-status";
 import {
 	chipFieldClassName,
 	fieldChipClassName,
@@ -105,6 +109,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	const [saved, setSaved] = useState(initial);
 	// For the lane marks' preview: two of the account's applications as Applications draws them.
 	const applications = useQuery(applicationsListQueryOptions());
+	const rules = useResumeRules();
 	const generation = useRef(getAccountGeneration());
 	const saves = useRef<Promise<unknown>>(Promise.resolve());
 	const [status, setStatus] = useState<{ saving: boolean; failed: boolean; at: number | null }>({
@@ -186,32 +191,22 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 	].filter((item): item is string => Boolean(item));
 	const checked = new Intl.ListFormat(i18n.locale, { type: "conjunction" }).format(checks);
 
-	const saveStatus = (
-		<span role="status" className="flex h-9 items-center gap-1.5 t-small text-ink-3">
-			<Icon name={failed ? "cloud-slash" : dirty ? "arrows-clockwise" : "cloud-check"} size={18} />
-			{failed ? (
-				<Trans>Not saved</Trans>
-			) : dirty ? (
-				<Trans>Saving…</Trans>
-			) : justNow ? (
-				<Trans>Saved just now</Trans>
-			) : (
-				<Trans>Saved</Trans>
-			)}
-			{failed && (
-				<button
-					type="button"
-					onClick={() => flush(true)}
-					className="rounded-xs font-medium text-accent-text hover:underline"
-				>
-					<Trans>Retry</Trans>
-				</button>
-			)}
-		</span>
-	);
+	// The page has one indicator, for the preferences and the resume rules, which are saved apart.
+	const saveState: SaveState =
+		failed || rules.saveState === "failed"
+			? "failed"
+			: dirty || rules.saveState === "saving"
+				? "saving"
+				: justNow || rules.saveState === "just-now"
+					? "just-now"
+					: "saved";
+	const retry = () => {
+		if (failed) flush(true);
+		if (rules.saveState === "failed") rules.retry();
+	};
 
 	return (
-		<KnowledgeFrame current="preferences" actions={saveStatus}>
+		<KnowledgeFrame current="preferences" actions={<SaveStatus state={saveState} onRetry={retry} />}>
 			<Columns
 				className="xl:@min-[840px]:grid-cols-[minmax(0,1fr)_320px]"
 				aside={
@@ -392,6 +387,7 @@ function PreferencesForm({ initial }: PreferencesFormProps) {
 						minRoleScore={draft.minRoleScore}
 						onChange={change}
 					/>
+					<ResumeRulesSection store={rules} lanes={draft.lanes} />
 					<p className="pt-5 t-small text-ink-3">
 						<Trans>Times are shown in {timeZone}.</Trans>{" "}
 						<Link
