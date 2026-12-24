@@ -3587,6 +3587,45 @@ describe.skipIf(!databaseUrl)("career knowledge, context and data lifecycle", ()
 		).resolves.toEqual({ ...read, notes: ["Keep bullets to one line.", "No acronyms."] });
 	});
 
+	it("refuses resume rules made from an outdated copy, and takes them without one as before", async () => {
+		const set = (notes: string[]) => resumeRulesSchema.parse({ notes });
+		const first = await service.resumeRules("alice");
+		// An account that never saved any reads as the defaults, and can be expected as such.
+		await service.saveResumeRules("alice", set(["One"]), first);
+		await expect(service.saveResumeRules("alice", set(["Outdated"]), first)).rejects.toMatchObject({
+			code: "CONFLICT",
+		});
+		expect(await service.resumeRules("alice")).toEqual(set(["One"]));
+		await service.saveResumeRules("alice", set(["One", "Two"]), await service.resumeRules("alice"));
+		expect(await service.resumeRules("alice")).toEqual(set(["One", "Two"]));
+		await service.saveResumeRules("alice", set(["Whatever was there"]));
+		expect(await service.resumeRules("alice")).toEqual(set(["Whatever was there"]));
+	});
+
+	it("lets one of two saves made at once from the same copy through", async () => {
+		const read = await service.resumeRules("alice");
+		const saves = await Promise.allSettled(
+			["One", "Two", "Three"].map((note) =>
+				service.saveResumeRules("alice", resumeRulesSchema.parse({ notes: [note] }), read),
+			),
+		);
+		expect(saves.filter(({ status }) => status === "fulfilled")).toHaveLength(1);
+		for (const save of saves) if (save.status === "rejected") expect(save.reason).toMatchObject({ code: "CONFLICT" });
+		const [kept] = saves.flatMap((save) => (save.status === "fulfilled" ? [save.value] : []));
+		expect(await service.resumeRules("alice")).toEqual(kept);
+	});
+
+	it("compares with what a read returns, so a base resume in Trash doesn't refuse the caller", async () => {
+		const rules = resumeRulesSchema.parse({ notes: ["Keep bullets to one line."], baseResumeId: "shared-resume" });
+		await service.saveResumeRules("alice", rules);
+		await getDb().update(tables.resume).set({ trashedAt: new Date() }).where(eq(tables.resume.id, "shared-resume"));
+		const next = { ...rules, notes: ["No acronyms."], baseResumeId: null };
+		// Read before the resume went to Trash: the caller still shows it as chosen.
+		await expect(service.saveResumeRules("alice", next, rules)).rejects.toMatchObject({ code: "CONFLICT" });
+		await service.saveResumeRules("alice", next, await service.resumeRules("alice"));
+		expect(await service.resumeRules("alice")).toEqual(next);
+	});
+
 	it("shares only as many facts and stories with the coach as the limits allow", async () => {
 		const facts = [];
 		for (const text of ["I lead incident reviews.", "I mentor engineers.", "I run the on-call rota."])

@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 import type { BuildModels, CareerProfileData } from "@reactive-resume/schema/career";
+import type { ReactNode } from "react";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
@@ -35,7 +36,11 @@ vi.mock("@/libs/orpc/client", () => {
 vi.mock("@tanstack/react-router", () => ({
 	useRouteContext: () => ({ session: { user: { id: "alice" } } }),
 	createLink: (component: unknown) => component,
-	Link: () => null,
+	Link: ({ to, hash, children, ...props }: { to: string; hash?: string; children?: ReactNode }) => (
+		<a {...props} href={hash ? `${to}#${hash}` : to}>
+			{children}
+		</a>
+	),
 }));
 
 import { ResumeBuildsSection } from "./resume-builds";
@@ -92,6 +97,18 @@ const choose = async (name: string, option: string) => {
 	fireEvent.click(await screen.findByRole("option", { name: option }));
 };
 const status = () => screen.getByRole("status");
+
+it.each([
+	["with connections", FOUR],
+	["with none", []],
+])("links to the resume rules in Preferences %s", async (_case, providers) => {
+	server.providers = providers;
+	await group();
+	expect(screen.getByRole("link", { name: /^Resume rules/ })).toHaveAttribute(
+		"href",
+		"/dashboard/career/knowledge/preferences#resume-rules",
+	);
+});
 
 describe("Dorel picks", () => {
 	it("says what it picked for four models: three reviews, labelled independent", async () => {

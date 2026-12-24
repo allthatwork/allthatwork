@@ -261,7 +261,18 @@ The **Knowledge budget** meter in **AI limits** compares your limits with the co
 
 ## Resume rules
 
-Resume rules are your own rules for building a resume. The resume build reads them every time it writes, checks or fits a resume for a job. There's no screen for them yet: read and set them through the API (`GET` and `PUT /career/resume-rules`) or the MCP tools `api_career_resume_rules` and `api_career_save_resume_rules`. Saving replaces every rule, so read them first and send them back whole.
+Resume rules are your own rules for building a resume. The resume build reads them every time it writes, checks or fits a resume for a job. Set them in **Career → Knowledge → Preferences**, under **Resume rules**; **Settings → AI → Resume builds** has a link there. Each change saves by itself, and a value that can't be used says why at its field and isn't saved. If an agent or another tab changed the same list or setting since this page loaded it, your change isn't saved over it: it stays on screen with a note, and **Load the saved list** or **Use the saved value** shows what's stored, so you can make your change again. Changes to other rules don't get in the way. If the server refuses a value, you see why, and your other changes are still saved.
+
+- **Start from** is the resume a job's first build copies. Leave it at **Dorel chooses** to start from the resume linked to the job, or else from the last one you changed that wasn't made for a job. If you move your choice to Trash, Dorel chooses instead, and the next change you make to your rules clears that choice.
+- **Earliest role shown** leaves out roles that ended before that month. Empty shows every role.
+- **Last page at least** is how full the last page must be, from 50% to 100%. A build with no more facts to add may finish shorter.
+- **Rules in your words** are read when Dorel writes a resume and when it acts on the reviews.
+- **Never claim** lists phrases a draft can't use, with why and what to say instead if you like. Capitals don't matter and only whole words count. Tick **Treat the phrase as a regular expression** to match a pattern.
+- **Fixed headlines** give the headline for a lane, for words in the job title, or for either. The first match from the top wins, and a match on the job title counts before a match on the lane. To change the order, drag a row's grip, press the up and down arrows on it, or use the row's menu.
+- **Keep word for word** lists sentences whose words Dorel doesn't change when it uses them.
+- **Word limits** cap the words in Summary, Experience, Projects and Skills. Company names, job titles and dates count too.
+
+An agent can read and set the same rules through the API (`GET` and `PUT /career/resume-rules`) or the MCP tools `api_career_resume_rules` and `api_career_save_resume_rules`. Saving there replaces every rule, so read them first and send them back whole. Send the set you read as `expected` too: if the rules changed in between, nothing is saved and the answer is a 409 `CONFLICT`, so you can read them again and redo your change. Without `expected`, the save replaces whatever is stored.
 
 | Rule               | What it does                                                                                                                                                                                                | Default    |
 | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |

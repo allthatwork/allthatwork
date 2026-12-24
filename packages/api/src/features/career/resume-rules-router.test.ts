@@ -32,8 +32,14 @@ beforeEach(() => {
 it("saves the whole set of rules for the credential owner, filling what's left out with defaults", async () => {
 	const saved = await client(["write"]).saveResumeRules({ wordCaps: [{ section: "summary", words: 60 }] });
 	expect(saved).toEqual(resumeRulesSchema.parse({ wordCaps: [{ section: "summary", words: 60 }] }));
-	expect(service.save).toHaveBeenCalledWith("owner", saved);
+	expect(service.save).toHaveBeenCalledWith("owner", saved, undefined);
 	await expect(client(["read"]).saveResumeRules({})).rejects.toMatchObject({ code: "FORBIDDEN" });
+});
+
+it("passes on the set the caller read, apart from the rules to save", async () => {
+	const saved = await client(["write"]).saveResumeRules({ notes: ["New"], expected: { notes: ["Old"] } });
+	expect(saved).toEqual(resumeRulesSchema.parse({ notes: ["New"] }));
+	expect(service.save).toHaveBeenCalledWith("owner", saved, resumeRulesSchema.parse({ notes: ["Old"] }));
 });
 
 it("refuses a broken regex, a headline with nothing to match and an out-of-range fill before saving", async () => {

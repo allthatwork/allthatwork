@@ -10,7 +10,8 @@ import { dealbreakersSchema } from "@reactive-resume/schema/role-search";
 
 const api = vi.hoisted(() => ({ profile: {} as unknown, save: vi.fn(), toastError: vi.fn() }));
 
-vi.mock("@/libs/orpc/client", () => {
+vi.mock("@/libs/orpc/client", async () => {
+	const { resumeRulesSchema } = await import("@reactive-resume/schema/resume-rules");
 	const endpoint = (name: string, data: () => unknown) => ({
 		key: () => [name],
 		queryKey: () => [name],
@@ -22,7 +23,9 @@ vi.mock("@/libs/orpc/client", () => {
 				profile: endpoint("profile", () => api.profile),
 				opportunities: endpoint("opportunities", () => []),
 				leftOutRoles: endpoint("leftOutRoles", () => []),
+				resumeRules: endpoint("resumeRules", () => resumeRulesSchema.parse({})),
 			},
+			documents: { list: endpoint("documents", () => []) },
 		},
 		client: { career: { updateProfile: api.save } },
 	};

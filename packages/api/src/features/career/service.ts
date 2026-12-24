@@ -807,6 +807,17 @@ export async function isLiveResume(client: DbOrTx, userId: string, id: string) {
 	return resume !== undefined;
 }
 
+async function readResumeRules(client: DbOrTx, userId: string) {
+	const [row] = await client
+		.select({ resumeRules: tables.careerProfile.resumeRules })
+		.from(tables.careerProfile)
+		.where(eq(tables.careerProfile.userId, userId));
+	const rules = resumeRulesSchema.parse(row?.resumeRules ?? {});
+	// A base resume trashed or deleted since reads as none, so the rules can be saved back unchanged.
+	if (rules.baseResumeId && !(await isLiveResume(client, userId, rules.baseResumeId))) rules.baseResumeId = null;
+	return rules;
+}
+
 export const careerService = {
 	memoryVersion,
 	/**
@@ -912,19 +923,15 @@ export const careerService = {
 		});
 		return limits;
 	},
-	resumeRules: async (userId: string) => {
-		const [row] = await db
-			.select({ resumeRules: tables.careerProfile.resumeRules })
-			.from(tables.careerProfile)
-			.where(eq(tables.careerProfile.userId, userId));
-		const rules = resumeRulesSchema.parse(row?.resumeRules ?? {});
-		// A base resume trashed or deleted since reads as none, so the rules can be saved back unchanged.
-		if (rules.baseResumeId && !(await isLiveResume(db, userId, rules.baseResumeId))) rules.baseResumeId = null;
-		return rules;
-	},
-	saveResumeRules: async (userId: string, rules: ResumeRules) => {
+	resumeRules: (userId: string) => readResumeRules(db, userId),
+	/** Replaces every rule. With `expected`, only while the stored rules still read as that set. */
+	saveResumeRules: async (userId: string, rules: ResumeRules, expected?: ResumeRules) => {
 		await db.transaction(async (tx) => {
 			await lockUser(tx, userId);
+			if (expected && !isDeepStrictEqual(await readResumeRules(tx, userId), expected))
+				throw new ORPCError("CONFLICT", {
+					message: "The resume rules changed since they were read. Read them again before saving.",
+				});
 			if (rules.baseResumeId && !(await isLiveResume(tx, userId, rules.baseResumeId)))
 				throw new ORPCError("BAD_REQUEST", { message: "The base resume must be one of your resumes, not in Trash." });
 			await tx
