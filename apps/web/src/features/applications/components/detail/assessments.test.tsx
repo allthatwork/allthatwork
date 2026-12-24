@@ -59,6 +59,39 @@ it("dates the search and targeting assessments on the account's day, not the dev
 	expect(screen.queryByText("Dec 6, 2026")).toBeNull();
 });
 
+it("shows when a reviewer's provider limit ends on the account's clock, never the saved value", () => {
+	const reviewer = (letter: string, reason: string | null) => ({
+		...review,
+		reviewer: letter,
+		status: "skipped",
+		fit: null,
+		verdict: "",
+		reason,
+	});
+	const application = {
+		id: "application",
+		targetingReviews: [
+			// 23:10 on 6 December in Kiritimati (UTC+14).
+			reviewer("A", "At its provider limit until 2026-12-06T09:10:47.603Z."),
+			reviewer("B", "The provider refused the key."),
+			reviewer("C", "Until 2026-99-99T09:10:47Z."),
+			reviewer("D", null),
+		],
+	} as unknown as Application;
+	render(
+		<QueryClientProvider client={new QueryClient()}>
+			<I18nProvider i18n={i18n}>
+				<TargetingSection application={application} targetingNotes={null} lanes={[]} />
+			</I18nProvider>
+		</QueryClientProvider>,
+	);
+	const texts = screen.getAllByRole("listitem").map((row) => row.lastElementChild);
+	const [limited, ...others] = texts.map((text) => text?.textContent);
+	expect(limited).toMatch(/^model · At its provider limit until Sun,? (?:6 Dec|Dec 6), 11:10\sPM(?: GMT\+14)?\.$/);
+	expect(texts[0]?.getAttribute("title")).toBe(limited?.replace("model · ", ""));
+	expect(others).toEqual(["model · The provider refused the key.", "model · Until 2026-99-99T09:10:47Z.", "model"]);
+});
+
 it("lists each reviewer the same way, with no label on one saved as not independent", () => {
 	const application = {
 		id: "application",

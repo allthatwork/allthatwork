@@ -132,12 +132,20 @@ function LaneSelect({ label, value, lanes, onSave }: LaneSelectProps) {
 	);
 }
 
+/** A time in a saved reason, which keeps the UTC value: "At its provider limit until 2026-01-05T09:10:00.000Z." */
+const SAVED_TIME = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g;
+
 type ReviewsProps = { reviews: Application["targetingReviews"] };
 
 function Reviews({ reviews }: ReviewsProps) {
+	const { when } = useCareerTime();
 	if (reviews.length === 0) return null;
 	const round = Math.max(...reviews.map((review) => review.round));
 	const latest = reviews.filter((review) => review.round === round);
+	const said = ({ status, verdict, reason }: (typeof reviews)[number]) =>
+		status === "ran"
+			? verdict
+			: (reason?.replace(SAVED_TIME, (at) => (Number.isNaN(Date.parse(at)) ? at : when(at))) ?? "");
 	return (
 		<div className="grid">
 			<p className="pt-3 pb-1 text-[13px]/[18px] font-medium text-ink-2">
@@ -153,11 +161,9 @@ function Reviews({ reviews }: ReviewsProps) {
 						<span className="w-12 shrink-0 text-sm/5 text-ink tabular-nums">
 							{review.status === "ran" ? percent(review.fit) : t`skipped`}
 						</span>
-						<span className="min-w-0 truncate" title={review.status === "ran" ? review.verdict : (review.reason ?? "")}>
+						<span className="min-w-0 truncate" title={said(review)}>
 							{review.model}
-							{review.status === "ran"
-								? review.verdict && ` · ${review.verdict}`
-								: review.reason && ` · ${review.reason}`}
+							{said(review) && ` · ${said(review)}`}
 						</span>
 					</li>
 				))}
