@@ -26,7 +26,7 @@ export const resumePackage = defineProcedure({
 		},
 		{
 			key: "mechanical_draft",
-			reads: ["setup", "fit_draft"],
+			reads: ["setup", "draft", "fit_draft"],
 			run: async (context) => (await import("./mechanical")).mechanical("fit_draft")(context),
 		},
 		{
@@ -41,7 +41,7 @@ export const resumePackage = defineProcedure({
 		},
 		{
 			key: "mechanical_editor",
-			reads: ["setup", "fit_editor"],
+			reads: ["setup", "draft", "fit_editor"],
 			run: async (context) => (await import("./mechanical")).mechanical("fit_editor")(context),
 		},
 		{
@@ -61,7 +61,7 @@ export const resumePackage = defineProcedure({
 		},
 		{
 			key: "mechanical_triage",
-			reads: ["setup", "mechanical_editor", "triage_1", "fit_triage"],
+			reads: ["setup", "draft", "mechanical_editor", "triage_1", "fit_triage"],
 			run: async (context) => (await import("./triage")).mechanicalTriage(context),
 		},
 		{

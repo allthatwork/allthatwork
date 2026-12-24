@@ -133,3 +133,9 @@ export const DIGITS_PER_SCRIPT = 10;
 export const REVIEW_SCORE_READING = { softeners: 3, clauses: 4, headingWords: 6, fitLines: 2, answerLines: 3 };
 /** The most characters of a reviewer's reason a finished build shows: about three lines, for one that ran long. */
 export const REVIEW_REASON_MAX = 280;
+
+/**
+ * The fewest letters a word keeps once an ending is taken off, when the posting's words are looked for on the page.
+ * Fixed: it is spelling, not a budget. With fewer, "used" would count as "US".
+ */
+export const WORD_BASE_MIN = 3;

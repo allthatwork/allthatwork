@@ -15,6 +15,7 @@ import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
 import { percent, unchanged } from "./errors";
 import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_FACTS_UNEXPLAINED, NOTE_QUESTION_CHARS } from "./limits";
+import { missingFrom } from "./mechanical";
 import { citedFacts } from "./moves";
 
 /**
@@ -411,14 +412,27 @@ function shortLine(outputs: NoteOutputs) {
 	];
 }
 
+/** Triage's fit once it counts: its resume is only staged until round 2, and a build that stops before then leaves the copy without it. */
+function reviewedFit(outputs: NoteOutputs) {
+	const triage = ran(outputs.fit_triage);
+	return triage?.candidate && !ran(outputs.review_2) ? null : triage;
+}
+
+/** The keyword map's rows: whether the final page says each term, or the writer's own word before a page is rendered. */
+function keywordRows(outputs: NoteOutputs, writersWord: boolean) {
+	const pages = (reviewedFit(outputs) ?? outputs.fit_editor ?? outputs.fit_draft)?.pageText;
+	const missing = pages && !writersWord ? missingFrom(pages) : null;
+	return outputs.draft.targeting.keywords.map(({ term, wording, present }) => {
+		const onPage = missing ? !missing(term).length : present;
+		return [term, wording, onPage ? "yes" : present ? "in other words" : "no"];
+	});
+}
+
 /** The facts the resume's bullets cite, as the last finished step left it, and whether a fit step may have moved more. */
 function factsOnPage(outputs: NoteOutputs) {
 	const { draft, fit_draft: fitDraft, editor, fit_editor: fitEditor } = outputs;
-	const triage = ran(outputs.fit_triage);
-	// Triage's resume is only staged until round 2 counts: a build that stops before then leaves the copy without it.
-	const reviewed = triage?.candidate && !ran(outputs.review_2) ? null : triage;
 	const last: Pick<FitOutput, "draft" | "printedFacts"> =
-		reviewed ?? fitEditor ?? (editor?.changed ? editor : (fitDraft ?? draft));
+		reviewedFit(outputs) ?? fitEditor ?? (editor?.changed ? editor : (fitDraft ?? draft));
 	return {
 		onPage: new Set(last.printedFacts ?? citedFacts(last.draft)),
 		// A fit step writes each try to the copy, and one that fails saves nothing here.
@@ -461,8 +475,9 @@ function factLists(outputs: NoteOutputs) {
 /**
  * Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. The
  * build's review rounds count from `firstRound`, whatever numbers their saved rows have among the application's.
+ * `writersWord` takes the keyword map as the writer filled it in, as notes did before the page was checked for it.
  */
-export function composeTargetingNote(outputs: NoteOutputs, firstRound = 1) {
+export function composeTargetingNote(outputs: NoteOutputs, firstRound = 1, writersWord = false) {
 	const { setup, draft, editor } = outputs;
 	const { targeting, leftOut } = draft;
 	// The editor's look at the page updates the requirement table's "on the page" column.
@@ -528,13 +543,7 @@ export function composeTargetingNote(outputs: NoteOutputs, firstRound = 1) {
 			),
 			outputs.review_2 ? "" : recruiter,
 		],
-		[
-			"## Keyword map",
-			table(
-				["Posting term", "Resume wording", "Present"],
-				targeting.keywords.map((entry) => [entry.term, entry.wording, entry.present ? "yes" : "no"]),
-			),
-		],
+		["## Keyword map", table(["Posting term", "Resume wording", "Present"], keywordRows(outputs, writersWord))],
 		[
 			"## Selection and fit",
 			...factLists(outputs),

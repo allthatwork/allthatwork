@@ -378,7 +378,11 @@ export const mechanicalTriage = (context: StepContext): Promise<StepResult> => {
 	const triaged = context.inputs.triage_1 as TriageOutput | Skipped;
 	if (isSkipped(triaged)) return Promise.resolve({ output: triaged });
 	if (!triaged.changed) return Promise.resolve({ output: context.inputs.mechanical_editor as MechanicalOutput });
-	const output = mechanicalChecks(context.inputs.setup as SetupOutput, context.inputs.fit_triage as FitOutput);
+	const output = mechanicalChecks(
+		context.inputs.setup as SetupOutput,
+		context.inputs.fit_triage as FitOutput,
+		(context.inputs.draft as DraftOutput).targeting.keywords,
+	);
 	for (const check of [output.ats, output.jobMatch])
 		if ("error" in check) throw new StepFailed("Triage mechanical check failed: " + check.error);
 	return Promise.resolve({ output });

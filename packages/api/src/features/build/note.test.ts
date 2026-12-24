@@ -83,6 +83,58 @@ describe("composeTargetingNote", () => {
 		expect(note).not.toContain('"**');
 	});
 
+	describe("the keyword map's Present column", () => {
+		const keywords = [
+			{ term: "monitoring, logging, and alerting", wording: "monitors and logs", present: true },
+			{ term: "alerts", wording: "", present: false },
+			{ term: "logging", wording: "", present: false },
+			{ term: "monitoring", wording: "monitors", present: true },
+		];
+		const fit = (page: string, more: object = {}) => ({
+			draft: outputs.draft.draft,
+			pageText: [page],
+			moves: [],
+			tries: 0,
+			measure: { checks: {} },
+			...more,
+		});
+		const present = (steps: object) => {
+			const targeting = { ...outputs.draft.targeting, keywords };
+			const note = composeTargetingNote({
+				...outputs,
+				draft: { ...outputs.draft, targeting },
+				...steps,
+			} as unknown as NoteOutputs);
+			const map = note.slice(note.indexOf("## Keyword map"), note.indexOf("## Selection and fit"));
+			return map
+				.trim()
+				.split("\n")
+				.slice(4)
+				.map((line) => line.split(" | ").at(-1)?.replace(" |", ""));
+		};
+
+		it("says whether the final page has each word, not only what the writer said", () => {
+			const before = fit("Ran monitors and logs.");
+			expect(present({ fit_draft: before })).toEqual(["in other words", "no", "yes", "yes"]);
+			const edited = fit("Ran monitors, logs\nand alerts.");
+			expect(present({ fit_draft: before, fit_editor: edited })).toEqual(["yes", "yes", "yes", "yes"]);
+			expect(present({ fit_draft: before, fit_editor: edited, fit_triage: before })).toEqual([
+				"in other words",
+				"no",
+				"yes",
+				"yes",
+			]);
+		});
+
+		it("reads triage's page only once round 2 counts, and takes the writer's word before a page is rendered", () => {
+			const steps = { fit_editor: fit("Ran monitors and logs."), fit_triage: fit("Alerts.", { candidate: {} }) };
+			expect(present(steps)).toEqual(["in other words", "no", "yes", "yes"]);
+			const review_2 = { round: 2, reviewOnly: true, reviewers: [] };
+			expect(present({ ...steps, review_2 })).toEqual(["in other words", "yes", "no", "in other words"]);
+			expect(present({})).toEqual(["yes", "no", "no", "yes"]);
+		});
+	});
+
 	it("credits each writer step once, including fallback models but not reused fits", () => {
 		const by = { model: "answer", fellBackFrom: [{ connection: { model: "original" } }] };
 		const fit = { draft: outputs.draft.draft, writtenBy: [by, by], moves: [], tries: 1, measure: { checks: {} } };

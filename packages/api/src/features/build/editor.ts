@@ -80,7 +80,11 @@ async function editorFrom(
 			links: links.pass,
 			emDash: emDash.pass,
 		},
-		mechanical: { gaps: mechanical.gaps, lexicalMisses: mechanical.lexicalMisses },
+		mechanical: {
+			unnamed: mechanical.unnamed ?? [],
+			gaps: mechanical.gaps,
+			lexicalMisses: mechanical.lexicalMisses,
+		},
 		draft: draftView(fit.draft, base),
 		projectsNotShown: projectsNotShown(fit.draft, base),
 		facts,

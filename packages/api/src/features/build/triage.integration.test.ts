@@ -974,6 +974,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			jobMatch: { error: "Matcher unavailable" },
 			gaps: [],
 			lexicalMisses: [],
+			unnamed: [],
 		});
 		try {
 			expect(await drive(id)).toMatchObject({ status: "failed", error: expect.stringContaining("ATS unavailable") });

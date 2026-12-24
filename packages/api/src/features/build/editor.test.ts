@@ -145,9 +145,18 @@ describe("the editor step", () => {
 		expect(message?.pages).toMatch(/^=== Page 1 of 2 ===\n[\s\S]+\n\n=== Page 2 of 2 ===\n/);
 		expect(message?.images).toBe(true);
 		expect(message?.measure).toMatchObject({ pageCount: 2, pageTarget: 2, pass: true });
-		expect(message?.mechanical).toEqual({ gaps: ["kafka"], lexicalMisses: [] });
+		// Checks saved before `unnamed` say nothing is missing.
+		expect(message?.mechanical).toEqual({ unnamed: [], gaps: ["kafka"], lexicalMisses: [] });
 		expect(JSON.stringify(message?.draft)).toContain(`"id":"${build.long[0]?.id}"`);
 		expect(message?.requirements).toEqual([expect.objectContaining({ n: 0, requirement: "Combat systems" })]);
+	});
+
+	it("sends the posting's words the writer called present that aren't on the page", async () => {
+		const unnamed = [{ term: "logging and alerting", missing: ["alerting"], wording: "logs" }];
+		writer.next = [reply()];
+		const step = context();
+		await editor({ ...step, inputs: { ...step.inputs, mechanical_draft: { ...mechanicalOutput, unnamed } } });
+		expect(asked()[0]?.mechanical).toEqual({ unnamed, gaps: ["kafka"], lexicalMisses: [] });
 	});
 
 	it("applies a whole-bullet rewrite by id, keeping its facts, and records it", async () => {

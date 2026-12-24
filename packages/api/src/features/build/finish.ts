@@ -96,9 +96,12 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 		!outputs.setup.projectOrder ||
 		!Array.isArray(outputs.draft.targeting.leftOff) ||
 		"fallbackSkipsOwnReview" in outputs.setup.lineup;
-	// And one finished before the note counted its own rounds has the saved rows' numbers in it.
-	const oldRounds = result?.targetingNotes === composeTargetingNote(outputs, outputs.review_1?.round);
-	if ((oldWording || oldRounds) && result) again.targetingNotes = result.targetingNotes;
+	// One finished before the page was checked for the keyword map has the writer's word in it, and one finished before
+	// the note counted its own rounds has the saved rows' numbers too.
+	const oldNote = [1, outputs.review_1?.round].some(
+		(round) => result?.targetingNotes === composeTargetingNote(outputs, round, true),
+	);
+	if ((oldWording || oldNote) && result) again.targetingNotes = result.targetingNotes;
 	if (!sameOutput(result, again)) return "The saved package no longer matches its reviews.";
 	if (!targetingSchema.safeParse(merged(saved, job)).success)
 		return "The package and earlier results do not fit on this application. Check the targeting note and reviews.";
