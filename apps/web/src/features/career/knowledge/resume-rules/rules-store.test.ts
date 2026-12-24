@@ -582,7 +582,7 @@ describe("two screens and an agent", () => {
 			fc.asyncProperty(fc.array(step, { minLength: 1, maxLength: 60, size: "max" }), async (steps) => {
 				expect(await run(steps)).toEqual([]);
 			}),
-			{ numRuns: 5000 },
+			{ numRuns: 10000 },
 		);
 	}, 30_000);
 });
