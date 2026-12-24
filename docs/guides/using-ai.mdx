@@ -291,7 +291,7 @@ Resume rules come with your data when you [export it](/guides/exporting-your-dat
 
 ## Choose the models for resume builds
 
-**Settings → AI → Resume builds**, right under **Connections**, says which connections write a resume package and which review it. Only connections that are on and tested count, the server's own AI included. Nothing reads this setting yet: it is used once Dorel builds resume packages. Today's AI features keep using your default connection. A model that takes images can also judge the resume's layout, because the build shows it the pages.
+**Settings → AI → Resume builds**, right under **Connections**, says which connections write a resume package and which review it. Only connections that are on and tested count, the server's own AI included. It is used for the resumes Dorel builds from the jobs you queue. The other AI features keep using your default connection. A model that takes images can also judge the resume's layout, because the build shows it the pages.
 
 ### Who builds the jobs you queue
 
@@ -317,6 +317,24 @@ Each reviewer gets only the posting and the resume's PDF as the build rendered i
 After the first round the writer reads the reviews once, checks each finding against the pages, the posting and your facts, and rewrites a whole bullet only for a finding reviewers on different models raised, or for a real rule break such as a typo or a claim your facts don't back. One model raising a finding on several rows counts once, so with a single reviewer only rule breaks are fixed. A rewrite that breaks a rule stops the build. When it changed the resume, the resume is fitted and checked again and a second round reviews it, and the reviews stop there. When it changed nothing, the reviews stop after the first round. A stretch job gets one round and no rewrites. The targeting note lists every finding with what was done and why, what changed, and why the reviews stopped.
 
 When a connection you chose is deleted or switched off, it is skipped: a missing writer is replaced by the first fallback that works, or by your default; a missing fallback or reviewer is left out, and with no reviewer left the lineup is the one Dorel picks. Its row, whether the writer, a fallback, a reviewer or the One model choice, keeps its place with an empty picker and asks you to pick another. The fallback and reviewer lists hold up to 100 entries each; at that point **Add** is no longer offered. With a single connection, or none, there is no mode to choose: the group says what it does, and any saved row whose connection is gone still shows its empty picker until you pick another. When the saved writer is gone, the group says which connection writes until you pick one, and when no saved reviewer is left it says the lineup Dorel picks runs instead. For every fallback it says who reviews when that fallback writes. The choice is part of your career preferences, so **Export everything** and import carry it.
+
+### Build with a model on your own computer
+
+A build works with one local model and nothing else: every AI request goes to that model's server. Connect it as **OpenAI-compatible** or **Ollama** (see [Environment variables](/self-hosting/environment-variables) for allowing a local address), and turn on **Dorel builds the jobs you queue**.
+
+What to expect, from a few builds with 46 facts and a two-page resume on a 95-billion-parameter model that reads images and writes about 50 tokens a second:
+
+- **Time**: allow 20 to 35 minutes, where a hosted model takes a few. A build at **Model default** ran straight through in 33 minutes. One at **Low** worked for 21 minutes in all, with a draft cut off at the default time limit and a failed step that was retried. The draft alone took 5 to 9 minutes, because the model thinks first and its whole answer counts as one call. You can leave the page; the build goes on.
+- **Tokens**: about 75,000 read and 100,000 written at **Model default**, most of it thinking. The build at **Low** read about 90,000 and wrote about 47,000 with its failed step, and more in the draft that was cut off. The largest call read about 13,000 tokens and another wrote 29,000, so give the model a context window of at least 64,000 tokens.
+- **Model size**: we haven't tried a smaller model. A model has to follow long instructions and answer in a fixed JSON shape. When its answers can't be read or break a rule, the build asks again and then stops, and says why.
+
+Before the first build:
+
+1. Set **Settings → AI → AI limits → Resume builds → Time limit for one build call** to 900 seconds, the most it takes. At the default of 300 the draft was cut off.
+2. Pick an **Effort** for the connection instead of **Model default**, which on some servers means the highest. Even at **Low** the draft took 5 to 8 minutes, so raise the time limit as well.
+3. Leave **Length of each build call's answer** blank, so thinking doesn't use up the answer.
+
+With one model, the same model writes and reviews, so its review is labelled **Not independent**. For an independent review, add a connection to another model, hosted or on another machine.
 
 ## Connect from Dorel instead
 

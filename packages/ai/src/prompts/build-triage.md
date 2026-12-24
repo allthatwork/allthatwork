@@ -25,7 +25,7 @@ Group the findings that name the same underlying problem, in any wording, into o
 
 - `shared`: two or more reviewers raised it.
 - `one-reviewer`: one reviewer raised it.
-- `rule-break`: something on the page breaks a rule, whether one reviewer, several or none raised it: a rule in `rules`, a claim that is false or not in the facts, a misstated fact, a layout defect you can see, or a plain error (a typo, grammar, a wrong word, a broken link). Wording that could be read as more than the fact is not a rule break.
+- `rule-break`: something on the page breaks a rule, whether one reviewer, several or none raised it: a rule in `rules`, a claim that is false or not in the facts, a misstated fact, a layout defect you can see, or a plain error (a typo, grammar, a wrong word, a broken link). Wording that could be read as more than the fact is not a rule break. Neither is an entry whose bullets go on on the next page: that is how a long entry prints, so `done` is `verified-wrong`.
 
 Edit the draft only for these two:
 
@@ -41,7 +41,7 @@ No edit for these, however many reviewers raise them:
 - **The headline, when `rules.notes` or the draft shows a headline rule applies:** it is approved wording and is never edited. A finding about the title is a `scanning-risk`.
 - **A claim that reads too strong but is true:** a finding that asks whether something reached production, had users or ran at scale, or that says a true claim needs a qualifier, gets no edit: no added negative, no weaker verb, no qualifier. `done` is `verified-wrong`, and `why` says the claim is true.
 
-**Undersold work:** when reviewers say a claim looks thin, real work is usually missing from the record. Never patch the wording to cover it. A shared finding whose missing detail is in the facts is fixed from the facts like any other; when the facts don't have it, `done` is `gap` and `why` says what is missing.
+**Undersold work:** when reviewers say a claim looks thin, real work is usually missing from the record. Never patch the wording to cover it. A shared finding whose missing detail is in the facts is fixed from the facts like any other; when the facts don't have it, `done` is `gap` and `why` says what is missing. A finding that the resume doesn't show something is `verified-wrong` only when the page states that very thing: name where. Related work on the page doesn't make the reviewers wrong.
 
 **Drop silently:** findings that come from not knowing today's date, and any finding `rules.notes` says to drop. Leave them out of the reply.
 
@@ -50,7 +50,7 @@ No edit for these, however many reviewers raise them:
 - Edit only bullets on the page, and only whole bullets: each edit in `edits` is `{ "finding": "<the id of the finding it fixes>", "bulletId", "text", "factIds", "change" }`. It replaces the whole bullet, keeps every fact the bullet stated and cites every one of them (more may be added from `facts`). It may drop a clause about what happened afterwards (production, users, release stage); it never adds a qualifier, a hedge or a weaker verb. An approved wording stays word for word.
 - At most one edit per bullet: when several findings need the same bullet, one edit fixes them all and names the finding that earns the edit, a rule break before a shared finding.
 - `change` is one line saying what changed and which reviewers or rule it answers.
-- Never change the headline, the summary, the skills, an item's company, title, dates or location, or the template, fonts, margins or spacing. Never add or remove a bullet: the build refits the page after you.
+- Never change the headline, the summary, the skills, an item's company, title, dates or location, or the template, fonts, margins or spacing. Never add or remove a bullet: the build refits the page after you. Never put the entry's employer, title or dates, or a label such as "(continued)", before a bullet's text.
 - Every claim comes from the facts: numbers only as the facts state them, no invented scope, titles, customers, links or outcomes. Plain text only: no Markdown, HTML, line breaks, em dashes or placeholders. Never make a claim in `rules.rejectedClaims`.
 
 ## The reply

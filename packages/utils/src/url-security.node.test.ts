@@ -1,6 +1,10 @@
-import { createServer } from "node:http";
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
+import { createServer, Agent as HttpAgent } from "node:http";
+import { connect } from "node:net";
+import { createGzip } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+	fetchPatiently,
 	fetchPublic,
 	fetchWorkerPublicUrl,
 	isAllowedOAuthRedirectUri,
@@ -8,6 +12,18 @@ import {
 } from "./url-security.node";
 
 const dns = vi.hoisted(() => ({ lookup: vi.fn(), resolve4: vi.fn(), resolve6: vi.fn() }));
+/** A server on this machine for one test, closed with every connection it still has. */
+async function serve(answer: Parameters<typeof createServer>[1], ask: (origin: string) => Promise<void>) {
+	const server = createServer(answer);
+	await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+	const { port } = server.address() as { port: number };
+	try {
+		await ask(`http://127.0.0.1:${port}`);
+	} finally {
+		server.closeAllConnections();
+		server.close();
+	}
+}
 vi.mock("node:dns/promises", () => dns);
 // The socket's own lookup: a public-looking name that answers with a private address.
 vi.mock("node:dns", async (original) => ({
@@ -282,5 +298,127 @@ describe("fetchPublic", () => {
 		} finally {
 			server.close();
 		}
+	});
+});
+
+describe("fetchPatiently", () => {
+	const ask = { method: "POST", headers: { authorization: "Bearer made-up" }, body: '{"model":"local"}' };
+
+	/** `fetch`'s own client ends a request whose answer hasn't started after 300 seconds, and has no setting for it. */
+	it("sends the request whole without fetch's client, whose wait has a limit of its own", async () => {
+		const byFetch = vi.fn();
+		subscribe("undici:request:create", byFetch);
+		try {
+			await serve(
+				async (request, response) => {
+					const sent = await new Response(request as unknown as ReadableStream).text();
+					response.writeHead(200, { "content-type": "application/json" });
+					response.end(JSON.stringify([request.method, request.url, request.headers.authorization, sent]));
+				},
+				async (origin) => {
+					const response = await fetchPatiently(`${origin}/v1/chat/completions?a=1`, ask);
+					expect(response.headers.get("content-type")).toBe("application/json");
+					expect(await response.json()).toEqual(["POST", "/v1/chat/completions?a=1", "Bearer made-up", ask.body]);
+					expect(byFetch).not.toHaveBeenCalled();
+					// The channel does tell: a plain fetch shows up on it.
+					await (await fetch(origin, ask)).text();
+					expect(byFetch).toHaveBeenCalledOnce();
+				},
+			);
+		} finally {
+			unsubscribe("undici:request:create", byFetch);
+		}
+	});
+
+	it("follows a redirect with the whole request, or refuses to when asked", async () => {
+		await serve(
+			async (request, response) => {
+				if (request.url === "/old") return void response.writeHead(307, { location: "/new" }).end();
+				response.end(`${request.url} ${await new Response(request as unknown as ReadableStream).text()}`);
+			},
+			async (origin) => {
+				expect(await (await fetchPatiently(`${origin}/old`, ask)).text()).toBe(`/new ${ask.body}`);
+				await expect(fetchPatiently(`${origin}/old`, { ...ask, redirect: "error" })).rejects.toThrow("fetch failed");
+			},
+		);
+	});
+
+	it("fails as fetch does when nothing answers, which the AI SDK tries again", async () => {
+		let closed = "";
+		await serve(undefined, async (origin) => void (closed = origin));
+		await expect(fetchPatiently(closed, ask)).rejects.toMatchObject({
+			name: "TypeError",
+			message: "fetch failed",
+			cause: { code: "ECONNREFUSED" },
+		});
+	});
+});
+
+describe.each([
+	["fetchPatiently", fetchPatiently],
+	["fetchPublic", fetchPublic],
+])("%s, when the caller's signal aborts", (_name, send) => {
+	// fetchPublic only opens public addresses, so its socket is pointed at the test's server.
+	const reach = (origin: string) => {
+		const { port } = new URL(origin);
+		vi.spyOn(HttpAgent.prototype, "createConnection").mockImplementation(() => connect(Number(port), "127.0.0.1"));
+		return send === fetchPublic ? `http://ai.example.test:${port}` : origin;
+	};
+	afterEach(() => void vi.restoreAllMocks());
+
+	/** Says nothing at /silent; starts its answer and stalls at any other path, gzipped at /gzip. */
+	const stall: Parameters<typeof createServer>[1] = (request, response) => {
+		if (request.url === "/silent") return;
+		if (request.url !== "/gzip") return void response.write("a");
+		response.writeHead(200, { "content-encoding": "gzip" });
+		const zip = createGzip();
+		zip.pipe(response);
+		zip.write("a");
+		zip.flush();
+	};
+
+	it.each(["/silent", "/plain", "/gzip"])("fails with its time limit's reason, at %s", async (path) => {
+		await serve(stall, async (origin) => {
+			const signal = AbortSignal.timeout(150);
+			const failed = await send(reach(origin) + path, { signal })
+				.then((response) => {
+					// The answer did start in time, except where the server says nothing.
+					expect([path, signal.aborted]).not.toEqual(["/silent", false]);
+					return response.text();
+				})
+				.catch((error: unknown) => error);
+			expect(failed).toBe(signal.reason);
+			expect(failed).toMatchObject({ name: "TimeoutError" });
+		});
+	});
+
+	it.each(["/silent", "/plain", "/gzip"])("fails with the reason of a stop, at %s", async (path) => {
+		await serve(stall, async (origin) => {
+			const stop = new AbortController();
+			const reason = new DOMException("Stopped by the user", "AbortError");
+			const sent = send(reach(origin) + path, { signal: stop.signal });
+			if (path === "/silent") setTimeout(() => stop.abort(reason), 50);
+			const failed = await sent
+				.then((response) => {
+					const text = response.text();
+					stop.abort(reason);
+					return text;
+				})
+				.catch((error: unknown) => error);
+			expect(failed).toBe(reason);
+		});
+	});
+
+	it("still says what broke when the server drops the answer and nobody stopped it", async () => {
+		await serve(
+			(_request, response) => {
+				response.write("a");
+				setTimeout(() => response.destroy(), 20);
+			},
+			async (origin) => {
+				const response = await send(reach(origin), { signal: new AbortController().signal });
+				await expect(response.text()).rejects.toMatchObject({ code: "ECONNRESET" });
+			},
+		);
 	});
 });

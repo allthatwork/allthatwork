@@ -2,7 +2,12 @@ import type { AIProvider } from "@reactive-resume/ai/types";
 import { isAIProviderBaseURL } from "@reactive-resume/ai/defaults";
 import { AI_PROVIDER_DEFAULT_BASE_URLS } from "@reactive-resume/ai/types";
 import { env } from "@reactive-resume/env/server";
-import { fetchPublic, isPrivateOrLoopbackHost, parseUrl } from "@reactive-resume/utils/url-security.node";
+import {
+	fetchPatiently,
+	fetchPublic,
+	isPrivateOrLoopbackHost,
+	parseUrl,
+} from "@reactive-resume/utils/url-security.node";
 
 type ResolveAiBaseUrlInput = {
 	provider: AIProvider;
@@ -34,8 +39,8 @@ export function resolveAiBaseUrl(input: ResolveAiBaseUrlInput) {
 /**
  * A personal connection's endpoint is the user's choice, so its requests may only reach public addresses, checked when
  * each connection opens, and never follow redirects. The server's own connection (`managed`) and the unsafe flag are
- * the operator's choices, so they use plain fetch.
+ * the operator's choices, so they go anywhere. Neither ends a request on its own: the call's time limit does.
  */
-export function aiTransport(managed: boolean): { fetch?: typeof fetch } {
-	return managed || env.FLAG_ALLOW_UNSAFE_AI_BASE_URL ? {} : { fetch: fetchPublic };
+export function aiTransport(managed: boolean): { fetch: typeof fetch } {
+	return { fetch: managed || env.FLAG_ALLOW_UNSAFE_AI_BASE_URL ? fetchPatiently : fetchPublic };
 }

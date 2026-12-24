@@ -115,7 +115,7 @@ export const aiUsageMiddleware: LanguageModelMiddleware = {
 
 /** Each SDK retry/tool step enters here once; consuming or replaying a stream never does. */
 export function aiUsageTransport(usage: AiUsage, provider: AIProvider, model: string): { fetch: typeof fetch } {
-	const transport = aiTransport(usage.providerId === serverProviderId(usage.userId)).fetch ?? fetch;
+	const transport = aiTransport(usage.providerId === serverProviderId(usage.userId)).fetch;
 	return {
 		fetch: async (input, init) => {
 			const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);

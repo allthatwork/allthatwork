@@ -83,6 +83,9 @@ export const EDITOR_FINDINGS_MAX = 12;
 /** Different models that must raise a finding for triage's edit to count as shared: two or more (Dorel's rule). */
 export const SHARED_FINDING_MODELS = 2;
 
+/** How far after an entry's title a "continued" mark still makes it a label, as in "Acme, Platform team (continued):". */
+export const TITLE_LABEL_CHARS = 40;
+
 /** Times a reviewer whose answer lacks the FIT and INTERVIEW lines is asked again, as Dorel's `reviews.py` does. */
 export const REVIEW_FORMAT_RETRIES = 1;
 

@@ -80,9 +80,13 @@ describe("buildTriageSystemPrompt", () => {
 			"**A claim that reads too strong but is true:**",
 			"**Drop silently:** findings that come from not knowing today's date",
 			"**Undersold work:**",
+			// A real local model called "doesn't show how time loss was measured" wrong, because of service level objectives.
+			"Related work on the page doesn't make the reviewers wrong.",
 			"keeps every fact the bullet stated and cites every one of them",
 			"a unique, nonempty id",
 			"Send an edit only for a finding marked `fixed`, and only if the bullet text changes.",
+			"Neither is an entry whose bullets go on on the next page",
+			"Never put the entry's employer, title or dates, or a label such as \"(continued)\", before a bullet's text.",
 			"Reply with the JSON object and nothing else.",
 			"Never quote an id in a finding's `finding` or `why`, or in an edit's `change`: name the fact by its words.",
 		])
@@ -90,6 +94,16 @@ describe("buildTriageSystemPrompt", () => {
 		// General: nothing dated. (A guard can't name what it guards against, so it names no person, employer or model.)
 		expect(buildTriageSystemPrompt).not.toMatch(/\b(?:19|20)\d{2}\b/);
 	});
+});
+
+it("tells the fit how many bullets a short page needs", () => {
+	// A real local model asked for 8, 5 and 2 bullets at 39%, 65% and 79%, and ran out of tries at 84% of the 85% needed.
+	for (const rule of [
+		"one bullet usually fills 2 to 4 percent of a page",
+		"aim halfway between `minLastPageFill` and 100%, not just at `minLastPageFill`",
+		"a reply that stops just short wastes one",
+	])
+		expect(prompts.buildFitSystemPrompt).toContain(rule);
 });
 
 it("tells the assistant, in every conversation, to write without em dashes", () => {

@@ -75,6 +75,10 @@ vi.mock("drizzle-orm", () => ({
 }));
 
 // Real AES-GCM credential encryption runs; it only needs a secret.
+vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
+	...(await original<typeof import("@reactive-resume/utils/url-security.node")>()),
+	fetchPatiently: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+}));
 vi.mock("@reactive-resume/env/server", () => ({
 	env: {
 		APP_URL: "http://localhost:3000",

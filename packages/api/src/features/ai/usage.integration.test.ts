@@ -38,6 +38,10 @@ import { aiRouter } from "./router";
 import { getModel } from "./service";
 import { createAiUsage, readAiUsage, readWeeklyAiUsage } from "./usage";
 
+vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
+	...(await original<typeof import("@reactive-resume/utils/url-security.node")>()),
+	fetchPatiently: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+}));
 vi.mock("@reactive-resume/env/server", async (original) => {
 	const actual = await original<typeof import("@reactive-resume/env/server")>();
 	return {

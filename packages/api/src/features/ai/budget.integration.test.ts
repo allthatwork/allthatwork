@@ -19,6 +19,10 @@ import { getModel } from "./service";
 import { createAiUsage } from "./usage";
 
 const settings = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
+	...(await original<typeof import("@reactive-resume/utils/url-security.node")>()),
+	fetchPatiently: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+}));
 vi.mock("@reactive-resume/env/server", async (original) => {
 	const actual = await original<typeof import("@reactive-resume/env/server")>();
 	return { env: new Proxy(actual.env, { get: (env, name) => ({ ...env, ...settings })[name as string] }) };

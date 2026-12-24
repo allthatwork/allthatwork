@@ -15,6 +15,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildTriageReplySchema, DRAFT_TEXT_MAX, triageEditSchema } from "@reactive-resume/schema/build";
+import { escapeRegex } from "@reactive-resume/utils/string";
 import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
@@ -22,7 +23,7 @@ import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
 import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
 import { fitFrom } from "./fit";
-import { SHARED_FINDING_MODELS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
+import { SHARED_FINDING_MODELS, TITLE_LABEL_CHARS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
 import { addUsage, callWriter } from "./model";
 import { applyEditorChanges, draftView, sameWords } from "./moves";
@@ -77,8 +78,26 @@ export const ONE_REVIEWER = "one reviewer's model in the round, and not a rule b
 const AMBIGUOUS = "more than one finding has this id";
 const REJECTED = "the writer did not mark the finding as fixed";
 const UNCHANGED = "the bullet was already worded this way";
+/** A model reads an entry that goes on on the next page as a defect, and labels its first bullet there: "Acme (continued): ...". */
+export const TITLE_IN_BULLET = "it puts the entry's own title before the bullet";
 export const SAME_BULLET = "another edit already rewrites this bullet";
 export const NO_EDIT = "No edit: the reply named none for it.";
+
+/** What may stand between an entry's titles in a label. */
+const TITLE_GAP = "(?:[\\s,()|/·–—-]|\\bat\\b)*";
+const CONTINUED = "cont(?:inued|['’]?d|\\.)?";
+
+/**
+ * Whether a text opens with one of the entry's titles as a label: its titles in any order and then a colon, or a title
+ * and, within a few words, a "continued" mark. A sentence that begins with the employer's name is no label.
+ */
+function opensWithTitle(text: string, titles: readonly string[]) {
+	if (!titles.length) return false;
+	const title = `(?:${titles.map(escapeRegex).join("|")})(?!\\p{L})`;
+	const mark = `\\(\\s*${CONTINUED}\\s*\\)|[,–—-]\\s*${CONTINUED}\\s*[:–—-]`;
+	const label = `${TITLE_GAP}(?:${CONTINUED})?\\s*:|[^:.;]{0,${TITLE_LABEL_CHARS}}?(?:${mark})`;
+	return new RegExp(`^${title}(?:${TITLE_GAP}${title})*(?:${label})`, "iu").test(text.trim());
+}
 
 /**
  * How many different models raised a finding, among the reviewers that ran: a reviewer's connection model and the
@@ -100,7 +119,7 @@ export function sortEdits(
 	findings: readonly TriageFinding[],
 	raw: readonly unknown[],
 	reviewers: readonly ReviewerResult[],
-	bullets?: ReadonlyMap<string, DraftBullet & { visible?: boolean }>,
+	bullets?: ReadonlyMap<string, DraftBullet & { visible?: boolean; titles?: readonly string[] }>,
 	writers: readonly WrittenBy[] = [],
 ) {
 	// A repeated id cannot identify which finding the writer meant.
@@ -123,6 +142,12 @@ export function sortEdits(
 		if (original?.visible === false) return UNSEEN;
 		if (original && sameWords(original.text, edit.text) && original.factIds.every((id) => edit.factIds.includes(id)))
 			return UNCHANGED;
+		if (
+			original &&
+			opensWithTitle(edit.text, original.titles ?? []) &&
+			!opensWithTitle(original.text, original.titles ?? [])
+		)
+			return TITLE_IN_BULLET;
 		return null;
 	};
 	const kept: TriageEdit[] = [];
