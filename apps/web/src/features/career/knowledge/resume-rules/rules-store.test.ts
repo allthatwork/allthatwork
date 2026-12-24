@@ -312,6 +312,24 @@ describe("a save whose end this screen can't be sure of", () => {
 		expect(store.get().blocked.size).toBe(0);
 	});
 
+	it("H3: doesn't write a dropped setting back over another screen's choice", async () => {
+		const { server, next, drain } = await held({ baseResumeId: "one" });
+		const { store, heard } = await open(server);
+		server.fates = ["never arrived"];
+		store.setSetting("baseResumeId", null, "one");
+		await next();
+		expect(store.get().failed).toBe(true);
+		// The next choice is refused, so the screen goes back to the stored one.
+		server.trashed.add("two");
+		store.setSetting("baseResumeId", "two", null);
+		while (heard.baseRefused === 0) await next();
+		expect(store.get().shown?.baseResumeId).toBe("one");
+		server.rules = { ...server.rules, baseResumeId: null };
+		await drain();
+		expect(server.rules.baseResumeId).toBeNull();
+		expect(store.get()).toMatchObject({ failed: false, saving: false, shown: { baseResumeId: null } });
+	});
+
 	it("H3: asks only once when the lost save never arrived", async () => {
 		const server = createServer({ notes: ["A", "B"] });
 		const { store, id } = await open(server);
@@ -434,18 +452,13 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 		if (left === 0) account[name].delete(rule);
 		else account[name].set(rule, left);
 	};
-	const pay = (name: List, from: ResumeRules, to: ResumeRules, sign: 1 | -1, account = owed) => {
-		for (const [rule, count] of difference(from[name], to[name])) owe(name, rule, -count * sign, account);
+	const pay = (name: List, from: ResumeRules, to: ResumeRules, account = owed) => {
+		for (const [rule, count] of difference(from[name], to[name])) owe(name, rule, -count, account);
 	};
 
 	const landed = (attempt: Attempt) => {
 		const { from } = attempt;
 		const now = server.now();
-		// An earlier one had landed, and all of it was put back before this screen could see it: that is still to be done.
-		const undone = attempts.find((other) => other !== attempt && other.hasLanded);
-		if (undone)
-			for (const name of LISTS)
-				for (const account of [owed, attempt.owed]) pay(name, undone.from, undone.sent, -1, account);
 		for (const key of KEYS) {
 			if (json(now[key]) === json(from[key])) continue;
 			if (key === "lastPageFill" || key === "baseResumeId") {
@@ -463,10 +476,12 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 				const [before, after] = [from[key].map(json), now[key].map(json)];
 				if (!moved.has(key) && json(only(before, after)) !== json(only(after, before)))
 					problems.push(`reordered ${key}`);
-				pay(key, from, now, 1);
 			} else problems.push(`changed ${key}, which has no edits here`);
 		}
-		attempt.hasLanded = true;
+		// One this screen had given up on, as others changed the set and put it back, brings only its own changes.
+		const base = attempts.includes(attempt) ? known : from;
+		for (const name of LISTS) pay(name, base, now);
+		for (const one of attempts) one.hasLanded = one === attempt;
 		known = now;
 		onChange();
 	};
@@ -474,17 +489,17 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 	/** A read answers whether a save without an answer went through. */
 	const learn = (rules: ResumeRules, landedOne: Attempt | undefined) => {
 		// Answered before a late save landed: it says nothing about that one.
-		if (!landedOne && attempts.some((attempt) => attempt.hasLanded)) return;
+		if (landedOne !== attempts.find((attempt) => attempt.hasLanded)) return;
 		for (const name of LISTS) {
-			const is = (other: ResumeRules) => json(rules[name]) === json(other[name]);
-			const changed = attempts.filter(({ from, sent }) => json(from[name]) !== json(sent[name]));
-			// Back to how it was: nobody can tell that from a save that never arrived, so it's still to be done.
-			if (landedOne && changed.includes(landedOne) && is(landedOne.from)) pay(name, landedOne.from, landedOne.sent, -1);
-			const taken = landedOne ? undefined : changed.find(({ sent }) => is(sent));
-			if (taken) pay(name, taken.from, taken.sent, 1);
+			// Any of these may be what a lost save left, put back or not: nobody can tell, so what it reads as counts.
+			const seen = [known, ...attempts.flatMap(({ from, sent }) => [from, sent])].find(
+				(set) => json(set[name]) === json(rules[name]),
+			);
+			if (seen) pay(name, known, seen);
 			if (json(rules[name]) === json(screen.values(name))) owed[name].clear();
 		}
-		// One that hasn't landed still can while the set it was made from is stored.
+		// One that was put back reads as one that never arrived, and that one still can while its old set is stored.
+		if (landedOne && json(landedOne.from) === json(rules)) landedOne.hasLanded = false;
 		attempts = attempts.filter((attempt) => !attempt.hasLanded && json(attempt.from) === json(rules));
 		known = rules;
 	};
@@ -500,6 +515,8 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 		},
 		save: async (rules, expected) => {
 			const attempt = { from: expected, sent: rules, owed: structuredClone(owed), hasLanded: false };
+			// Its account starts at the set it's made from, which may be older than what the server is known to have.
+			for (const name of LISTS) pay(name, known, expected, attempt.owed);
 			attempts.push(attempt);
 			try {
 				await server.save(rules, expected, () => landed(attempt));

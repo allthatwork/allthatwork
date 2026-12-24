@@ -124,7 +124,11 @@ export function createRulesStore(api: RulesApi) {
 
 	/** Drops this screen's version of a setting or list and shows the stored one. */
 	const discard = (key: RuleKey) => {
-		if (state.stored && state.shown) set({ shown: { ...state.shown, [key]: show(state.stored, key) } });
+		const { stored, shown } = state;
+		if (!stored || !shown) return;
+		// Nor is it written again when a lost save turns out to have changed it.
+		unanswered = unanswered.map((sent) => ({ ...sent, [key]: stored[key] }));
+		set({ shown: { ...shown, [key]: show(stored, key) } });
 	};
 
 	/** Sent on its own, this one was still refused. A newer version on screen gets its own try. */
