@@ -76,6 +76,11 @@ msgstr "“{0}” {sharedOn} ରେ ସେଭ୍ ହୋଇଥିବା ଅନୁ
 msgid "“{0}” hidden"
 msgstr "“{0}” ଲୁକ୍କାୟିତ |"
 
+#. placeholder {0}: trashed.name
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "“{0}” is in Trash, so {ASSISTANT_NAME} chooses. Pick another resume, or leave it to {ASSISTANT_NAME}."
+msgstr ""
+
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” locked"
@@ -163,6 +168,7 @@ msgstr ""
 msgid "(no header)"
 msgstr "(କ head ଣସି ହେଡର୍ ନାହିଁ)"
 
+#: src/features/career/knowledge/resume-rules/field.tsx
 #: src/features/career/knowledge/stories.tsx
 msgid "(optional)"
 msgstr "(ଇଚ୍ଛାଧୀନ)"
@@ -418,6 +424,11 @@ msgstr "{0, plural, one {ସମ୍ପାଦକରେ ଶୀଘ୍ର ଦେଖ�
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr ""
 
+#. placeholder {0}: rules.headlines.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# headline} other {# headlines}}"
+msgstr ""
+
 #. placeholder {0}: Number(hiddenCount)
 #: src/features/resume/editor/write/outline.tsx
 msgid "{0, plural, one {# hidden} other {# hidden}}"
@@ -490,6 +501,11 @@ msgstr "{0, plural, one {# ନୂଆ ପଦବୀ ମିଳିଲା} other {# �
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, one {# ଉଲ୍ଲେଖ ନାହିଁ} other {# ଉଲ୍ଲେଖ ନାହିଁ}}"
 
+#. placeholder {0}: rules.rejectedClaims.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# phrase} other {# phrases}}"
+msgstr ""
+
 #. placeholder {0}: rows.filter((row) => row.match.kind === "duplicate").length
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "{0, plural, one {# possible duplicate} other {# possible duplicates}}"
@@ -552,6 +568,11 @@ msgstr "{0, plural, one {# ଧାଡିରେ କ company ଣସି କମ୍ପ
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ଧାଡ଼ି} other {# ଧାଡ଼ି}}"
 
+#. placeholder {0}: rules.notes.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# rule} other {# rules}}"
+msgstr ""
+
 #. placeholder {0}: attention.total
 #: src/features/dorel/attention.tsx
 msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
@@ -586,8 +607,10 @@ msgstr "{0, plural, one {# ସେଭ୍ ହୋଇଛି} other {# ସେଭ୍ �
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr ""
 
+#. placeholder {0}: rules.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/import/use-resume-import.ts
 msgid "{0, plural, one {# section} other {# sections}}"
@@ -616,6 +639,11 @@ msgstr "{0, plural, one {#ଟି କାହାଣୀ} other {#ଟି କାହା
 #: src/features/resume/editor/design/template-group.tsx
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# ଟେମ୍ପ୍ଲେଟ୍} other {# ଟେମ୍ପ୍ଲେଟ୍}}"
+
+#. placeholder {0}: rules.approvedWordings.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# text} other {# texts}}"
+msgstr ""
 
 #. placeholder {0}: check.count
 #. placeholder {1}: i18n.number(check.report.passedRules)
@@ -1486,6 +1514,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} chooses"
+msgstr ""
+
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1540,6 +1572,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} reads these for this application only"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} reads these when it writes a resume and when it acts on the reviews."
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
@@ -1551,6 +1587,10 @@ msgstr ""
 #. placeholder {3}: n(budget.coach.stories.count)
 #: src/features/career/knowledge/budget.tsx
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} starts from the resume linked to the job, or else from the last one you changed that wasn't made for a job."
 msgstr ""
 
 #: src/features/dorel/button.tsx
@@ -2120,8 +2160,17 @@ msgid "{label} is off or was removed. Choose the connection this conversation us
 msgstr "{label} ବନ୍ଦ ଅଛି କିମ୍ବା ହଟାଯାଇଛି। ଏହି ବାର୍ତ୍ତାଳାପ ପରବର୍ତ୍ତୀ ଥର କେଉଁ ସଂଯୋଗ ବ୍ୟବହାର କରିବ ତାହା ବାଛନ୍ତୁ।"
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 msgid "{label} moved to position {position} of {total}"
 msgstr "{label} {total} ମଧ୍ୟରୁ {position} ସ୍ଥାନକୁ ଚାଲିଗଲା"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{lane} lane"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{lane}, which isn't one of your lanes"
+msgstr ""
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "{lateDays, plural, one {# day overdue} other {# days overdue}}"
@@ -2778,6 +2827,10 @@ msgstr "{where}, ଆପଣଙ୍କ ସ୍ଥାନଗୁଡ଼ିକ ମଧ୍�
 msgid "{who} didn't respond. Nothing was changed; try again."
 msgstr "{who} ଉତ୍ତର ଦେଲା ନାହିଁ। କିଛି ବଦଳିଲା ନାହିଁ; ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{words, plural, one {# word at most} other {# words at most}}"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{words, plural, one {# word} other {# words}}"
@@ -2797,6 +2850,10 @@ msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{writer} writes, because your default connection is switched off or not working."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "% full"
 msgstr ""
 
 #: src/features/applications/components/filters/filter-bar.tsx
@@ -3035,6 +3092,10 @@ msgstr "ଏକ ତାରିଖ ପରିସର ଏପରି ଫର୍ମରେ �
 msgid "A date won't be read"
 msgstr "ଏକ ତାରିଖ ପ read ାଯିବ ନାହିଁ |"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "A draft can't say any of these. Capitals don't matter, and only whole words count."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft needs AI."
 msgstr "ଡ୍ରାଫ୍ଟ ପାଇଁ AI ଦରକାର।"
@@ -3128,6 +3189,10 @@ msgstr ""
 #: src/features/homepage/prepare.tsx
 msgid "A high bar for accessibility"
 msgstr "ଆକ୍ସେସିବିଲିଟି ପାଇଁ ଉଚ୍ଚ ମାନଦଣ୍ଡ"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "A job's first build starts from a copy of it. If you move it to Trash, {ASSISTANT_NAME} chooses instead."
+msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
 msgid "A key acts as you, with the access you choose. Send it in the <0>x-api-key</0> header."
@@ -3783,6 +3848,11 @@ msgstr "କ୍ଷେତ୍ର ଯୋଡନ୍ତୁ |"
 msgid "Add figures where you have them: volumes, percentages, timeframes, team sizes."
 msgstr "ଆପଣଙ୍କ ପାଖରେ ଥିବା ଆଙ୍କଡ଼ା ଯୋଡନ୍ତୁ: ପରିମାଣ, ପ୍ରତିଶତ, ସମୟସୀମା, ଦଳ ଆକାର।"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add headline"
+msgstr ""
+
 #: src/features/resume/editor/check/issues.ts
 msgid "Add it to page 1"
 msgstr "ଏହାକୁ ପୃଷ୍ଠା 1 ରେ ଯୋଡନ୍ତୁ |"
@@ -3790,6 +3860,11 @@ msgstr "ଏହାକୁ ପୃଷ୍ଠା 1 ରେ ଯୋଡନ୍ତୁ |"
 #: src/components/input/chip-input.tsx
 msgid "Add keyword"
 msgstr "କୀୱାର୍ଡ ଯୋଡନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add limit"
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/settings/profile.tsx
@@ -3846,6 +3921,11 @@ msgstr "ପୃଷ୍ଠା {next} ଯୋଗ କରନ୍ତୁ"
 msgid "Add photo"
 msgstr "ଫଟୋ ଯୋଡନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add phrase"
+msgstr ""
+
 #: src/features/directory/employment.tsx
 msgid "Add position"
 msgstr ""
@@ -3858,6 +3938,10 @@ msgstr "ବିଜ୍ଞାପନ ଯୋଗ କରନ୍ତୁ"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Add role"
 msgstr "ଭୂମିକା ଯୋଡନ୍ତୁ |"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add rule"
+msgstr ""
 
 #: src/features/resume/editor/write/add-section.tsx
 msgid "Add section"
@@ -3885,6 +3969,10 @@ msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Add target roles in Preferences first. The AI search looks for those roles."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add text"
 msgstr ""
 
 #: src/features/applications/next-step.ts
@@ -5124,6 +5212,10 @@ msgstr "ଅତି କମରେ 8 ଅକ୍ଷର, ଓ ବର୍ତ୍ତମା�
 msgid "At least 8 characters."
 msgstr "ଅତି କମରେ 8 ଅକ୍ଷର।"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "At most"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "At Northwind Labs I led research for our onboarding redesign. I interviewed 14 customers, found three drop-off points, and we shipped a shorter setup. Activation rose from 31% to 44%."
 msgstr "Northwind Labsରେ ମୁଁ ଆମ ଅନବୋର୍ଡିଂ ରିଡିଜାଇନ୍ ପାଇଁ ଗବେଷଣାର ନେତୃତ୍ୱ ନେଇଥିଲି। ମୁଁ 14 ଜଣ ଗ୍ରାହକଙ୍କ ସାକ୍ଷାତକାର ନେଲି, ତିନୋଟି ଡ୍ରପ୍-ଅଫ୍ ସ୍ଥାନ ଖୋଜିଲି, ଏବଂ ଆମେ ଏକ ଛୋଟ ସେଟଅପ୍ ଲଞ୍ଚ କଲୁ। ଆକ୍ଟିଭେସନ୍ 31%ରୁ 44%କୁ ବଢ଼ିଲା।"
@@ -5942,6 +6034,7 @@ msgstr "ସ୍କାନ୍ କରିପାରୁ ନାହାନ୍ତି କି
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
@@ -6481,6 +6574,10 @@ msgstr "ଏକ ଫାଇଲ୍ ବାଛନ୍ତୁ |"
 msgid "Choose a file to import"
 msgstr "ଆମଦାନି କରିବାକୁ ଏକ ଫାଇଲ୍ ବାଛନ୍ତୁ |"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Choose a lane, add words from the job title, or both."
+msgstr ""
+
 #: src/features/auth/pages/reset-password.tsx
 msgid "Choose a new password"
 msgstr "ଏକ ନୂଆ ପାସୱାର୍ଡ ବାଛନ୍ତୁ"
@@ -6760,6 +6857,7 @@ msgstr "ବନ୍ଦ କରନ୍ତୁ"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
@@ -8022,6 +8120,10 @@ msgstr ""
 msgid "Couldn't load your feedback links."
 msgstr "ଆପଣଙ୍କ ମତାମତ ଲିଙ୍କ୍‌ଗୁଡ଼ିକ ଲୋଡ୍ କରାଯାଇପାରିଲା ନାହିଁ।"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Couldn't load your resumes."
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load your stages, so the standard ones are shown."
 msgstr "ଆପଣଙ୍କ ପର୍ଯ୍ୟାୟ ଲୋଡ୍ ହୋଇପାରିଲା ନାହିଁ, ତେଣୁ ମାନକ ପର୍ଯ୍ୟାୟ ଦେଖାଯାଉଛି।"
@@ -8410,6 +8512,10 @@ msgstr "ଆପଣଙ୍କ ନୂତନ ପରିବର୍ତ୍ତନଗୁଡ�
 #: src/features/career/knowledge/preferences.tsx
 msgid "Couldn't save your preferences. Try again."
 msgstr "ଆପଣଙ୍କ ପସନ୍ଦଗୁଡ଼ିକ ସେଭ୍ କରିହେଲା ନାହିଁ। ପୁଣି ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Couldn't save your resume rules. Try again."
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Couldn't save your stages. Try again."
@@ -9689,6 +9795,7 @@ msgstr "ସମାପ୍ତ"
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/questions.tsx
@@ -10041,6 +10148,10 @@ msgstr ""
 msgid "Earlier discovery result · last seen {0}"
 msgstr "ପୂର୍ବ ଖୋଜା ଫଳାଫଳ · ଶେଷ ଥର ଦେଖାଗଲା {0}"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Earliest role shown"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Earthy"
@@ -10087,6 +10198,10 @@ msgstr "ସମ୍ପାଦନ {number} · {location}: \"{after}\" ଯୋଗ ହ�
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Edit {number}:"
 msgstr "{number} ସଂପାଦନ କରନ୍ତୁ:"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Edit {title}"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Edit a section"
@@ -10152,6 +10267,10 @@ msgstr ""
 msgid "Edit first"
 msgstr "ପ୍ରଥମେ ସମ୍ପାଦନ କରନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit headline"
+msgstr ""
+
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/interview-dialog.tsx
 #: src/features/career/workspace/overview.tsx
@@ -10176,6 +10295,10 @@ msgstr "କୀୱାର୍ଡ ସମ୍ପାଦନ କରନ୍ତୁ"
 msgid "Edit lanes in Preferences"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit limit"
+msgstr ""
+
 #: src/features/resume/editor/write/basics-card.tsx
 msgid "Edit link"
 msgstr "ଲିଙ୍କ୍ ସଂପାଦନ କରନ୍ତୁ |"
@@ -10191,6 +10314,10 @@ msgstr "ଟିପ୍ପଣୀ ସମ୍ପାଦନ କରନ୍ତୁ…"
 #: src/features/career/offer-entry.tsx
 msgid "Edit offer terms"
 msgstr "ଅଫର୍ ଶର୍ତ୍ତ ସମ୍ପାଦନ କରନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit phrase"
+msgstr ""
 
 #: src/features/directory/employment.tsx
 msgid "Edit position"
@@ -10221,6 +10348,10 @@ msgstr "ଆବଶ୍ୟକତା ସମ୍ପାଦନ କରନ୍ତୁ"
 msgid "Edit resume"
 msgstr "ରେଜ୍ୟୁମେ ସମ୍ପାଦନ କରନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Edit rule"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Edit schedule"
 msgstr "ସମୟସୂଚୀ ସମ୍ପାଦନ କରନ୍ତୁ"
@@ -10233,6 +10364,10 @@ msgstr "କାହାଣୀ ସମ୍ପାଦନ କରନ୍ତୁ"
 #: src/features/career/offers.tsx
 msgid "Edit terms"
 msgstr "ଶର୍ତ୍ତ ସମ୍ପାଦନ କରନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Edit text"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Edit the email"
@@ -10511,10 +10646,14 @@ msgstr "ଏକ ବ valid ଧ ଇମେଲ୍ ଠିକଣା ପ୍ରବେଶ 
 msgid "Enter a web address, like example.com"
 msgstr "ଉଦାହରଣ .com ପରି ଏକ ୱେବ୍ ଠିକଣା ପ୍ରବେଶ କରନ୍ତୁ |"
 
+#. placeholder {0}: LAST_PAGE.min
 #. placeholder {0}: POSTINGS.min
 #. placeholder {0}: RESUME_PAGES.min
+#. placeholder {1}: LAST_PAGE.max
 #. placeholder {1}: POSTINGS.max
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
@@ -10575,13 +10714,29 @@ msgstr "ଆପଣଙ୍କ ସେବାର API ମୂଳ URL ଭରଣ କରି
 msgid "Enter the API base URL without credentials, query parameters or fragments."
 msgstr "ଲଗ୍‌ଇନ୍ ବିବରଣୀ, କ୍ୱେରି ପାରାମିଟର କିମ୍ବା ଫ୍ରାଗମେଣ୍ଟ ନଥିବା API ମୂଳ URL ପ୍ରବେଶ କରନ୍ତୁ।"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Enter the headline."
+msgstr ""
+
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
 msgstr "ରେଜ୍ୟୁମେ ମାଲିକ ଆପଣଙ୍କ ସହ ବାଣ୍ଟିଥିବା ପାସୱାର୍ଡ ପ୍ରବେଶ କରନ୍ତୁ।"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Enter the phrase."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Enter the rule."
+msgstr ""
+
 #: src/features/resume/builder/password-dialog.tsx
 msgid "Enter the same password in both fields."
 msgstr "ଉଭୟ ଫିଲ୍ଡରେ ସମାନ ପାସୱାର୍ଡ ପ୍ରବେଶ କରନ୍ତୁ।"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Enter the text."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Enter your account's email address to get a reset link."
@@ -10705,6 +10860,10 @@ msgstr "ପ୍ରତ୍ୟେକ ଭୂମିକା ତୁମେ ଯାହା �
 #: src/features/assistant/assistant-panel.tsx
 msgid "Every section and entry, in Write"
 msgstr "ଲେଖନ୍ତୁ ମୋଡରେ ପ୍ରତ୍ୟେକ ବିଭାଗ ଓ ଏଣ୍ଟ୍ରି"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Every section has a limit."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Every section of one kind"
@@ -11342,6 +11501,10 @@ msgstr "ଏଡିଟର୍ ରେ ଏଗୁଡିକ ଠିକ୍ କରନ୍�
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Fix these in the file, or leave their columns out"
 msgstr "ଏଗୁଡ଼ିକ ଫାଇଲରେ ଠିକ୍ କରନ୍ତୁ, କିମ୍ବା ସେମାନଙ୍କ କଲମ୍ ବାଦ୍ ଦିଅନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Fixed headlines"
+msgstr ""
 
 #: src/features/homepage/remember.tsx
 msgid "Fixing onboarding drop-off at Northwind Labs"
@@ -12177,10 +12340,15 @@ msgid "Headings in {0}, {1} pt\n"
 msgstr "ଶୀର୍ଷକ {0} ରେ, {1} pt\n"
 "ବଡି {2} ରେ, {3} pt"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Headline"
 msgstr "ଶିରୋନାମା"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Headline removed"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -13206,6 +13374,10 @@ msgstr ""
 msgid "It becomes this job's next step."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "It can end shorter when there is nothing more to add."
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "ଏହା କିଛି ବିଲୋପ କରିପାରିବ ନାହିଁ।"
@@ -13395,6 +13567,22 @@ msgstr "ଚାକିରି ଖୋଜ ପସନ୍ଦ"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Job title"
 msgstr "ଚାକିରି ପଦବୀ"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”, or {lane} lane"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”, or {lane}, which isn't one of your lanes"
+msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/directory/lists.tsx
@@ -13626,6 +13814,10 @@ msgstr "ଉପଭୋକ୍ତା ନାମ ରଖନ୍ତୁ"
 msgid "Keep with it"
 msgstr "ଏହା ସହିତ ରଖନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Keep word for word"
+msgstr ""
+
 #. Title on the registration page for a guest, who is here to keep what they made
 #: src/features/auth/pages/register.tsx
 msgid "Keep your work"
@@ -13831,6 +14023,7 @@ msgstr "ଲ୍ୟାଣ୍ଡସ୍କେପ୍"
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/knowledge/resume-rules/lists.tsx
 msgid "Lane"
 msgstr ""
 
@@ -13933,6 +14126,10 @@ msgstr ""
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Last name of person {0}"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Last page at least"
 msgstr ""
 
 #. placeholder {0}: format(last.at, { day: "numeric", month: "short" })
@@ -14308,6 +14505,10 @@ msgstr "{0} ର {1} ସାକ୍ଷାତକାର ପାଇଁ ସମ୍ଭା�
 #: src/features/assistant/assistant-panel.tsx
 msgid "Likely questions, from the posting and your resume"
 msgstr "ଚାକିରି ବିଜ୍ଞାପନ ଓ ଆପଣଙ୍କ ରେଜ୍ୟୁମେରୁ ସମ୍ଭାବ୍ୟ ପ୍ରଶ୍ନ"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Limit removed"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/typography.tsx
 msgid "Line height"
@@ -15351,6 +15552,7 @@ msgstr "{0} ପାଇଁ ଅଧିକ"
 msgid "More for {name}"
 msgstr "{name} ପାଇଁ ଅଧିକ"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
@@ -15458,6 +15660,7 @@ msgstr ""
 msgid "Move all content inside the page boundaries and re-export."
 msgstr "ସମସ୍ତ ବିଷୟବସ୍ତୁକୁ ପୃଷ୍ଠା ସୀମା ମଧ୍ୟରେ ଆଣନ୍ତୁ ଏବଂ ପୁନଃ-ରପ୍ତାନି କରନ୍ତୁ।"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Move down"
@@ -15540,6 +15743,7 @@ msgstr "ଆବର୍ଜନାକୁ ଘୁଞ୍ଚାନ୍ତୁ"
 msgid "Move to…"
 msgstr "କୁ…"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Move up"
@@ -15837,6 +16041,10 @@ msgstr "ନେଟୱର୍କ"
 #: src/features/settings/ai/page.tsx
 msgid "Never"
 msgstr "କଦାପି ନୁହେଁ |"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Never claim"
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Never opened"
@@ -16428,6 +16636,7 @@ msgstr ""
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
+#: src/features/career/knowledge/resume-rules/lists.tsx
 msgid "No lane"
 msgstr ""
 
@@ -16772,6 +16981,14 @@ msgstr ""
 msgid "None selected"
 msgstr "କିଛି ବଛାଯାଇ ନାହିଁ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "None yet"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "None yet."
+msgstr ""
+
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -16990,7 +17207,7 @@ msgstr "ଏପର୍ଯ୍ୟନ୍ତ ରେକର୍ଡ ହୋଇନାହି�
 msgid "Not reviewed yet · can't be included"
 msgstr "ଏପର୍ଯ୍ୟନ୍ତ ସମୀକ୍ଷା ହୋଇନାହିଁ · ଅନ୍ତର୍ଭୁକ୍ତ ହୋଇପାରିବ ନାହିଁ"
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Not saved"
@@ -18453,6 +18670,10 @@ msgstr "ଏକ ମେସେଜ୍ ପେଷ୍ଟ କରନ୍ତୁ"
 msgid "Paste a message from {0}"
 msgstr "{0}ରୁ ଏକ ବାର୍ତ୍ତା ପେଷ୍ଟ କରନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Paste a sentence you want kept"
+msgstr ""
+
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Paste rows instead"
 msgstr "ବଦଳରେ ଧାଡ଼ି ପେଷ୍ଟ କରନ୍ତୁ"
@@ -18695,6 +18916,14 @@ msgstr "ଫଟୋ ହଟାଯାଇଛି"
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Photo settings"
 msgstr "ଫଟୋ ସେଟିଂସ୍"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Phrase"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Phrase removed"
+msgstr ""
 
 #: src/components/input/color-picker.tsx
 msgid "Pick a color from the screen"
@@ -20224,6 +20453,10 @@ msgstr "ବ୍ୟବହାର ରିଫ୍ରେଶ୍ କରନ୍ତୁ"
 msgid "Register at OlaCV"
 msgstr "OlaCV ରେ ପଞ୍ଜୀକରଣ କରନ୍ତୁ"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Regular expression"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Rehearse aloud"
 msgstr "ଜୋରରେ ରିହର୍ସାଲ୍ କରନ୍ତୁ"
@@ -20372,6 +20605,7 @@ msgid "Remote, Hybrid, a city…"
 msgstr "ରିମୋଟ୍, ହାଇବ୍ରିଡ୍, ଏକ ସହର…"
 
 #: src/features/applications/components/detail/contacts.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/share/custom-domain-field.tsx
 #: src/features/settings/account/security.tsx
 msgid "Remove"
@@ -20413,6 +20647,10 @@ msgstr "{label} କାଢ଼ନ୍ତୁ…"
 #: src/features/settings/profile.tsx
 msgid "Remove {name}"
 msgstr "{name} ଅପସାରଣ କରନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Remove {title}"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Remove {value}"
@@ -20596,6 +20834,10 @@ msgstr "{label} ର କ୍ରମ ବଦଳାନ୍ତୁ"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "Reorder {name}. Drag, or press Option and an arrow key"
 msgstr "{name} ର କ୍ରମ ବଦଳାନ୍ତୁ। ଡ୍ରାଗ୍ କରନ୍ତୁ, କିମ୍ବା Option ଓ ଏକ ତୀର କି ଦବାନ୍ତୁ"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Reorder {title}"
+msgstr ""
 
 #. A section's drag handle in the resume outline
 #: src/features/resume/editor/write/outline.tsx
@@ -21146,7 +21388,9 @@ msgstr ""
 msgid "Resume review ready for {0}"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Resume rules"
 msgstr ""
 
@@ -21207,7 +21451,7 @@ msgstr ""
 #: src/features/applications/components/manage-lanes-sheet.tsx
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
@@ -21548,6 +21792,10 @@ msgstr "ଭୂମିକା"
 msgid "Roles left out"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Roles that ended before this month are left out. Empty shows every role."
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
 msgstr ""
@@ -21620,6 +21868,10 @@ msgstr "ଧାଡ଼ି"
 msgid "Rows open to read. Download, Check and History work as usual; Design and Share settings wait for Unlock."
 msgstr "ଧାଡ଼ି ପଢ଼ିବା ପାଇଁ ଖୋଲେ। ଡାଉନଲୋଡ୍, ଯାଞ୍ଚ ଓ ଇତିହାସ ସାଧାରଣ ଭାବେ କାମ କରେ; ଡିଜାଇନ୍ ଓ ଅଂଶୀଦାର ସେଟିଂସ୍ ଅନଲକ୍ ପାଇଁ ଅପେକ୍ଷା କରେ।"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rule"
+msgstr ""
+
 #: src/features/resume/editor/design/entries-group.tsx
 msgctxt "Entry header accent: a line under the header"
 msgid "Rule"
@@ -21628,6 +21880,10 @@ msgstr "ରେଖା"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Rule accent"
 msgstr "ରେଖା ହାଇଲାଇଟ୍"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rule removed"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -21638,6 +21894,10 @@ msgstr "ରେଖାଯୁକ୍ତ ଗ୍ରିଡ"
 msgctxt "Template style tag"
 msgid "Ruled headings"
 msgstr "ରେଖାଯୁକ୍ତ ଶିରୋନାମା"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rules in your words"
+msgstr ""
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Run again"
@@ -21990,7 +22250,7 @@ msgid "saved"
 msgstr "ସଞ୍ଚୟ ହୋଇଛି |"
 
 #: src/features/applications/stages.ts
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/homepage/sections.tsx
 #: src/features/homepage/tailor.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -22103,7 +22363,7 @@ msgstr ""
 msgid "saved job"
 msgstr "ସେଭ୍ ଚାକିରି"
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 msgid "Saved just now"
 msgstr "ଏହିମାତ୍ର ସେଭ୍ ହେଲା"
 
@@ -22175,7 +22435,7 @@ msgstr "ସେଭ୍ କଲେ ଗୋଟିଏ ପରୀକ୍ଷା ପ୍ର�
 msgid "Saving, writing, copying and logging work without it."
 msgstr "ସେଭ୍, ଲେଖିବା, କପି ଓ ଲଗ୍ କରିବା ଏହା ବିନା କାମ କରେ।"
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
@@ -22184,6 +22444,14 @@ msgstr "ସେଭ୍, ଲେଖିବା, କପି ଓ ଲଗ୍ କରିବ�
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Saving…"
 msgstr "ସେଭ୍ କରୁଛି…"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Say “{instead}” instead."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Say instead"
+msgstr ""
 
 #: src/features/homepage/prepare.tsx
 msgid "Say it aloud"
@@ -22586,6 +22854,10 @@ msgstr ""
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Secret copied"
 msgstr "ସିକ୍ରେଟ୍ କପି ହେଲା"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Section"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Section headings"
@@ -24073,6 +24345,7 @@ msgstr "ଆରମ୍ଭ ତାରିଖ ନିଶ୍ଚିତ କିମ୍ବା
 msgid "Start each one with a concrete verb: built, led, reduced, migrated."
 msgstr "ପ୍ରତ୍ୟେକଟିକୁ ଏକ ନିର୍ଦ୍ଦିଷ୍ଟ କ୍ରିୟା ସହିତ ଆରମ୍ଭ କରନ୍ତୁ: built, led, reduced, migrated।"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/documents/new-document-dialog.tsx
 msgid "Start from"
 msgstr "ଠାରୁ ଆରମ୍ଭ କରନ୍ତୁ |"
@@ -24461,6 +24734,14 @@ msgstr "ନିଯୁକ୍ତିଦାତାଙ୍କ ଆବେଦନ ପୃଷ�
 #: src/features/career/workspace/prepare.tsx
 msgid "Success at 90 days · next step"
 msgstr "90 ଦିନରେ ସଫଳତା · ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Such as managed a team of 30"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Such as staff engineer"
+msgstr ""
 
 #: src/features/career/role-suggestions.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
@@ -24945,6 +25226,7 @@ msgstr "ପରୀକ୍ଷଣ…"
 msgid "text"
 msgstr "ପାଠ୍ୟ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/resume/editor/write/entries.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
@@ -24994,6 +25276,10 @@ msgstr "ପାଠ ସ୍ତର ମିଳିଲା · 2 କଲମ୍"
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Text read from one attachment"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Text removed"
 msgstr ""
 
 #: src/features/ats-checker/messages.ts
@@ -25091,6 +25377,10 @@ msgstr "ସେହି ପ୍ରଦାନକାରୀ ଆକାଉଣ୍ଟ ଆପ
 #: src/features/career/workspace/practise.tsx
 msgid "That recording was empty or over 2 MB. Try a shorter answer."
 msgstr "ସେହି ରେକର୍ଡିଂ ଖାଲି ଥିଲା କିମ୍ବା 2 MBରୁ ଅଧିକ ଥିଲା। ଏକ ଛୋଟ ଉତ୍ତର ଚେଷ୍ଟା କରନ୍ତୁ।"
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "That resume is in Trash or was deleted. Pick another one."
+msgstr ""
 
 #: src/routes/builder/$resumeId/route.tsx
 msgid "That resume isn't available. It may have been deleted."
@@ -25414,6 +25704,10 @@ msgstr "ଫାଇଲ୍ ରେଜୁମ୍ ଭାବରେ ପ read ିହେଲ
 msgid "The first connection is the default."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The first match from the top wins. A match on the job title counts before a match on the lane."
+msgstr ""
+
 #: src/features/career/workspace/application-packet.tsx
 msgid "The form's exact address"
 msgstr "ଫର୍ମର ସଠିକ୍ ଠିକଣା"
@@ -25549,6 +25843,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "ସାକ୍ଷାତକାର ଦିନର ସକାଳ ବିତିଯାଇଛି, ତେଣୁ ବ୍ରିଫିଂ ଏବେ ଚାଲୁଛି।"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The most words a section may have. Company names, job titles and dates count too."
+msgstr ""
 
 #: src/features/runs/rebuild.ts
 msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
@@ -25805,6 +26103,14 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The resume you chose"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The resume you chose was deleted, so {ASSISTANT_NAME} chooses. Pick another resume, or leave it to {ASSISTANT_NAME}."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -26333,6 +26639,10 @@ msgstr "ଏହା ଏକ XFA ଫର୍ମ, ତେଣୁ ଅଧିକାଂଶ �
 #: src/features/ats-checker/messages.ts
 msgid "This is not a common resume page size."
 msgstr "ଏହା ଏକ ସାଧାରଣ ରେଜ୍ୟୁମେ ପୃଷ୍ଠା ଆକାର ନୁହେଁ।"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This isn't a valid regular expression."
+msgstr ""
 
 #. placeholder {0}: time.day(existing)
 #: src/features/career/workspace/reach-out.tsx
@@ -27041,6 +27351,10 @@ msgstr ""
 msgid "Travel, at most"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Treat the phrase as a regular expression"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "Triage"
 msgstr ""
@@ -27076,6 +27390,7 @@ msgstr "ଏକ ନମୁନା ଚେଷ୍ଟା କରନ୍ତୁ |"
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/interview-review.tsx
@@ -27401,6 +27716,7 @@ msgstr "ସଂଯତ"
 #: src/features/applications/use-application-actions.ts
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
@@ -27689,6 +28005,7 @@ msgstr "ଅନ୍ୟ ଏକ ପ୍ରଦାନକାରୀ ଆକାଉଣ୍ଟ
 msgid "Use a hex color such as #2F5A8A."
 msgstr "#2F5A8A ପରି ଏକ ହେକ୍ସ ରଙ୍ଗ ବ୍ୟବହାର କରନ୍ତୁ।"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/directory/employment.tsx
 msgid "Use a month and year, like Mar 2025, or just a year."
 msgstr ""
@@ -28483,6 +28800,14 @@ msgstr "{0} କ’ଣ ଭାବେ ଗଣାଯାଏ"
 msgid "what {0} received"
 msgstr "{0} କ’ଣ ପାଇଲା"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "What {ASSISTANT_NAME} follows in every resume build"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "What {ASSISTANT_NAME} follows in every resume build: the resume it starts from, phrases it can't use, word limits and more."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "What a check would use"
 msgstr "ଯାଞ୍ଚ କ’ଣ ବ୍ୟବହାର କରିବ"
@@ -28804,6 +29129,10 @@ msgstr "ଏହି ଅଫର୍‌ରୁ କଣ ଅନୁପସ୍ଥିତ ଯ�
 msgid "What's working"
 msgstr "କ’ଣ କାମ କରୁଛି |"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "When {ASSISTANT_NAME} uses one of these, it doesn't change the words."
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
 msgstr ""
@@ -28969,6 +29298,10 @@ msgstr "ଆଜି ଡିଜାଇନ୍ ସିଷ୍ଟମ୍‌ର ଦାୟି
 msgid "Who you'll meet"
 msgstr "ଆପଣ କାହାକୁ ଭେଟିବେ"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Why"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Why do you want this role at {company}?"
 msgstr "ଆପଣ {company}ରେ ଏହି ଭୂମିକା କାହିଁକି ଚାହାଁନ୍ତି?"
@@ -29028,6 +29361,10 @@ msgstr ""
 msgid "With AI"
 msgstr "AI ସହିତ"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "With both a lane and a title, either one is enough."
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "With one reviewer, it must answer before the review round counts."
 msgstr ""
@@ -29060,6 +29397,10 @@ msgstr "Word ଫାଇଲ୍ AI ସହିତ ପଢ଼ାଯାଏ। ଫାଇ�
 msgid "Word import"
 msgstr "Word ଆମଦାନି"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Word limits"
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Word off"
 msgstr "Word ବନ୍ଦ"
@@ -29067,6 +29408,10 @@ msgstr "Word ବନ୍ଦ"
 #: src/features/resume/share/share-panel.tsx
 msgid "Word on"
 msgstr "Word ଚାଲୁ"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "words"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Words run together when the text is extracted."
@@ -29544,6 +29889,26 @@ msgstr "ଆପଣ ଏହା ପରେ ପରିବର୍ତ୍ତନ କରି�
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "ଆପଣ {MAX_APPLICATION_LANES} ପର୍ଯ୍ୟାୟର ସୀମାରେ ପହଞ୍ଚିଛନ୍ତି। ଆଉ ଏକ ଯୋଡ଼ିବାକୁ ଗୋଟିଏ କାଢ଼ନ୍ତୁ।"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} headlines. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} limits. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} phrases. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} rules. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} texts. Remove one to add another."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/libs/error-message.ts

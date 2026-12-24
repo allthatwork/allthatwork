@@ -76,6 +76,11 @@ msgstr "“{0}” siç u ruajt më {sharedOn}."
 msgid "“{0}” hidden"
 msgstr "\"{0}\" i fshehur"
 
+#. placeholder {0}: trashed.name
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "“{0}” is in Trash, so {ASSISTANT_NAME} chooses. Pick another resume, or leave it to {ASSISTANT_NAME}."
+msgstr ""
+
 #. placeholder {0}: isolate(document.name)
 #: src/features/documents/document-actions.tsx
 msgid "“{0}” locked"
@@ -163,6 +168,7 @@ msgstr ""
 msgid "(no header)"
 msgstr "(pa kokë)"
 
+#: src/features/career/knowledge/resume-rules/field.tsx
 #: src/features/career/knowledge/stories.tsx
 msgid "(optional)"
 msgstr "(opsionale)"
@@ -418,6 +424,11 @@ msgstr "{0, plural, one {# fushë është shënuar për një kontroll të shpejt
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr ""
 
+#. placeholder {0}: rules.headlines.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# headline} other {# headlines}}"
+msgstr ""
+
 #. placeholder {0}: Number(hiddenCount)
 #: src/features/resume/editor/write/outline.tsx
 msgid "{0, plural, one {# hidden} other {# hidden}}"
@@ -490,6 +501,11 @@ msgstr "{0, plural, one {U gjet # pozicion i ri} other {U gjetën # pozicione t�
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, one {# i pacaktuar} other {# të pacaktuara}}"
 
+#. placeholder {0}: rules.rejectedClaims.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# phrase} other {# phrases}}"
+msgstr ""
+
 #. placeholder {0}: rows.filter((row) => row.match.kind === "duplicate").length
 #: src/features/career/knowledge/import-contacts.tsx
 msgid "{0, plural, one {# possible duplicate} other {# possible duplicates}}"
@@ -552,6 +568,11 @@ msgstr "{0, plural, one {Rreshti # nuk ka kompani apo rol dhe do të anashkalohe
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# rresht} other {# rreshta}}"
 
+#. placeholder {0}: rules.notes.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# rule} other {# rules}}"
+msgstr ""
+
 #. placeholder {0}: attention.total
 #: src/features/dorel/attention.tsx
 msgid "{0, plural, one {# run is waiting for you} other {# runs are waiting for you}}"
@@ -586,8 +607,10 @@ msgstr "{0, plural, one {# i ruajtur} other {# të ruajtur}}"
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr ""
 
+#. placeholder {0}: rules.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/documents/import/import-page.tsx
 #: src/features/documents/import/use-resume-import.ts
 msgid "{0, plural, one {# section} other {# sections}}"
@@ -616,6 +639,11 @@ msgstr "{0, plural, one {# histori} other {# histori}}"
 #: src/features/resume/editor/design/template-group.tsx
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# shabllon} other {# shabllone}}"
+
+#. placeholder {0}: rules.approvedWordings.length
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{0, plural, one {# text} other {# texts}}"
+msgstr ""
 
 #. placeholder {0}: check.count
 #. placeholder {1}: i18n.number(check.report.passedRules)
@@ -1486,6 +1514,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} can search facts and stories you share with all applications. It can't change them."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} chooses"
+msgstr ""
+
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} doesn't remember anything from your messages"
 msgstr ""
@@ -1540,6 +1572,10 @@ msgstr ""
 msgid "{ASSISTANT_NAME} reads these for this application only"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} reads these when it writes a resume and when it acts on the reviews."
+msgstr ""
+
 #: src/features/career/knowledge/facts.tsx
 #: src/features/settings/ai/page.tsx
 msgid "{ASSISTANT_NAME} saves facts you state, and tells you. You can undo."
@@ -1551,6 +1587,10 @@ msgstr ""
 #. placeholder {3}: n(budget.coach.stories.count)
 #: src/features/career/knowledge/budget.tsx
 msgid "{ASSISTANT_NAME} shares up to {0} of {1} facts and {2} of {3} stories with each message, best matches first."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "{ASSISTANT_NAME} starts from the resume linked to the job, or else from the last one you changed that wasn't made for a job."
 msgstr ""
 
 #: src/features/dorel/button.tsx
@@ -2120,8 +2160,17 @@ msgid "{label} is off or was removed. Choose the connection this conversation us
 msgstr "{label} është e çaktivizuar ose është hequr. Zgjidh lidhjen që përdor kjo bisedë herës tjetër."
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 msgid "{label} moved to position {position} of {total}"
 msgstr "{label} u zhvendos në pozicionin {position} nga {total}"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{lane} lane"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{lane}, which isn't one of your lanes"
+msgstr ""
 
 #: src/features/applications/components/calendar-view.tsx
 msgid "{lateDays, plural, one {# day overdue} other {# days overdue}}"
@@ -2778,6 +2827,10 @@ msgstr "{where}, nuk është një nga vendet tuaja"
 msgid "{who} didn't respond. Nothing was changed; try again."
 msgstr "{who} nuk u përgjigj. Asgjë nuk u ndryshua; provo përsëri."
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "{words, plural, one {# word at most} other {# words at most}}"
+msgstr ""
+
 #: src/features/career/workspace/apply.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "{words, plural, one {# word} other {# words}}"
@@ -2797,6 +2850,10 @@ msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{writer} writes, because your default connection is switched off or not working."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "% full"
 msgstr ""
 
 #: src/features/applications/components/filters/filter-bar.tsx
@@ -3035,6 +3092,10 @@ msgstr "Një interval datash është shkruar në një format që shumica e softu
 msgid "A date won't be read"
 msgstr "Një datë nuk do të lexohet"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "A draft can't say any of these. Capitals don't matter, and only whole words count."
+msgstr ""
+
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "A draft needs AI."
 msgstr "Drafti kërkon AI."
@@ -3128,6 +3189,10 @@ msgstr ""
 #: src/features/homepage/prepare.tsx
 msgid "A high bar for accessibility"
 msgstr "Standard i lartë për aksesueshmërinë"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "A job's first build starts from a copy of it. If you move it to Trash, {ASSISTANT_NAME} chooses instead."
+msgstr ""
 
 #: src/features/settings/ai/api-keys.tsx
 msgid "A key acts as you, with the access you choose. Send it in the <0>x-api-key</0> header."
@@ -3783,6 +3848,11 @@ msgstr "Shto fushë"
 msgid "Add figures where you have them: volumes, percentages, timeframes, team sizes."
 msgstr "Shtoni shifra aty ku i keni: vëllime, përqindje, afate kohore, madhësi ekipesh."
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add headline"
+msgstr ""
+
 #: src/features/resume/editor/check/issues.ts
 msgid "Add it to page 1"
 msgstr "Shtojeni në faqen 1"
@@ -3790,6 +3860,11 @@ msgstr "Shtojeni në faqen 1"
 #: src/components/input/chip-input.tsx
 msgid "Add keyword"
 msgstr "Shto fjalë kyçe"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add limit"
+msgstr ""
 
 #: src/features/resume/editor/write/rich-text-editor-field.tsx
 #: src/features/settings/profile.tsx
@@ -3846,6 +3921,11 @@ msgstr "Shto faqen {next}"
 msgid "Add photo"
 msgstr "Shto foto"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add phrase"
+msgstr ""
+
 #: src/features/directory/employment.tsx
 msgid "Add position"
 msgstr ""
@@ -3858,6 +3938,10 @@ msgstr "Shto njoftim pune"
 #: src/features/resume/editor/write/entries.tsx
 msgid "Add role"
 msgstr "Shto rol"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add rule"
+msgstr ""
 
 #: src/features/resume/editor/write/add-section.tsx
 msgid "Add section"
@@ -3885,6 +3969,10 @@ msgstr ""
 
 #: src/features/career/schedule-sheet.tsx
 msgid "Add target roles in Preferences first. The AI search looks for those roles."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Add text"
 msgstr ""
 
 #: src/features/applications/next-step.ts
@@ -5124,6 +5212,10 @@ msgstr "Të paktën 8 karaktere dhe e ndryshme nga ajo aktuale."
 msgid "At least 8 characters."
 msgstr "Të paktën 8 karaktere."
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "At most"
+msgstr ""
+
 #: src/features/homepage/prepare.tsx
 msgid "At Northwind Labs I led research for our onboarding redesign. I interviewed 14 customers, found three drop-off points, and we shipped a shorter setup. Activation rose from 31% to 44%."
 msgstr "Në Northwind Labs udhëhoqa kërkimin për ridizajnimin e hyrjes së përdoruesve të rinj. Intervistova 14 klientë, gjeta tre pika braktisjeje dhe lançuam një konfigurim më të shkurtër. Aktivizimi u rrit nga 31% në 44%."
@@ -5942,6 +6034,7 @@ msgstr "Nuk mund ta skanosh? Fut këtë çelës në aplikacion:"
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
 #: src/features/career/knowledge/stories.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
@@ -6481,6 +6574,10 @@ msgstr "Zgjidhni një skedar"
 msgid "Choose a file to import"
 msgstr "Zgjidhni një skedar për të importuar"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Choose a lane, add words from the job title, or both."
+msgstr ""
+
 #: src/features/auth/pages/reset-password.tsx
 msgid "Choose a new password"
 msgstr "Zgjidh një fjalëkalim të ri"
@@ -6760,6 +6857,7 @@ msgstr "mbyll"
 #: src/features/assistant/translate-resume.tsx
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/career/left-out.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/career/role-suggestions.tsx
@@ -8022,6 +8120,10 @@ msgstr ""
 msgid "Couldn't load your feedback links."
 msgstr "Lidhjet e tua për përshtypje nuk u ngarkuan dot."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Couldn't load your resumes."
+msgstr ""
+
 #: src/routes/dashboard/applications/index.tsx
 msgid "Couldn't load your stages, so the standard ones are shown."
 msgstr "Fazat tuaja nuk u ngarkuan, ndaj shfaqen ato standarde."
@@ -8410,6 +8512,10 @@ msgstr "Ndryshimet e fundit nuk u ruajtën dot. Ruhen në këtë pajisje: reprov
 #: src/features/career/knowledge/preferences.tsx
 msgid "Couldn't save your preferences. Try again."
 msgstr "Preferencat tuaja nuk mund të ruheshin. Provoni përsëri."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Couldn't save your resume rules. Try again."
+msgstr ""
 
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "Couldn't save your stages. Try again."
@@ -9689,6 +9795,7 @@ msgstr "kryer"
 #: src/features/career/knowledge/facts.tsx
 #: src/features/career/knowledge/lane-marks-editor.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
 #: src/features/career/today.tsx
 #: src/features/career/workspace/prepare-review.tsx
 #: src/features/career/workspace/questions.tsx
@@ -10041,6 +10148,10 @@ msgstr ""
 msgid "Earlier discovery result · last seen {0}"
 msgstr "Rezultat i mëparshëm kërkimi · parë së fundi {0}"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Earliest role shown"
+msgstr ""
+
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
 msgid "Earthy"
@@ -10087,6 +10198,10 @@ msgstr "Ndreq {number} · {location}: u shtua „{after}“ ({outcome})"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Edit {number}:"
 msgstr "Redakto {number}:"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Edit {title}"
+msgstr ""
 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Edit a section"
@@ -10152,6 +10267,10 @@ msgstr ""
 msgid "Edit first"
 msgstr "Ndreqe fillimisht"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit headline"
+msgstr ""
+
 #: src/features/applications/components/application-detail-sheet.tsx
 #: src/features/applications/components/interview-dialog.tsx
 #: src/features/career/workspace/overview.tsx
@@ -10176,6 +10295,10 @@ msgstr "Redakto fjalën kyçe"
 msgid "Edit lanes in Preferences"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit limit"
+msgstr ""
+
 #: src/features/resume/editor/write/basics-card.tsx
 msgid "Edit link"
 msgstr "Redakto lidhjen"
@@ -10191,6 +10314,10 @@ msgstr "Redakto shënimin…"
 #: src/features/career/offer-entry.tsx
 msgid "Edit offer terms"
 msgstr "Ndreq kushtet e ofertës"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Edit phrase"
+msgstr ""
 
 #: src/features/directory/employment.tsx
 msgid "Edit position"
@@ -10221,6 +10348,10 @@ msgstr "Redakto kërkesat"
 msgid "Edit resume"
 msgstr "Ndreq CV-në"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Edit rule"
+msgstr ""
+
 #: src/features/career/schedule-sheet.tsx
 msgid "Edit schedule"
 msgstr "Modifiko orarin"
@@ -10233,6 +10364,10 @@ msgstr "Redakto historinë"
 #: src/features/career/offers.tsx
 msgid "Edit terms"
 msgstr "Ndreq kushtet"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Edit text"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Edit the email"
@@ -10511,10 +10646,14 @@ msgstr "Fut një adresë të vlefshme emaili."
 msgid "Enter a web address, like example.com"
 msgstr "Fut një adresë ueb, si shembull.com"
 
+#. placeholder {0}: LAST_PAGE.min
 #. placeholder {0}: POSTINGS.min
 #. placeholder {0}: RESUME_PAGES.min
+#. placeholder {1}: LAST_PAGE.max
 #. placeholder {1}: POSTINGS.max
 #. placeholder {1}: RESUME_PAGES.max
+#: src/features/career/knowledge/resume-rules/lists.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/career/schedule-sheet.tsx
 #: src/features/resume/editor/design/style-groups.tsx
 #: src/features/settings/resume-length.tsx
@@ -10575,13 +10714,29 @@ msgstr "Fut URL-në bazë API të shërbimit tënd dhe testo përsëri."
 msgid "Enter the API base URL without credentials, query parameters or fragments."
 msgstr "Vendos URL-në bazë të API-së pa të dhëna hyrjeje, parametra kërkese ose fragmente."
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Enter the headline."
+msgstr ""
+
 #: src/features/resume/share/web-page-text.ts
 msgid "Enter the password the resume owner shared with you."
 msgstr "Vendosni fjalëkalimin që ju ndau pronari i CV-së."
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Enter the phrase."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Enter the rule."
+msgstr ""
+
 #: src/features/resume/builder/password-dialog.tsx
 msgid "Enter the same password in both fields."
 msgstr "Vendosni të njëjtin fjalëkalim në të dyja fushat."
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Enter the text."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "Enter your account's email address to get a reset link."
@@ -10705,6 +10860,10 @@ msgstr "Çdo rol tregon atë që keni bërë. Opinionet mbi formulimin jetojnë 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Every section and entry, in Write"
 msgstr "Çdo seksion dhe hyrje, te Shkruaj"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Every section has a limit."
+msgstr ""
 
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Every section of one kind"
@@ -11342,6 +11501,10 @@ msgstr "Rregullojini këto në redaktues"
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Fix these in the file, or leave their columns out"
 msgstr "Rregullojini këto në skedar, ose lërini jashtë kolonat e tyre"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Fixed headlines"
+msgstr ""
 
 #: src/features/homepage/remember.tsx
 msgid "Fixing onboarding drop-off at Northwind Labs"
@@ -12177,10 +12340,15 @@ msgid "Headings in {0}, {1} pt\n"
 msgstr "Titujt në {0}, {1} pt\n"
 "Teksti në {2}, {3} pt"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
 #: src/features/resume/editor/write/basics-card.tsx
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "Headline"
 msgstr "Titulli"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Headline removed"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -13206,6 +13374,10 @@ msgstr ""
 msgid "It becomes this job's next step."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "It can end shorter when there is nothing more to add."
+msgstr ""
+
 #: src/features/auth/pages/consent.tsx
 msgid "It can't delete anything."
 msgstr "Nuk mund të fshijë asgjë."
@@ -13395,6 +13567,22 @@ msgstr "Preferencat e kërkimit të punës"
 #: src/features/resume/editor/proposals/proposal-list.tsx
 msgid "Job title"
 msgstr "Titulli i punës"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”, or {lane} lane"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Job title contains “{words}”, or {lane}, which isn't one of your lanes"
+msgstr ""
 
 #: src/features/command-palette/pages/navigation.tsx
 #: src/features/directory/lists.tsx
@@ -13626,6 +13814,10 @@ msgstr "Mbaje emrin e përdoruesit"
 msgid "Keep with it"
 msgstr "Mbaje bashkë me të"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Keep word for word"
+msgstr ""
+
 #. Title on the registration page for a guest, who is here to keep what they made
 #: src/features/auth/pages/register.tsx
 msgid "Keep your work"
@@ -13831,6 +14023,7 @@ msgstr "Peizazh"
 #: src/features/applications/components/insights-view.tsx
 #: src/features/applications/components/list-columns.tsx
 #: src/features/applications/filter.ts
+#: src/features/career/knowledge/resume-rules/lists.tsx
 msgid "Lane"
 msgstr ""
 
@@ -13933,6 +14126,10 @@ msgstr ""
 #. placeholder {0}: i18n.number(index + 1)
 #: src/features/applications/components/interview-dialog.tsx
 msgid "Last name of person {0}"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Last page at least"
 msgstr ""
 
 #. placeholder {0}: format(last.at, { day: "numeric", month: "short" })
@@ -14308,6 +14505,10 @@ msgstr "Pyetje të mundshme për intervistën {1} të {0}. Janë të simuluara, 
 #: src/features/assistant/assistant-panel.tsx
 msgid "Likely questions, from the posting and your resume"
 msgstr "Pyetje të mundshme, nga postimi i punës dhe rezymeja juaj"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Limit removed"
+msgstr ""
 
 #: src/routes/builder/$resumeId/-sidebar/right/sections/typography.tsx
 msgid "Line height"
@@ -15351,6 +15552,7 @@ msgstr "Më shumë për {0}"
 msgid "More for {name}"
 msgstr "Më shumë për {name}"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/dorel/conversation-list.tsx
 #: src/features/dorel/dorel-conversation.tsx
 msgid "More for {title}"
@@ -15458,6 +15660,7 @@ msgstr ""
 msgid "Move all content inside the page boundaries and re-export."
 msgstr "Zhvendosni gjithë përmbajtjen brenda kufijve të faqes dhe eksportoni përsëri."
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Move down"
@@ -15540,6 +15743,7 @@ msgstr "Zhvendosni te koshi"
 msgid "Move to…"
 msgstr "Lëvizni në…"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/editor/write/entry-row.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/layout/pages.tsx
 msgid "Move up"
@@ -15837,6 +16041,10 @@ msgstr "Rrjeti"
 #: src/features/settings/ai/page.tsx
 msgid "Never"
 msgstr "kurrë"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Never claim"
+msgstr ""
 
 #: src/features/resume/share/feedback-links.tsx
 msgid "Never opened"
@@ -16428,6 +16636,7 @@ msgstr ""
 #: src/features/applications/components/lane-icon.tsx
 #: src/features/applications/filter.ts
 #: src/features/career/knowledge/lane-marks-editor.tsx
+#: src/features/career/knowledge/resume-rules/lists.tsx
 msgid "No lane"
 msgstr ""
 
@@ -16772,6 +16981,14 @@ msgstr ""
 msgid "None selected"
 msgstr "Asgjë e përzgjedhur"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "None yet"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "None yet."
+msgstr ""
+
 #: src/features/applications/components/views/save-view-dialog.tsx
 msgid "None, all open applications"
 msgstr ""
@@ -16990,7 +17207,7 @@ msgstr "Ende e paregjistruar. Lëreni bosh derisa ta mbështetni dot."
 msgid "Not reviewed yet · can't be included"
 msgstr "Ende i parishikuar · nuk mund të përfshihet"
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/resume/editor/save-status.tsx
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Not saved"
@@ -18453,6 +18670,10 @@ msgstr "Ngjit një mesazh"
 msgid "Paste a message from {0}"
 msgstr "Ngjitni një mesazh nga {0}"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Paste a sentence you want kept"
+msgstr ""
+
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Paste rows instead"
 msgstr "Ngjit rreshta në vend të kësaj"
@@ -18695,6 +18916,14 @@ msgstr "Fotoja u hoq"
 #: src/features/resume/editor/write/picture-settings.tsx
 msgid "Photo settings"
 msgstr "Cilësimet e fotos"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Phrase"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Phrase removed"
+msgstr ""
 
 #: src/components/input/color-picker.tsx
 msgid "Pick a color from the screen"
@@ -20223,6 +20452,10 @@ msgstr "Rifresko përdorimin"
 msgid "Register at OlaCV"
 msgstr "Regjistro te OlaCV"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Regular expression"
+msgstr ""
+
 #: src/features/career/workspace/prepare.tsx
 msgid "Rehearse aloud"
 msgstr "Ushtrohuni me zë"
@@ -20371,6 +20604,7 @@ msgid "Remote, Hybrid, a city…"
 msgstr "Në distancë, hibrid, një qytet…"
 
 #: src/features/applications/components/detail/contacts.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/resume/share/custom-domain-field.tsx
 #: src/features/settings/account/security.tsx
 msgid "Remove"
@@ -20412,6 +20646,10 @@ msgstr "Hiq {label}…"
 #: src/features/settings/profile.tsx
 msgid "Remove {name}"
 msgstr "Hiq {name}"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Remove {title}"
+msgstr ""
 
 #: src/features/applications/components/application-detail-sheet.tsx
 msgid "Remove {value}"
@@ -20595,6 +20833,10 @@ msgstr "Rirendit {label}"
 #: src/features/resume/editor/write/entry-row.tsx
 msgid "Reorder {name}. Drag, or press Option and an arrow key"
 msgstr "Rirendit {name}. Tërhiqeni, ose shtypni Option dhe një shigjetë"
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Reorder {title}"
+msgstr ""
 
 #. A section's drag handle in the resume outline
 #: src/features/resume/editor/write/outline.tsx
@@ -21145,7 +21387,9 @@ msgstr ""
 msgid "Resume review ready for {0}"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/settings/account/import/import-account-dialog.tsx
+#: src/features/settings/ai/resume-builds.tsx
 msgid "Resume rules"
 msgstr ""
 
@@ -21206,7 +21450,7 @@ msgstr ""
 #: src/features/applications/components/manage-lanes-sheet.tsx
 #: src/features/assistant/assistant-panel.tsx
 #: src/features/assistant/conversation.tsx
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
@@ -21547,6 +21791,10 @@ msgstr "Rolet"
 msgid "Roles left out"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Roles that ended before this month are left out. Empty shows every role."
+msgstr ""
+
 #: src/features/career/left-out.tsx
 msgid "Roles the AI search read in the last {LEFT_OUT_DAYS} days and didn't show you appear here, with the reason."
 msgstr ""
@@ -21619,6 +21867,10 @@ msgstr "Rreshta"
 msgid "Rows open to read. Download, Check and History work as usual; Design and Share settings wait for Unlock."
 msgstr "Rreshtat hapen për lexim. Shkarkimi, Kontrolli dhe Historiku funksionojnë si zakonisht; cilësimet e Dizajnit dhe Shpërndarjes presin Shkyçjen."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rule"
+msgstr ""
+
 #: src/features/resume/editor/design/entries-group.tsx
 msgctxt "Entry header accent: a line under the header"
 msgid "Rule"
@@ -21627,6 +21879,10 @@ msgstr "Vijë"
 #: src/routes/builder/$resumeId/-components/design-panel.tsx
 msgid "Rule accent"
 msgstr "Theks me vijë"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rule removed"
+msgstr ""
 
 #: src/dialogs/resume/template/data.ts
 msgctxt "Template style tag"
@@ -21637,6 +21893,10 @@ msgstr "Rrjetë me vija"
 msgctxt "Template style tag"
 msgid "Ruled headings"
 msgstr "Tituj me vijë"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Rules in your words"
+msgstr ""
 
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Run again"
@@ -21989,7 +22249,7 @@ msgid "saved"
 msgstr "i ruajtur"
 
 #: src/features/applications/stages.ts
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/homepage/sections.tsx
 #: src/features/homepage/tailor.tsx
 #: src/features/resume/editor/save-status.tsx
@@ -22102,7 +22362,7 @@ msgstr ""
 msgid "saved job"
 msgstr "punë e ruajtur"
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 msgid "Saved just now"
 msgstr "U ruajt tani"
 
@@ -22174,7 +22434,7 @@ msgstr "Ruajtja dërgon një kërkesë testi. Ofruesi juaj mund të faturojë k�
 msgid "Saving, writing, copying and logging work without it."
 msgstr "Ruajtja, shkrimi, kopjimi dhe regjistrimi funksionojnë pa të."
 
-#: src/features/career/knowledge/preferences.tsx
+#: src/features/career/knowledge/save-status.tsx
 #: src/features/career/offer-entry.tsx
 #: src/features/dorel/window-save.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
@@ -22183,6 +22443,14 @@ msgstr "Ruajtja, shkrimi, kopjimi dhe regjistrimi funksionojnë pa të."
 #: src/routes/builder/letter/-components/letter-bar.tsx
 msgid "Saving…"
 msgstr "Duke u ruajtur…"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Say “{instead}” instead."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Say instead"
+msgstr ""
 
 #: src/features/homepage/prepare.tsx
 msgid "Say it aloud"
@@ -22585,6 +22853,10 @@ msgstr ""
 #: src/dialogs/auth/enable-two-factor.tsx
 msgid "Secret copied"
 msgstr "Sekreti u kopjua"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Section"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Section headings"
@@ -24072,6 +24344,7 @@ msgstr "Data e fillimit duhet të jetë në ose para datës së përfundimit."
 msgid "Start each one with a concrete verb: built, led, reduced, migrated."
 msgstr "Filloni secilën me një folje konkrete: ndërtova, udhëhoqa, reduktova, migrova."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/documents/new-document-dialog.tsx
 msgid "Start from"
 msgstr "Filloni nga"
@@ -24460,6 +24733,14 @@ msgstr "Dërgojeni vetë përmes faqes së aplikimit të punëdhënësit."
 #: src/features/career/workspace/prepare.tsx
 msgid "Success at 90 days · next step"
 msgstr "Suksesi pas 90 ditësh · hapi tjetër"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Such as managed a team of 30"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Such as staff engineer"
+msgstr ""
 
 #: src/features/career/role-suggestions.tsx
 #: src/features/resume/editor/proposals/proposal-list.tsx
@@ -24944,6 +25225,7 @@ msgstr "Testimi…"
 msgid "text"
 msgstr "tekst"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/resume/editor/write/entries.tsx
 #: src/features/resume/editor/write/summary-editor.tsx
 #: src/routes/builder/$resumeId/-sidebar/right/sections/design.tsx
@@ -24993,6 +25275,10 @@ msgstr "u gjet shtresë teksti · 2 kolona"
 
 #: src/features/settings/ai/ai-limits.tsx
 msgid "Text read from one attachment"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Text removed"
 msgstr ""
 
 #: src/features/ats-checker/messages.ts
@@ -25090,6 +25376,10 @@ msgstr "Ajo llogari ofruesi përdor një adresë email të ndryshme nga llogaria
 #: src/features/career/workspace/practise.tsx
 msgid "That recording was empty or over 2 MB. Try a shorter answer."
 msgstr "Ai regjistrim ishte bosh ose mbi 2 MB. Provoni një përgjigje më të shkurtër."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "That resume is in Trash or was deleted. Pick another one."
+msgstr ""
 
 #: src/routes/builder/$resumeId/route.tsx
 msgid "That resume isn't available. It may have been deleted."
@@ -25413,6 +25703,10 @@ msgstr "Skedari nuk mund të lexohej si një përmbledhje."
 msgid "The first connection is the default."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The first match from the top wins. A match on the job title counts before a match on the lane."
+msgstr ""
+
 #: src/features/career/workspace/application-packet.tsx
 msgid "The form's exact address"
 msgstr "Adresa e saktë e formularit"
@@ -25548,6 +25842,10 @@ msgstr ""
 #: src/features/career/schedule-sheet.tsx
 msgid "The morning of the interview has passed, so the briefing runs now."
 msgstr "Mëngjesi i intervistës ka kaluar, ndaj përmbledhja bëhet tani."
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The most words a section may have. Company names, job titles and dates count too."
+msgstr ""
 
 #: src/features/runs/rebuild.ts
 msgid "The new build writes over the resume this one made, with any edits you made to it. The version you have now stays in its history."
@@ -25804,6 +26102,14 @@ msgstr ""
 
 #: src/features/runs/words.ts
 msgid "The resume this build starts from can't get shorter than {pages, plural, one {{pages} page} other {{pages} pages}}, and its length is set to {target}. Set Resume length to {pages} in {lengthFrom, select, resume {the base resume's Design → Page} other {Settings → Preferences}}, or shorten that resume, then choose Start over."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The resume you chose"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "The resume you chose was deleted, so {ASSISTANT_NAME} chooses. Pick another resume, or leave it to {ASSISTANT_NAME}."
 msgstr ""
 
 #: src/features/runs/words.ts
@@ -26332,6 +26638,10 @@ msgstr "Ky është një formular XFA, ndaj shumica e softuerëve lexojnë vetëm
 #: src/features/ats-checker/messages.ts
 msgid "This is not a common resume page size."
 msgstr "Kjo nuk është një madhësi faqeje e zakonshme për CV."
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This isn't a valid regular expression."
+msgstr ""
 
 #. placeholder {0}: time.day(existing)
 #: src/features/career/workspace/reach-out.tsx
@@ -27040,6 +27350,10 @@ msgstr ""
 msgid "Travel, at most"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Treat the phrase as a regular expression"
+msgstr ""
+
 #: src/features/runs/words.ts
 msgid "Triage"
 msgstr ""
@@ -27075,6 +27389,7 @@ msgstr "Provoni një mostër"
 #: src/features/career/coach-chat.tsx
 #: src/features/career/knowledge/import.tsx
 #: src/features/career/knowledge/resume-facts.tsx
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/career/load-state.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/interview-review.tsx
@@ -27400,6 +27715,7 @@ msgstr "I përmbajtur"
 #: src/features/applications/use-application-actions.ts
 #: src/features/assistant/document.ts
 #: src/features/career/coach-chat.tsx
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
 #: src/features/career/shared.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/fit.tsx
@@ -27688,6 +28004,7 @@ msgstr "Përdorni një llogari tjetër ofruesi."
 msgid "Use a hex color such as #2F5A8A."
 msgstr "Përdor një ngjyrë hex si #2F5A8A."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
 #: src/features/directory/employment.tsx
 msgid "Use a month and year, like Mar 2025, or just a year."
 msgstr ""
@@ -28482,6 +28799,14 @@ msgstr "Si llogaritet {0}"
 msgid "what {0} received"
 msgstr "çfarë mori {0}"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "What {ASSISTANT_NAME} follows in every resume build"
+msgstr ""
+
+#: src/features/settings/ai/resume-builds.tsx
+msgid "What {ASSISTANT_NAME} follows in every resume build: the resume it starts from, phrases it can't use, word limits and more."
+msgstr ""
+
 #: src/features/career/workspace/fit-local.tsx
 msgid "What a check would use"
 msgstr "Çfarë do të përdorte një kontroll"
@@ -28803,6 +29128,10 @@ msgstr "Çfarë u mangut nga kjo ofertë që duhes ta marr me shkrim?"
 msgid "What's working"
 msgstr "Çfarë funksionon"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "When {ASSISTANT_NAME} uses one of these, it doesn't change the words."
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
 msgstr ""
@@ -28968,6 +29297,10 @@ msgstr "Kush e zotëron sistemin e dizajnit sot? Si duket suksesi pas 90 ditësh
 msgid "Who you'll meet"
 msgstr "Kë do të takoni"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "Why"
+msgstr ""
+
 #: src/features/career/workspace/practise.tsx
 msgid "Why do you want this role at {company}?"
 msgstr "Pse e dëshironi këtë rol në {company}?"
@@ -29027,6 +29360,10 @@ msgstr ""
 msgid "With AI"
 msgstr "Me AI"
 
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "With both a lane and a title, either one is enough."
+msgstr ""
+
 #: src/features/settings/ai/resume-builds.tsx
 msgid "With one reviewer, it must answer before the review round counts."
 msgstr ""
@@ -29059,6 +29396,10 @@ msgstr "Skedarët Word lexohen me AI. Skedari i dërgohet lidhjes suaj AI."
 msgid "Word import"
 msgstr "Import Word"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Word limits"
+msgstr ""
+
 #: src/features/resume/share/share-panel.tsx
 msgid "Word off"
 msgstr "Word joaktiv"
@@ -29066,6 +29407,10 @@ msgstr "Word joaktiv"
 #: src/features/resume/share/share-panel.tsx
 msgid "Word on"
 msgstr "Word aktiv"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "words"
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Words run together when the text is extracted."
@@ -29543,6 +29888,26 @@ msgstr "Ke bërë ndryshime që atëherë. Përdor „Zhbej“ për të shkuar h
 #: src/features/applications/components/manage-lanes-sheet.tsx
 msgid "You've reached {MAX_APPLICATION_LANES} stages. Remove one to add another."
 msgstr "Keni arritur kufirin prej {MAX_APPLICATION_LANES} fazash. Hiqni një për të shtuar një tjetër."
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} headlines. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} limits. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} phrases. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} rules. Remove one to add another."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "You've reached {max} texts. Remove one to add another."
+msgstr ""
 
 #: src/features/applications/components/add-application-dialog.tsx
 #: src/libs/error-message.ts
