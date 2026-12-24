@@ -88,7 +88,8 @@ it("shows when a reviewer's provider limit ends on the account's clock, never th
 	const texts = screen.getAllByRole("listitem").map((row) => row.lastElementChild);
 	const [limited, ...others] = texts.map((text) => text?.textContent);
 	expect(limited).toMatch(/^model · At its provider limit until Sun,? (?:6 Dec|Dec 6), 11:10\sPM(?: GMT\+14)?\.$/);
-	expect(texts[0]?.getAttribute("title")).toBe(limited?.replace("model · ", ""));
+	// The whole reason wraps: a phone has no tooltip to read a cut one in.
+	expect(texts[0]?.className).not.toContain("truncate");
 	expect(others).toEqual(["model · The provider refused the key.", "model · Until 2026-99-99T09:10:47Z.", "model"]);
 });
 

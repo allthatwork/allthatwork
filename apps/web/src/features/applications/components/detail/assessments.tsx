@@ -161,7 +161,7 @@ function Reviews({ reviews }: ReviewsProps) {
 						<span className="w-12 shrink-0 text-sm/5 text-ink tabular-nums">
 							{review.status === "ran" ? percent(review.fit) : t`skipped`}
 						</span>
-						<span className="min-w-0 truncate" title={said(review)}>
+						<span className="min-w-0 py-1.5 break-words">
 							{review.model}
 							{said(review) && ` · ${said(review)}`}
 						</span>
