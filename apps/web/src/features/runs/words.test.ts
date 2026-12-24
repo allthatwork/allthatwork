@@ -231,14 +231,15 @@ describe("the reviewers of a round", () => {
 	it("are counted against the total only when there is more than one", () => {
 		expect(count(1, 1)).toBe("1 reviewer answered.");
 		expect(count(0, 1)).toBe("0 reviewers answered.");
-		expect(count(1, 2)).toBe("1 of 2 recorded reviewers answered.");
-		expect(count(3, 3)).toBe("3 of 3 recorded reviewers answered.");
+		expect(count(1, 2)).toBe("1 of 2 reviewers answered.");
+		expect(count(2, 3)).toBe("2 of 3 reviewers answered.");
+		expect(count(3, 3)).toBe("3 of 3 reviewers answered.");
 	});
 	it("read the same way in German", async () => {
 		i18n.loadAndActivate(await getLocaleMessages("de-DE"));
 		expect(count(1, 1)).toBe("1 Prüfer hat geantwortet.");
 		expect(count(0, 1)).toBe("0 Prüfer haben geantwortet.");
-		expect(count(1, 2)).toBe("1 von 2 erfassten Prüfern haben geantwortet.");
+		expect(count(1, 2)).toBe("1 von 2 Prüfern haben geantwortet.");
 	});
 });
 

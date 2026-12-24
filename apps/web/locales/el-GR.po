@@ -1469,7 +1469,7 @@ msgid "{answered, plural, one {{answered} reviewer answered.} other {{answered} 
 msgstr ""
 
 #: src/features/runs/words.ts
-msgid "{answered} of {total} recorded reviewers answered."
+msgid "{answered} of {total} reviewers answered."
 msgstr ""
 
 #: src/features/settings/root.tsx
@@ -21626,6 +21626,7 @@ msgstr ""
 msgid "Reviewer {letter}: {reason}"
 msgstr ""
 
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""

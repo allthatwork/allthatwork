@@ -147,7 +147,7 @@ export function stepSummary({ summary, summaryCode: did }: Pick<Step["display"],
 			// One connection gives one reviewer, so there is nothing to count it against.
 			if (total === 1)
 				return plural(answered, { one: `${answered} reviewer answered.`, other: `${answered} reviewers answered.` });
-			return t`${answered} of ${total} recorded reviewers answered.`;
+			return t`${answered} of ${total} reviewers answered.`;
 		}
 		case "answers": {
 			const { drafted } = did;

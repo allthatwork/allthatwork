@@ -46,6 +46,7 @@ import {
 	listVersions,
 	renameVersion,
 	saveSessionVersion,
+	writeBuildVersion,
 	writeVersion,
 } from "./version-history";
 import { countVisit } from "./view-dedup";
@@ -825,6 +826,7 @@ export const resumeService = {
 						isPublic: schema.resume.isPublic,
 						isLocked: schema.resume.isLocked,
 						autoName: schema.resume.autoName,
+						createdAt: schema.resume.createdAt,
 						updatedAt: schema.resume.updatedAt,
 					})
 					.from(schema.resume)
@@ -956,6 +958,16 @@ export const resumeService = {
 					conflict: () => resumeVersionConflict(existing.updatedAt),
 				});
 				if (sourceIds !== undefined) updated.aiOperationIds = sourceIds;
+				if (input.lockRun && input.sessionId && normalizedData)
+					await writeBuildVersion(tx, {
+						resumeId: updated.id,
+						userId: input.userId,
+						data: updated.data,
+						aiOperationIds: updated.aiOperationIds,
+						sessionId: input.sessionId,
+						savedAt: updated.updatedAt,
+						replaced: existing,
+					});
 				await checkRun?.();
 				return updated;
 			})
@@ -980,8 +992,8 @@ export const resumeService = {
 				throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Couldn't update the resume. Try again." });
 			});
 
-		// Data edits refresh this editing session's version (see saveSessionVersion).
-		if (input.data !== undefined && !input.skipAutoSnapshot) {
+		// Data edits refresh this editing session's version (see saveSessionVersion). A build's went with its write.
+		if (input.data !== undefined && !input.skipAutoSnapshot && !(input.lockRun && input.sessionId)) {
 			await saveSessionVersion({
 				resumeId: resume.id,
 				userId: input.userId,

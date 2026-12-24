@@ -90,6 +90,8 @@ export function createVersionHistory<TKind extends string, TData>(config: {
 			kind: TKind;
 			name?: string | null | undefined;
 			sessionId?: string | undefined;
+			/** When this state was saved, when that isn't now. */
+			createdAt?: Date | undefined;
 		},
 	) {
 		if (input.kind === "named") {
@@ -112,6 +114,7 @@ export function createVersionHistory<TKind extends string, TData>(config: {
 				kind: input.kind,
 				name: input.name ?? null,
 				sessionId: input.sessionId ?? null,
+				...(input.createdAt ? { createdAt: input.createdAt } : {}),
 			} as never)
 			.returning(summary);
 		if (!version) throw new ORPCError("INTERNAL_SERVER_ERROR", { message: "Couldn't save the version. Try again." });
@@ -122,6 +125,29 @@ export function createVersionHistory<TKind extends string, TData>(config: {
 
 	return {
 		write,
+
+		/**
+		 * The session's one version, brought to this exact state in the caller's transaction, however soon after the last.
+		 * `savedAt` is the document's own revision, so the two tell whether anything changed the document since.
+		 */
+		async writeSession(
+			client: DbOrTx,
+			{ savedAt, ...input }: Owned & { data: TData; aiOperationIds: string[]; sessionId: string; savedAt: Date },
+		) {
+			const [kept] = await client
+				.update(v.table)
+				.set({ ...stored(input), createdAt: savedAt } as never)
+				.where(
+					and(
+						eq(v.document, input.documentId),
+						eq(v.userId, input.userId),
+						eq(v.kind, "auto"),
+						eq(v.sessionId, input.sessionId),
+					),
+				)
+				.returning({ id: v.id });
+			if (!kept) await write(client, { ...input, kind: "auto" as TKind, createdAt: savedAt });
+		},
 
 		/**
 		 * The autosave path. Each editing session keeps one version holding its latest state, refreshed at most every

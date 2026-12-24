@@ -23,6 +23,7 @@ import { factLabelClassName, factRowClassName, SheetSection, TextButton } from "
 import { AssistantMarkdown } from "@/features/assistant/markdown";
 import { useCareerTime } from "@/features/career/shared";
 import { useCanBuild, useConfirmRebuild } from "@/features/runs/rebuild";
+import { lastRound, useReviewRound } from "@/features/runs/review-round";
 import { orpc } from "@/libs/orpc/client";
 
 type UpdateInput = Parameters<ReturnType<typeof orpc.applications.update.mutationOptions>["mutationFn"] & {}>[0];
@@ -135,13 +136,12 @@ function LaneSelect({ label, value, lanes, onSave }: LaneSelectProps) {
 /** A time in a saved reason, which keeps the UTC value: "At its provider limit until 2026-01-05T09:10:00.000Z." */
 const SAVED_TIME = /\b\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z/g;
 
-type ReviewsProps = { reviews: Application["targetingReviews"] };
+type ReviewsProps = { applicationId: string; reviews: Application["targetingReviews"] };
 
-function Reviews({ reviews }: ReviewsProps) {
+function Reviews({ applicationId, reviews }: ReviewsProps) {
 	const { when } = useCareerTime();
-	if (reviews.length === 0) return null;
-	const round = Math.max(...reviews.map((review) => review.round));
-	const latest = reviews.filter((review) => review.round === round);
+	const round = useReviewRound(applicationId, reviews);
+	const latest = lastRound(reviews);
 	const said = ({ status, verdict, reason }: (typeof reviews)[number]) =>
 		status === "ran"
 			? verdict
@@ -149,7 +149,7 @@ function Reviews({ reviews }: ReviewsProps) {
 	return (
 		<div className="grid">
 			<p className="pt-3 pb-1 text-[13px]/[18px] font-medium text-ink-2">
-				<Trans>Reviewers · round {round}</Trans>
+				{round === null ? <Trans>Reviewers</Trans> : <Trans>Reviewers · round {round}</Trans>}
 			</p>
 			<ul className="grid">
 				{latest.map((review) => (
@@ -241,7 +241,9 @@ export function TargetingSection({ application, targetingNotes, lanes }: Targeti
 					onSave={(targetingSecondaryLane) => save({ targetingSecondaryLane })}
 				/>
 			</dl>
-			<Reviews reviews={application.targetingReviews} />
+			{application.targetingReviews.length > 0 && (
+				<Reviews applicationId={application.id} reviews={application.targetingReviews} />
+			)}
 			<Link
 				to="/dashboard/career/knowledge/preferences"
 				className="mt-2 w-fit rounded-xs text-[13px]/[18px] font-medium text-accent-text hover:underline"

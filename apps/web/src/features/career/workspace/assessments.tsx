@@ -7,6 +7,7 @@ import { useCareerTime } from "../shared";
 import { ListRow } from "@/components/calm/list-row";
 import { BuildStatusControl } from "@/features/applications/components/build-status";
 import { TargetingNoteButton } from "@/features/applications/components/detail/assessments";
+import { lastRound, useReviewRound } from "@/features/runs/review-round";
 
 type AssessmentsProps = { application: Application };
 
@@ -48,18 +49,17 @@ export function FitTabScores({ application }: AssessmentsProps) {
 	);
 }
 
-function reviewSummary(reviews: Application["targetingReviews"]) {
-	if (reviews.length === 0) return null;
-	const round = Math.max(...reviews.map((review) => review.round));
-	const scores = reviews
-		.filter((review) => review.round === round)
+function ReviewSummary({ application }: AssessmentsProps) {
+	const reviews = application.targetingReviews;
+	const round = useReviewRound(application.id, reviews);
+	const scores = lastRound(reviews)
 		.map((review) =>
 			review.status === "ran" && review.fit !== null
 				? `${review.reviewer} ${review.fit}%`
 				: t`${review.reviewer} skipped`,
 		)
 		.join(" · ");
-	return t`Round ${round}: ${scores}`;
+	return <span className="tabular-nums">{round === null ? scores : t`Round ${round}: ${scores}`}</span>;
 }
 
 export function AssessmentContext({ application }: AssessmentsProps) {
@@ -75,7 +75,7 @@ export function AssessmentContext({ application }: AssessmentsProps) {
 					? t`Found on ${source}`
 					: "";
 	const lanes = [application.targetingPrimaryLane, application.targetingSecondaryLane].filter(Boolean);
-	const reviewers = reviewSummary(application.targetingReviews);
+	const reviewed = application.targetingReviews.length > 0;
 	const hasSearch = application.searchFit !== null || Boolean(application.searchNotes) || Boolean(found);
 	const hasTargeting =
 		application.targetingBuildStatus !== null ||
@@ -125,9 +125,9 @@ export function AssessmentContext({ application }: AssessmentsProps) {
 					value={fit(application.targetingFit)}
 					trailing={<BuildStatusControl size="default" application={application} />}
 					detail={
-						(reviewers || application.targetingNotes) && (
+						(reviewed || application.targetingNotes) && (
 							<span className="flex flex-col items-start gap-1">
-								{reviewers && <span className="tabular-nums">{reviewers}</span>}
+								{reviewed && <ReviewSummary application={application} />}
 								{application.targetingNotes && (
 									<TargetingNoteButton variant="link" application={application} notes={application.targetingNotes} />
 								)}

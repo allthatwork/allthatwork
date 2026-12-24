@@ -21,7 +21,7 @@ import { careerService } from "../career/service";
 import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { lockCopy } from "./copy-link";
+import { buildSession, lockCopy } from "./copy-link";
 import { listFailure, unreadable, withinBudget } from "./draft";
 import { LAYOUT_FAILS, nothingToRemove, percent, stillTooLong, stillTooShort } from "./errors";
 import { baseNamed, lengthOf, lengthText, shortestBullets } from "./length";
@@ -213,7 +213,7 @@ async function writeCopy(
 			aiOperationIds: [...new Set([...copy.aiOperationIds, ...operationIds])],
 			// A server write, not an editor's: no older client to refuse, and one version for the whole build.
 			proposalSafety: "v1",
-			sessionId: `build-${run.id}`,
+			sessionId: buildSession(run.id),
 		});
 		return data;
 	} catch (error) {

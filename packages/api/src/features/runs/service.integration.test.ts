@@ -3234,7 +3234,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					"review_1",
 					{ reviewers: [review("A", "ran"), review("B", "failed")] },
 					{ code: "reviewers", answered: 1, total: 2 },
-					"1 of 2 recorded reviewers answered.",
+					"1 of 2 reviewers answered.",
 				],
 				[
 					RESUME_PACKAGE,

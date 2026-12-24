@@ -242,8 +242,9 @@ it("names the day the AI budget starts again, for every month and timezone", () 
 it.each([
 	[1, 1, "1 reviewer answered."],
 	[0, 1, "0 reviewers answered."],
-	[1, 2, "1 of 2 recorded reviewers answered."],
-	[3, 3, "3 of 3 recorded reviewers answered."],
+	[1, 2, "1 of 2 reviewers answered."],
+	[2, 3, "2 of 3 reviewers answered."],
+	[3, 3, "3 of 3 reviewers answered."],
 ])("counts %i of %i reviewers against the total only when there is more than one", (answered, total, text) => {
 	expect(summaryText({ code: "reviewers", answered, total })).toBe(text);
 });

@@ -951,9 +951,8 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			wrapped(() => {
 				throw new StepFailed("Stopped on purpose.");
 			});
-		/** One build to its end, and the copy it made. */
+		/** One build to its end, and the copy it worked on. */
 		async function buildOnce(end: "completed" | "failed" | "canceled") {
-			const before = new Set((await copiesFor("app")).map((copy) => copy.id));
 			const { id } = await start();
 			if (end === "canceled") {
 				const stop = new AbortController();
@@ -965,9 +964,11 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				await runs.cancelRun("alice", id);
 			} else await drive(id, end === "failed" ? failing() : setupOnly());
 			expect((await runOf(id)).status).toBe(end);
-			const made = (await copiesFor("app")).filter((copy) => !before.has(copy.id));
-			expect(made).toHaveLength(1);
-			return { id, copyId: made[0]?.id ?? "" };
+			// A setup that didn't finish keeps the copy it chose in its checkpoint.
+			const setup = (await setupOf(id)) as Setup & { workingCopyId?: string };
+			const copyId = setup.copyId ?? setup.workingCopyId;
+			expect((await copiesFor("app")).map((copy) => copy.id)).toContain(copyId);
+			return { id, copyId };
 		}
 		beforeEach(async () => {
 			await resume("base", 10);
@@ -975,7 +976,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 		});
 
 		it.each(["failed", "canceled"] as const)(
-			"links the finished copy in place of the one a %s build left, which stays as it was",
+			"finishes on the copy a %s build left, still linked, and clears the checks made on it",
 			async (end) => {
 				await update({ status: "applied" });
 				await getDb()
@@ -987,24 +988,174 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 					});
 				const left = await buildOnce(end);
 				expect(await card()).toMatchObject({ status: "applied", resumeId: left.copyId, sentResumeVersionId: null });
-				const before = await document(left.copyId);
 
 				const next = await buildOnce("completed");
-				expect(next.copyId).not.toBe(left.copyId);
+				expect(next.copyId).toBe(left.copyId);
+				expect(await copiesFor("app")).toHaveLength(1);
 				expect(await card()).toMatchObject({ status: "applied", resumeId: next.copyId, sentResumeVersionId: null });
 				expect(await setupOf(next.id)).toMatchObject({ baseId: "base", copyId: next.copyId, submittedId: null });
-				expect(await document(left.copyId)).toEqual(before);
 				expect(await checklist()).toEqual([2]);
 			},
 		);
 
-		it("links the newest leftover when the next build fails too, and the third build's copy after that", async () => {
+		it("works on one copy however many builds stop, and keeps it once one finishes", async () => {
 			await update({ status: "applied" });
-			for (const end of ["failed", "failed", "canceled", "completed"] as const) {
-				const { copyId } = await buildOnce(end);
+			const { copyId } = await buildOnce("failed");
+			for (const end of ["failed", "canceled", "completed"] as const) {
+				expect((await buildOnce(end)).copyId).toBe(copyId);
 				expect((await card()).resumeId).toBe(copyId);
 			}
-			expect(await copiesFor("app")).toHaveLength(4);
+			expect(await copiesFor("app")).toHaveLength(1);
+			// Finished now: later builds work beside it, as beside any delivered resume, and it never changes.
+			const delivered = await document(copyId);
+			const beside = await buildOnce("failed");
+			expect(beside.copyId).not.toBe(copyId);
+			expect((await buildOnce("completed")).copyId).toBe(beside.copyId);
+			expect(await document(copyId)).toEqual(delivered);
+			expect((await card()).resumeId).toBe(copyId);
+		});
+
+		describe("a copy that may not be the build's own any more", () => {
+			const service = async () => (await import("../resume/service")).resumeService;
+			const documents = async () => (await import("../documents/service")).documentsService;
+			const change = {
+				"edited since": async (id: string) => {
+					const data = structuredClone((await document(id))?.data ?? defaultResumeData);
+					data.basics.headline = "Edited by hand";
+					await (await service()).update({ id, userId: "alice", data, sessionId: "editor", proposalSafety: "v1" });
+				},
+				"edited and put back": async (id: string) => {
+					await change["edited since"](id);
+					const data = structuredClone((await document("base"))?.data ?? defaultResumeData);
+					await (await service()).update({ id, userId: "alice", data, sessionId: "editor", proposalSafety: "v1" });
+				},
+				renamed: async (id: string) => (await service()).update({ id, userId: "alice", name: "The one I sent" }),
+				"given its own length": async (id: string) => (await service()).update({ id, userId: "alice", resumePages: 1 }),
+				locked: async (id: string) => (await service()).setLocked({ id, userId: "alice", isLocked: true }),
+				public: async (id: string) => (await service()).update({ id, userId: "alice", isPublic: true }),
+				"private again after it was public": async (id: string) => {
+					await change.public(id);
+					await (await service()).update({ id, userId: "alice", isPublic: false });
+				},
+				"sent as the submitted resume": async () => update({ status: "applied" }),
+				"in the trash": async (id: string) => (await documents()).trash({ type: "resume", id, userId: "alice" }),
+				"back from the trash": async (id: string) => {
+					await change["in the trash"](id);
+					await (await documents()).restore({ type: "resume", id, userId: "alice" });
+				},
+				"saved as a named version": async (id: string) =>
+					(await service()).versions.create({ resumeId: id, userId: "alice", name: "Keep this" }),
+				"linked to another job": async (id: string) => application("other", { resumeId: id }),
+				"sent to someone to read": async (id: string) =>
+					getDb().insert(tables.feedbackLink).values({
+						userId: "alice",
+						resumeId: id,
+						label: "A made-up friend",
+						snapshot: defaultResumeData,
+						resumeName: "Resume",
+					}),
+				// Builds before this one didn't date their writes as the copy's revision.
+				"from before builds left evidence": async (id: string) =>
+					pool.query("update resume set updated_at=updated_at + interval '7 milliseconds' where id=$1", [id]),
+				"changed with its revision kept": async (id: string) =>
+					pool.query("update resume set data=jsonb_set(data,'{basics,headline}','\"Elsewhere\"') where id=$1", [id]),
+			} satisfies Record<string, (id: string) => Promise<unknown>>;
+
+			it.each(Object.keys(change) as (keyof typeof change)[])("stays, beside a new one: %s", async (name) => {
+				const left = await buildOnce("failed");
+				await change[name](left.copyId);
+				const before = await document(left.copyId);
+				const next = await buildOnce("completed");
+				expect(next.copyId).not.toBe(left.copyId);
+				expect(await document(left.copyId)).toEqual(before);
+				expect(await copiesFor("app")).toHaveLength(2);
+			});
+
+			it.each(["link", "edit", "delivery", "publish"])(
+				"is checked again once everything is locked: %s",
+				async (what) => {
+					const left = await buildOnce("failed");
+					const { id } = await start();
+					const service = await documents();
+					const restart = service.restartBuildCopy;
+					let before: Awaited<ReturnType<typeof document>>;
+					const spy = vi.spyOn(service, "restartBuildCopy").mockImplementationOnce(async (input) => {
+						if (what === "link") await update({ resumeId: "hand" });
+						else if (what === "edit") await change["edited since"](left.copyId);
+						else if (what === "publish") await change.public(left.copyId);
+						else
+							await pool.query(
+								"with done as (update career_run set status='completed' where id=$1) update career_run_step set output=jsonb_build_object('copyId',$2::text) where run_id=$1 and key='setup'",
+								[left.id, left.copyId],
+							);
+						before = await document(left.copyId);
+						return restart(input);
+					});
+					try {
+						expect((await drive(id)).status).toBe("failed");
+						expect(spy).toHaveBeenCalledOnce();
+						expect(await document(left.copyId)).toEqual(before);
+						expect(await copiesFor("app")).toHaveLength(1);
+					} finally {
+						spy.mockRestore();
+					}
+				},
+			);
+		});
+
+		it("starts the copy again from the base as it is now: its content, design, length and name", async () => {
+			const left = await buildOnce("failed");
+			const base = structuredClone(defaultResumeData);
+			base.basics.headline = "Shortened";
+			base.metadata.typography.body.fontSize = 9;
+			const { resumeService } = await import("../resume/service");
+			await resumeService.update({ id: "base", userId: "alice", data: base, resumePages: 3, name: "Shorter" });
+			const next = await buildOnce("completed");
+			expect(next.copyId).toBe(left.copyId);
+			expect(await document(next.copyId)).toMatchObject({
+				name: "Shorter · Fictional Robotics",
+				resumePages: 3,
+				data: { basics: { headline: "Shortened" }, metadata: base.metadata },
+				applicationId: "app",
+				isPublic: false,
+			});
+			expect(await setupOf(next.id)).toMatchObject({ baseId: "base", pageTarget: 3, lengthFrom: "resume" });
+		});
+
+		it("goes back to the last base the copy was started from, not to its first", async () => {
+			await buildOnce("failed");
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({ baseResumeId: "hand" }));
+			await buildOnce("failed");
+			await career.saveResumeRules("alice", resumeRulesSchema.parse({}));
+			const next = await buildOnce("completed");
+			expect((await setupOf(next.id)).baseId).toBe("hand");
+			expect(await copiesFor("app")).toHaveLength(1);
+		});
+
+		it("goes on with the copy it took over when setup stops and is retried, unless it was edited meanwhile", async () => {
+			const left = await buildOnce("failed");
+			const again = await buildOnce("failed");
+			expect(again.copyId).toBe(left.copyId);
+			await runs.retryRun("alice", again.id, setupOnly());
+			expect((await drive(again.id)).status).toBe("completed");
+			expect((await setupOf(again.id)).copyId).toBe(left.copyId);
+
+			await application("second", { jobDescription: POSTING });
+			const build = async () => {
+				const { id } = await start("second");
+				expect((await drive(id, failing())).status).toBe("failed");
+				return id;
+			};
+			await build();
+			const id = await build();
+			const [copy] = await copiesFor("second");
+			const { resumeService } = await import("../resume/service");
+			await resumeService.update({ id: copy?.id ?? "", userId: "alice", name: "Mine now" });
+			const before = await document(copy?.id ?? "");
+			await runs.retryRun("alice", id, setupOnly());
+			expect((await drive(id)).status).toBe("failed");
+			expect(await document(copy?.id ?? "")).toEqual(before);
+			expect(await copiesFor("second")).toEqual([copy]);
 		});
 
 		it.each([
@@ -1067,14 +1218,16 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			expect((await drive(id)).status).toBe("completed");
 			expect(await setupOf(id)).toMatchObject({ baseId: "base", copyId, submittedId: null });
 			expect((await card()).resumeId).toBe(copyId);
-			expect(await copiesFor("app")).toHaveLength(2);
+			expect(await copiesFor("app")).toHaveLength(1);
 		});
 
 		it.each(["link", "leftover"])("checks the %s again once the job is locked", async (changed) => {
 			await update({ status: "applied" });
 			const left = await buildOnce("failed");
-			const { id } = await start();
+			// Renamed, so the next build makes its own copy.
 			const { resumeService } = await import("../resume/service");
+			await resumeService.update({ id: left.copyId, userId: "alice", name: "Renamed" });
+			const { id } = await start();
 			const create = resumeService.create;
 			const spy = vi.spyOn(resumeService, "create").mockImplementationOnce(async (input) => {
 				if (changed === "link") await update({ resumeId: "hand" });
@@ -1522,7 +1675,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			const server = createServer((request, response) => {
 				let body = "";
 				request.on("data", (chunk: Buffer) => (body += chunk.toString()));
-				request.on("end", () => {
+				request.on("end", async () => {
 					const check = checked(body);
 					const step = body.includes("You fit a resume draft")
 						? "fit"
@@ -1541,7 +1694,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 						(step === "review"
 							? "A made-up review.\n\nFIT: 70%\nINTERVIEW: yes"
 							: step === "fit"
-								? answers.fit()
+								? await answers.fit()
 								: step === "triage"
 									? { findings: [], edits: [] }
 									: answers[step]);
@@ -1658,34 +1811,122 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			}
 		}, 120_000);
 
-		it("delivers the second build on an applied job after the first failed, linked to the second copy", async () => {
-			const made = await seed(5);
-			const [, , , fourth, fifth] = made.long;
-			let moves: { remove: string | undefined }[] = [];
-			const stand = await standIn({
-				draft: draftReply(made),
-				fit: () => ({ moves }),
-				editor: { visual: "pass", seen: "text", rewrites: [], swap: null, changed: false },
-			});
-			try {
-				const { applicationService } = await import("../applications/service");
-				await applicationService.update({ userId: "alice", id: "app", status: "applied" });
-				const { procedures } = await import("../runs/procedures");
-				const first = await start("app", procedures);
-				expect((await drive(first.id, procedures)).status).toBe("failed");
-				const left = (await setupOf(first.id)).copyId;
-				expect((await card()).resumeId).toBe(left);
+		it.each(["saved", "applied"] as const)(
+			"leaves one copy for a %s job when Start over finishes",
+			async (status) => {
+				const made = await seed(5);
+				const [, , , fourth, fifth] = made.long;
+				let moves: { remove: string | undefined }[] = [];
+				const stand = await standIn({
+					draft: draftReply(made),
+					fit: () => ({ moves }),
+					editor: { visual: "pass", seen: "text", rewrites: [], swap: null, changed: false },
+				});
+				try {
+					const { applicationService } = await import("../applications/service");
+					if (status === "applied") await applicationService.update({ userId: "alice", id: "app", status });
+					const { procedures } = await import("../runs/procedures");
+					const first = await start("app", procedures);
+					expect((await drive(first.id, procedures)).status).toBe("failed");
+					const left = (await setupOf(first.id)).copyId;
+					expect((await card()).resumeId).toBe(left);
+					// The failed build wrote its draft on the copy, and the copy's history ends with that write.
+					const draft = async () => {
+						const [copy] = await getDb().select().from(tables.resume).where(eq(tables.resume.id, left));
+						return copy?.data.sections.experience.items[0]?.description;
+					};
+					expect(await draft()).toContain(fifth?.text);
+					const history = () =>
+						getDb()
+							.select()
+							.from(tables.resumeVersion)
+							.where(eq(tables.resumeVersion.resumeId, left))
+							.orderBy(tables.resumeVersion.createdAt);
+					expect((await history()).map(({ kind, sessionId }) => [kind, sessionId])).toEqual([
+						["created", null],
+						["auto", `build-${first.id}`],
+					]);
 
-				moves = [{ remove: fifth?.id }, { remove: fourth?.id }];
-				const second = await start("app", procedures);
-				expect(await drive(second.id, procedures)).toMatchObject({ status: "completed", error: null });
-				const { copyId } = await setupOf(second.id);
-				expect(copyId).not.toBe(left);
-				expect(await card()).toMatchObject({ status: "applied", resumeId: copyId });
-			} finally {
-				stand.close();
-			}
-		}, 120_000);
+					moves = [{ remove: fifth?.id }, { remove: fourth?.id }];
+					const second = await start("app", procedures);
+					expect(await drive(second.id, procedures)).toMatchObject({ status: "completed", error: null });
+					const { copyId } = await setupOf(second.id);
+					expect(copyId).toBe(left);
+					expect(await copiesFor("app")).toEqual([{ id: left, isLocked: false }]);
+					expect(await draft()).not.toContain(fifth?.text);
+					expect((await history()).map((version) => version.sessionId)).toContain(`build-${first.id}`);
+					expect(await card()).toMatchObject({ status, resumeId: left });
+				} finally {
+					stand.close();
+				}
+			},
+			120_000,
+		);
+
+		it.each([
+			["renamed, tagged and given its length", "before a retry"],
+			["renamed, tagged and given its length", "between two writes of the build"],
+			["shared and made private again", "before a retry"],
+			["locked and unlocked", "before a retry"],
+			["in Trash and back", "before a retry"],
+		] as const)(
+			"leaves a copy alone that was %s %s, though the build wrote on it after",
+			async (what, when) => {
+				const made = await seed(7);
+				const { resumeService } = await import("../resume/service");
+				const { documentsService } = await import("../documents/service");
+				const { procedures } = await import("../runs/procedures");
+				const copyOf = async (id: string) =>
+					(await getDb().select().from(tables.resume).where(eq(tables.resume.id, id)))[0];
+				let left = "";
+				const change = async () => {
+					const owned = { id: left, userId: "alice" };
+					if (what === "renamed, tagged and given its length")
+						await resumeService.update({ ...owned, name: "My own name", tags: ["mine"], resumePages: 1 });
+					else if (what === "shared and made private again")
+						for (const isPublic of [true, false]) await resumeService.update({ ...owned, isPublic });
+					else if (what === "locked and unlocked")
+						for (const isLocked of [true, false]) await resumeService.setLocked({ ...owned, isLocked });
+					else {
+						await documentsService.trash({ type: "resume", ...owned });
+						await documentsService.restore({ type: "resume", ...owned });
+					}
+				};
+				let fits = 0;
+				const stand = await standIn({
+					draft: draftReply(made),
+					fit: async () => {
+						if (when === "before a retry" || fits++) return { moves: [] };
+						left = (await copiesFor("app"))[0]?.id ?? "";
+						await change();
+						return { moves: [{ remove: made.long[6]?.id }] };
+					},
+					editor: {},
+				});
+				try {
+					const first = await start("app", procedures);
+					expect((await drive(first.id, procedures)).status).toBe("failed");
+					left = (await setupOf(first.id)).copyId;
+					if (when === "before a retry") {
+						await change();
+						const changed = await copyOf(left);
+						await runs.retryRun("alice", first.id, procedures);
+						expect((await drive(first.id, procedures)).status).toBe("failed");
+						// The retry wrote on it again, which must not hide the change.
+						expect((await copyOf(left))?.updatedAt).not.toEqual(changed?.updatedAt);
+					} else expect(await copyOf(left)).toMatchObject({ name: "My own name", tags: ["mine"], resumePages: 1 });
+					const before = await copyOf(left);
+					const second = await start("app", procedures);
+					await drive(second.id, procedures);
+					expect((await setupOf(second.id)).copyId).not.toBe(left);
+					expect(await copyOf(left)).toEqual(before);
+					expect(await copiesFor("app")).toHaveLength(2);
+				} finally {
+					stand.close();
+				}
+			},
+			120_000,
+		);
 
 		it("fails the run when the writer finds nothing to remove from a resume that's too long, saying what to do", async () => {
 			const made = await seed(7);
@@ -2020,9 +2261,9 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				expect(await baseOf()).toBe(
 					{ rules: "chosen", linked: "linked", relinked: "picked", "source gone": "latest" }[choice],
 				);
-				// The new build made its own copy, and the failed one's stays, unlocked.
+				// The new build works on the failed one's copy. A job linked to another resume since keeps the two apart.
 				const copies = await copiesFor("app");
-				expect(copies).toHaveLength(2);
+				expect(copies).toHaveLength(choice === "relinked" ? 2 : 1);
 				expect(copies).toContainEqual({ id: left?.id, isLocked: false });
 			},
 		);

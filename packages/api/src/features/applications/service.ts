@@ -858,7 +858,7 @@ async function resetResumeChecklist(tx: DbOrTx, current: ApplicationRow, resumeI
 }
 
 export const applicationService = {
-	/** Worker only. The claim owns the job lock and the working copy was inserted in this transaction. */
+	/** Worker only. The claim owns the job lock and the working copy was made or started again in this transaction. */
 	selectBuildCopy: async (tx: DbOrTx, userId: string, id: string, resumeId: string) => {
 		const [current] = await tx
 			.select()
@@ -873,8 +873,9 @@ export const applicationService = {
 			.where(and(eq(schema.application.id, id), activeApplications(userId)))
 			.returning();
 		if (!updated) throw new ORPCError("NOT_FOUND");
-		// Past Saved, the build replaced the copy an unfinished one left, so the checks made on that copy go too.
-		if (current.status !== "saved" && current.resumeId) await clearResumeChecks(tx, current);
+		// The build replaced the copy an unfinished one left, or what was on it, so the checks made on that copy go too.
+		if (current.resumeId === resumeId || (current.status !== "saved" && current.resumeId))
+			await clearResumeChecks(tx, current);
 		else await resetResumeChecklist(tx, current, resumeId);
 		await linkApplicationDirectory(tx, updated);
 	},

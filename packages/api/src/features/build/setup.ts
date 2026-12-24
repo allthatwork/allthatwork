@@ -19,7 +19,16 @@ import { resumeService } from "../resume/service";
 import { writeVersion } from "../resume/version-history";
 import { needsInput, StepFailed } from "../runs/procedure";
 import { webAccessService } from "../web-access/credentials";
-import { copyIdOf, leftByBuild, lockCopy, matchesCopy, protectedResumeId } from "./copy-link";
+import {
+	buildSession,
+	copyIdOf,
+	isBuildsOwn,
+	leftByBuild,
+	lockCopy,
+	matchesCopy,
+	ownLeftover,
+	protectedResumeId,
+} from "./copy-link";
 import { RetryBuildError } from "./errors";
 import { postingReply } from "./posting-reply";
 import { COPY_PUBLIC, COPY_GONE, PASTE_POSTING, RESUME_PACKAGE } from "./procedure";
@@ -186,8 +195,9 @@ async function lastBuildCopy(userId: string, applicationId: string, runId: strin
 
 /**
  * The run's one copy and the resume it was made from. In order: the copy this run already made (setup started
- * again); the last build's copy while it is private and live, unlocked again (a rebuild); else a new copy of the base, chosen as
- * the resume rules' base, the resume linked to the card unless it was made for this application (for the copy a failed
+ * again); the last build's copy while it is private and live, unlocked again (a rebuild); else a copy of the base, in
+ * place of the one an unfinished build left while that is still its own (`isBuildsOwn`), or a new one. The base is chosen
+ * as the resume rules' base, the resume linked to the card unless it was made for this application (for the copy a failed
  * build left linked, the resume that copy was made from), or the most recently updated live resume not made for any
  * application.
  */
@@ -216,6 +226,25 @@ async function resumeCopy(
 	const copyId = copyIdOf(runId);
 	const { original, submittedId, rememberSelection } = checkpoint;
 	const copyOf = async (baseId: string) => {
+		const left = await ownLeftover(db, userId, application, submittedId);
+		if (left && left !== baseId) {
+			await rememberSelection(left);
+			const lockJob = lockCopy(lockRun, application.id, { copyId: left, submittedId });
+			await documentsService.restartBuildCopy({
+				userId,
+				resumeId: baseId,
+				applicationId: application.id,
+				copyId: left,
+				sessionId: buildSession(runId),
+				lockRun: async (tx, owner) => {
+					const check = await lockJob(tx, owner);
+					if (!(await isBuildsOwn(tx, owner, application.id, left))) throw new StepFailed(COPY_GONE);
+					return check;
+				},
+			});
+			return { baseId, copyId: left };
+		}
+		await rememberSelection(copyId);
 		try {
 			await documentsService.createBuildCopy({
 				userId,
@@ -266,7 +295,6 @@ async function resumeCopy(
 		// to the published resume if the old source is gone.
 		if (previous.isPublic) {
 			const source = resumes.find((resume) => resume.id === last.baseId);
-			await rememberSelection(copyId);
 			return copyOf(source && live(source) ? source.id : previous.id);
 		}
 		await rememberSelection(last.copyId);
@@ -313,7 +341,6 @@ async function resumeCopy(
 		linkedSource ??
 		(await latestPlainResumeId(userId));
 	if (!baseId) throw new StepFailed("Create a resume for the build to start from.");
-	await rememberSelection(copyId);
 	return copyOf(baseId);
 }
 
@@ -356,8 +383,8 @@ export async function setup({ run, signal, lockRun, input }: StepContext) {
 	]);
 	if (!pages) throw new RetryBuildError("The resume copy is gone.");
 	// The base the draft and every later step read instead of reading it again. On a first build it is the copy setup
-	// just made, so nothing can change between the copy and this snapshot; on a rebuild that reuses the last build's copy
-	// it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
+	// just made, so nothing can change between the copy and this snapshot; on a copy an earlier build made, finished or
+	// not, it is the base as it is now (the copy once the base is gone), so the draft never starts from an earlier package.
 	// Read through the resume data schema, so an entry saved in an older shape comes out in today's.
 	const reused = copyId !== copyIdOf(run.id);
 	const source =
