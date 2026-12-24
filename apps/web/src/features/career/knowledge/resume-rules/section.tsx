@@ -99,8 +99,10 @@ function StartFrom({ store, baseId }: StartFromProps) {
 		enabled: baseId !== null && library.data !== undefined && !listed,
 	});
 	const base = listed ?? archive.data?.find((document) => document.type === "resume" && document.id === baseId);
-	const gone =
-		baseId !== null && library.data && archive.data && !base ? baseId : baseId === null ? store.lostBase : null;
+	// One brought back from Trash isn't gone, though the rules may no longer name it.
+	const lost = library.data && !resumes.some((resume) => resume.id === store.lostBase) ? store.lostBase : null;
+	const missing = library.data && archive.data && !base ? baseId : null;
+	const gone = baseId === null ? lost : missing;
 	const trash = useQuery({
 		...orpc.documents.list.queryOptions({ input: { trashed: true } }),
 		enabled: gone !== null,

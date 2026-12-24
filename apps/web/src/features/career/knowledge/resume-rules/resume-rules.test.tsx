@@ -460,6 +460,20 @@ describe("Start from", () => {
 	});
 });
 
+describe("a resume brought back from Trash", () => {
+	it("isn't called gone, though the choice was cleared by a save", async () => {
+		await open(EVERYTHING);
+		put("platform", "trashed");
+		leaveField(lastPage(), "70");
+		await screen.findByText(/^“Platform resume” is in Trash/);
+		await settled();
+		server.resumes = server.resumes.map(({ state: _state, ...resume }) => resume);
+		await act(() => queryClient.invalidateQueries());
+		await waitFor(() => expect(screen.queryByText(/^“Platform resume” is in Trash|was deleted/)).toBeNull());
+		expect(startFrom()).toHaveTextContent("Dorel chooses");
+	});
+});
+
 describe("a save never loses a rule", () => {
 	it("while the rules are loading: there is nothing to edit, and leaving saves nothing", async () => {
 		server.rules = EVERYTHING;

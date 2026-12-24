@@ -64,7 +64,10 @@ export function useResumeRules() {
 	};
 	const adopt = (stored: ResumeRules) => {
 		const before = held.current.stored?.baseResumeId;
-		hold({ stored, ...(before && !stored.baseResumeId ? { lostBase: before } : {}) });
+		const lost = before && !stored.baseResumeId ? before : null;
+		hold({ stored, ...(lost ? { lostBase: lost } : {}) });
+		// The page's own list of resumes may still have the one that went.
+		if (lost) void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
 	};
 	useLayoutEffect(() => {
 		if (query.data) adopt(query.data);
