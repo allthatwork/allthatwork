@@ -5,7 +5,7 @@ import fc from "fast-check";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { fixture } from "../../test-build";
 import { FIT_MOVES_MAX } from "./limits";
-import { applyEditorChanges, applyMoves, citedFacts, withUniqueBulletIds } from "./moves";
+import { applyEditorChanges, applyMoves, citedFacts, draftView, withUniqueBulletIds } from "./moves";
 
 // A made-up draft: one experience item with a role, and one project.
 const draft = (): Draft => ({
@@ -44,6 +44,22 @@ describe("withUniqueBulletIds", () => {
 		expect(unique.experience[0]?.bullets[0]?.id).toBe("b1");
 		expect(unique.experience[0]?.roles[0]?.bullets.map((bullet) => bullet.id)).toEqual(["b1-2", "b3"]);
 		expect(JSON.stringify(unique).replace("b1-2", "b1")).toBe(JSON.stringify(repeated));
+	});
+});
+
+describe("draftView", () => {
+	it("gives each entry's own link, and none for a project the base doesn't have", () => {
+		const { base, draft } = fixture(0);
+		const linked = structuredClone(base);
+		const items = [...linked.sections.experience.items, ...linked.sections.projects.items];
+		for (const item of items) item.website.url = `https://example.com/${item.id}`;
+		const view = draftView(
+			{ ...draft, projects: [...draft.projects, { id: "new", name: "New", bullets: [] }] },
+			linked,
+		);
+		const link = (item: { id: string }) => `https://example.com/${item.id}`;
+		expect(view.experience.map((item) => item.url)).toEqual(draft.experience.map(link));
+		expect(view.projects.map((item) => item.url)).toEqual([...draft.projects.map(link), ""]);
 	});
 });
 

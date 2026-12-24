@@ -19,18 +19,21 @@ describe("the copy a build writes", () => {
 		expect(projects(before)).toEqual(names);
 	});
 
-	it.each([
-		["a new run", setup, setup],
-		["a run set up before the draft's order was printed", before, before],
-	])("still matches what was reviewed in %s", (_name, wrote, read) => {
-		const fit = { draft, metadata: base.metadata, sha256: "pdf" } as FitOutput;
-		const outputs = {
-			setup: read,
-			fit_editor: fit,
-			review_1: { sha256: "pdf" },
-			triage_1: { skipped: "made up" },
-			review_2: { skipped: "made up" },
-		} as unknown as NoteOutputs;
-		expect(matchesReviewedData(fittedData(wrote, draft, base.metadata), outputs)).toBe(true);
+	it("still matches what the reviewers of a run set up before that read", () => {
+		// The copy as such a run wrote it: the base's order, whatever the draft's.
+		const now = fittedData(setup, draft, base.metadata);
+		const { projects: section } = now.sections;
+		const items = section.items.toSorted((a, b) => names.indexOf(a.name) - names.indexOf(b.name));
+		const wrote = { ...now, sections: { ...now.sections, projects: { ...section, items } } };
+		const matches = (of: typeof setup) =>
+			matchesReviewedData(wrote, {
+				setup: of,
+				fit_editor: { draft, metadata: base.metadata, sha256: "pdf" } as FitOutput,
+				review_1: { sha256: "pdf" },
+				triage_1: { skipped: "made up" },
+				review_2: { skipped: "made up" },
+			} as unknown as NoteOutputs);
+		expect(matches(before)).toBe(true);
+		expect(matches(setup)).toBe(false);
 	});
 });

@@ -22,7 +22,8 @@ const skillKey = (name: string) => name.trim().toLowerCase();
  * it: an item's or a role's company, position, period, dates, location and link are never read from the draft, and
  * the draft can't add an experience item or a role. A role the draft leaves out is dropped. Jobs and roles keep the
  * base's order. The shown projects print in the draft's, the hidden ones after them; with `projectOrder: "base"` they
- * keep the base's, the new ones last, as builds did before.
+ * keep the base's, the new ones last, and a skill the base has keeps the base's capitals in its name, as builds did
+ * before.
  */
 export function applyDraft(
 	base: ResumeData,
@@ -95,7 +96,7 @@ export function applyDraft(
 					...[...drafted.values()].map(({ name, keywords }) => {
 						const known = skills.get(skillKey(name));
 						return known
-							? { ...known, hidden: false, keywords }
+							? { ...known, name: projectOrder === "draft" ? name : known.name, hidden: false, keywords }
 							: {
 									id: stableId(`build-skill:${skillKey(name)}`),
 									hidden: false,

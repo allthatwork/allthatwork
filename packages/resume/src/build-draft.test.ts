@@ -28,7 +28,7 @@ const draft = (values: Record<string, unknown> = {}) =>
 			},
 		],
 		skills: [
-			{ name: "unreal engine", keywords: ["C++", "Gameplay Ability System"] },
+			{ name: "Unreal Engine", keywords: ["C++", "Gameplay Ability System"] },
 			{ name: "Rust", keywords: ["Bevy"] },
 			{ name: "Rust", keywords: ["twice"] },
 		],
@@ -127,6 +127,17 @@ describe("applyDraft", () => {
 		expect(items[1]).toMatchObject({ name: "Rust", keywords: ["Bevy"], hidden: false, level: 0, icon: "" });
 		expect(items.slice(2).every((item) => item.hidden)).toBe(true);
 		expect(new Set(items.map((item) => item.id)).size).toBe(items.length);
+	});
+
+	it("prints a known skill's name as the draft writes it, or as the base has it in a run from before that", () => {
+		const lower: ResumeData = structuredClone(base);
+		const [known] = lower.sections.skills.items;
+		if (!known) throw new Error("The sample resume changed");
+		known.name = "dashboards";
+		const written = draft({ skills: [{ name: "Dashboards", keywords: ["Charts"] }] });
+		const first = (data: ResumeData) => data.sections.skills.items[0];
+		expect(first(applyDraft(lower, written))).toEqual({ ...known, name: "Dashboards", keywords: ["Charts"] });
+		expect(first(applyDraft(lower, written, { projectOrder: "base" }))?.name).toBe("dashboards");
 	});
 
 	it("writes a role's bullets into the role, and drops a role the draft leaves out", () => {
