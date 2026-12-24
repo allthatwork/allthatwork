@@ -230,8 +230,8 @@ export const env = createEnv({
 		AI_MONTHLY_BUDGET_USD: z.coerce.number().positive().optional(),
 		AI_INPUT_USD_PER_MILLION: z.coerce.number().positive().optional(),
 		AI_OUTPUT_USD_PER_MILLION: z.coerce.number().positive().optional(),
-		// The Assistant's per-step and whole-run deadlines; raise them for slow local inference. Node's fetch gives up on a
-		// provider that sends nothing for 300 seconds, and the documented proxies wait as long, so a step can't usefully exceed it.
+		// The Assistant's per-step and whole-run deadlines; raise them for slow local inference. The documented
+		// proxies wait 300 seconds for streamed data, so a step can't usefully exceed it.
 		AI_AGENT_STEP_TIMEOUT_MS: z.coerce.number().int().positive().max(300_000).default(120_000),
 		AI_AGENT_RUN_TIMEOUT_MS: z.coerce.number().int().positive().max(MAX_AGENT_RUN_TIMEOUT_MS).default(240_000),
 
