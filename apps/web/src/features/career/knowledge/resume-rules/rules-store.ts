@@ -23,7 +23,8 @@ export type RuleSetting = Exclude<RuleKey, RuleList>;
 export type Row<T> = {
 	readonly id: string;
 	readonly value: T;
-	/** Kept in its place, for Undo. */ readonly removed?: true;
+	/** Kept in its place, for Undo. */
+	readonly removed?: true;
 };
 type Shown = { readonly [K in RuleKey]: K extends RuleList ? readonly Row<RuleItem<K>>[] : ResumeRules[K] };
 
@@ -117,16 +118,14 @@ export function createRulesStore(api: RulesApi) {
 		attempt = null;
 		set({ stored, shown: shown as Shown, blocked, lostBase });
 	};
-	const settle = async (stored: ResumeRules) => {
+	const settle = (stored: ResumeRules) => {
 		load(stored);
-		await api.onStored(stored);
+		return api.onStored(stored);
 	};
 
 	/** Drops this screen's version of a setting or list and shows the stored one. */
 	const discard = (key: RuleKey) => {
-		if (!state.stored || !state.shown) return;
-		if (attempt) attempt.keys = attempt.keys.filter((other) => other !== key);
-		set({ shown: { ...state.shown, [key]: show(state.stored, key) } });
+		if (state.stored && state.shown) set({ shown: { ...state.shown, [key]: show(state.stored, key) } });
 	};
 
 	/** Sent on its own, this one was still refused. A newer version on screen gets its own try. */
@@ -191,15 +190,12 @@ export function createRulesStore(api: RulesApi) {
 		set({ shown: { ...state.shown, [key]: value }, blocked });
 		void save();
 	};
-	const rowsOf = <K extends RuleList>(list: K) => (state.shown?.[list] ?? []) as readonly Row<RuleItem<K>>[];
-	const rowOf = (list: RuleList, id: string) => present<unknown>(rowsOf(list)).find((row) => row.id === id);
-	const isFull = (list: RuleList) => present<unknown>(rowsOf(list)).length >= RULE_LIMITS[list];
+	const rowsOf = (list: RuleList): readonly Row<unknown>[] => state.shown?.[list] ?? [];
+	const rowOf = (list: RuleList, id: string) => present(rowsOf(list)).find((row) => row.id === id);
+	const isFull = (list: RuleList) => present(rowsOf(list)).length >= RULE_LIMITS[list];
 	const swap = (list: RuleList, next: Row<unknown>) => {
-		const rows: readonly Row<unknown>[] = rowsOf(list);
-		edit(
-			list,
-			rows.map((row) => (row.id === next.id ? next : row)),
-		);
+		const rows = rowsOf(list).map((row) => (row.id === next.id ? next : row));
+		edit(list, rows);
 	};
 
 	return {
@@ -246,11 +242,10 @@ export function createRulesStore(api: RulesApi) {
 		},
 		/** Puts a row in the place of another one. */
 		move: (list: RuleList, id: string, to: string) => {
-			const moving = rowOf(list, id);
-			if (id === to || !moving || !rowOf(list, to)) return;
-			const rows: readonly Row<unknown>[] = rowsOf(list);
+			const rows = rowsOf(list);
 			const target = rows.findIndex((row) => row.id === to);
-			edit(list, rows.filter((row) => row !== moving).toSpliced(target, 0, moving));
+			const moving = rowOf(list, id);
+			if (moving && target >= 0) edit(list, rows.filter((row) => row !== moving).toSpliced(target, 0, moving));
 		},
 	};
 }
