@@ -1,4 +1,5 @@
 import type { SaveState } from "../save-status";
+import type { ResumeRules as ServerRules } from "@reactive-resume/schema/resume-rules";
 import { t } from "@lingui/core/macro";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouteContext } from "@tanstack/react-router";
@@ -10,7 +11,7 @@ import { getAccountGeneration } from "@/libs/auth/clear-account-data";
 import { toastError } from "@/libs/error-message";
 import { client, orpc } from "@/libs/orpc/client";
 
-/** Saves run one after another, also when the page was left and opened again. */
+/** Saves and the reads between them run one after another, also when the page was left and opened again. */
 let queue: Promise<unknown> = Promise.resolve();
 function inTurn<T>(task: () => Promise<T>) {
 	const turn = queue.then(task);
@@ -37,10 +38,21 @@ export function useResumeRules() {
 			return result;
 		}
 		const queryKey = orpc.career.resumeRules.queryKey();
+		/** Within the turn that found out, so an older set never lands on a newer one. */
+		const publish = (rules: ServerRules) =>
+			forOwner(async () => {
+				// A background read that started earlier would put an older copy back.
+				await queryClient.cancelQueries({ queryKey });
+				queryClient.setQueryData(queryKey, rules);
+				return rules;
+			});
 		const store = createRulesStore({
-			read: () => forOwner(() => client.career.resumeRules(undefined, options)),
+			read: () => inTurn(async () => publish(await forOwner(() => client.career.resumeRules(undefined, options)))),
 			save: (rules, expected) =>
-				inTurn(() => forOwner(() => client.career.saveResumeRules({ ...rules, expected }, options))),
+				inTurn(async () => {
+					await forOwner(() => client.career.saveResumeRules({ ...rules, expected }, options));
+					return publish(rules);
+				}),
 			isGone: (id) =>
 				forOwner(async () => {
 					const lists = await Promise.all([
@@ -49,12 +61,6 @@ export function useResumeRules() {
 					]);
 					void queryClient.invalidateQueries({ queryKey: orpc.documents.list.key() });
 					return !lists.flat().some((document) => document.type === "resume" && document.id === id);
-				}),
-			onStored: (rules) =>
-				forOwner(async () => {
-					// A read that started earlier would put an older copy back.
-					await queryClient.cancelQueries({ queryKey });
-					queryClient.setQueryData(queryKey, rules);
 				}),
 			onFailed: (error) => {
 				if (generation === getAccountGeneration()) toastError(error, t`Couldn't save your resume rules. Try again.`);

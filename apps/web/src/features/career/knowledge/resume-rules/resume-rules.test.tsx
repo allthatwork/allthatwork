@@ -771,6 +771,37 @@ describe("what broke the second version", () => {
 	});
 });
 
+describe("what the third review found", () => {
+	it("H2: keeps what the page stored since when a conflict's read from before is slow", async () => {
+		const { leave, back } = await open({ notes: ["A", "B"] });
+		await sheet(RULES);
+		server.rules = { notes: ["A", "B", "X"] };
+		let answer = () => {};
+		server.read.mockImplementationOnce(async () => {
+			const rules = await readRules();
+			await new Promise<void>((resolve) => (answer = resolve));
+			return rules;
+		});
+		press("Remove B");
+		await waitFor(() => expect(server.read).toHaveBeenCalledTimes(2));
+		leave();
+		back();
+		await screen.findByRole("button", { name: /^Never claim/ });
+		await act(async () => void queryClient.invalidateQueries({ queryKey: ["resumeRules"] }));
+		await sheet(RULES);
+		expect(rowTitles()).toEqual(["A", "B", "X"]);
+		press("Add rule");
+		write("Rule", "C");
+		press("Done");
+		await act(async () => {});
+		answer();
+		await waitFor(() => expect(stored().notes).toEqual(["A", "B", "X", "C"]));
+		await settled();
+		expect(rowTitles()).toEqual(["A", "B", "X", "C"]);
+		expect(queryClient.getQueryData(["resumeRules"])).toEqual(await readRules());
+	});
+});
+
 describe("a save never loses a rule", () => {
 	it("while the rules are loading: there is nothing to edit, and leaving saves nothing", async () => {
 		server.rules = EVERYTHING;

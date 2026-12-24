@@ -10,7 +10,8 @@ const DEFAULTS = resumeRulesSchema.parse({});
 const KEYS = resumeRulesSchema.keyof().options;
 const json = (value: unknown) => JSON.stringify(value);
 
-type Fate = "answered" | "answer lost" | "never arrived";
+/** "too late": the client gives up before the server commits, which it still does. */
+type Fate = "answered" | "answer lost" | "never arrived" | "too late";
 
 /** The stored set, replaced as the API replaces it. `step` is where a request waits on its way there and back. */
 function createServer(initial: Partial<ResumeRules>, step: () => Promise<void> = () => Promise.resolve()) {
@@ -20,17 +21,30 @@ function createServer(initial: Partial<ResumeRules>, step: () => Promise<void> =
 		/** What happens to the next requests. */
 		fates: [] as Fate[],
 		saves: 0,
+		/** The save that has the account's lock. The next one waits for it; reads don't. */
+		lock: Promise.resolve() as Promise<unknown>,
+		late: 0,
 		/** What a read returns: a base resume in Trash reads as none. */
 		now: () => {
 			const rules = structuredClone(server.rules);
 			return { ...rules, baseResumeId: server.trashed.has(rules.baseResumeId ?? "") ? null : rules.baseResumeId };
 		},
-		request: async <T>(act: () => T) => {
+		request: async <T>(act: () => T, isSave = false) => {
 			const fate = server.fates.shift() ?? "answered";
 			await step();
 			if (fate === "never arrived") throw new Error("Offline");
+			if (isSave && fate === "too late") {
+				server.late++;
+				server.lock = server.lock
+					.then(step)
+					.then(act)
+					.catch(() => undefined)
+					.finally(() => server.late--);
+				throw new Error("Offline");
+			}
 			let answer: () => T;
 			try {
+				if (isSave) await server.lock;
 				const result = act();
 				answer = () => result;
 			} catch (error) {
@@ -39,7 +53,7 @@ function createServer(initial: Partial<ResumeRules>, step: () => Promise<void> =
 				};
 			}
 			await step();
-			if (fate === "answer lost") throw new Error("Offline");
+			if (fate === "answer lost" || fate === "too late") throw new Error("Offline");
 			return answer();
 		},
 		read: () => server.request(server.now),
@@ -51,7 +65,7 @@ function createServer(initial: Partial<ResumeRules>, step: () => Promise<void> =
 				if (!next.success || server.trashed.has(rules.baseResumeId ?? "")) throw new ORPCError("BAD_REQUEST");
 				server.rules = structuredClone(next.data);
 				landed();
-			}),
+			}, true),
 	};
 	return server;
 }
@@ -67,7 +81,6 @@ async function open(server: Server) {
 		read: () => server.read(),
 		save: (rules, expected) => server.save(rules, expected),
 		isGone: async (id) => server.trashed.has(id),
-		onStored: async () => {},
 		onFailed: () => heard.failed++,
 		onBaseRefused: () => heard.baseRefused++,
 		onBlocked: () => heard.blocked++,
@@ -239,6 +252,81 @@ describe("the rules store", () => {
 	});
 });
 
+describe("a save whose end this screen can't be sure of", () => {
+	/** A server whose requests wait until they're let go, one step at a time. */
+	const held = async (initial: Partial<ResumeRules>) => {
+		const requests: (() => void)[] = [];
+		const server = createServer(initial, () => new Promise((resolve) => requests.push(resolve)));
+		const next = async (index = 0) => {
+			requests.splice(index, 1)[0]?.();
+			await settle();
+		};
+		const drain = async () => {
+			while (requests.length > 0) await next();
+		};
+		return { server, next, drain };
+	};
+
+	it("H1: doesn't take another screen's same change for its own after a conflict", async () => {
+		const { server, drain } = await held({ notes: ["A", "B"] });
+		const { store, id, values, heard } = await open(server);
+		const removed = id("notes", 1);
+		store.remove("notes", removed);
+		server.rules = { ...server.rules, notes: ["A"] };
+		store.restore("notes", removed);
+		await drain();
+		expect(server.rules.notes).toEqual(["A"]);
+		expect(values("notes")).toEqual(["A", "B"]);
+		expect([...store.get().blocked]).toEqual([["notes", null]]);
+		expect(heard).toMatchObject({ failed: 0, blocked: 1 });
+	});
+
+	it("H1: settles quietly when two screens made the same change", async () => {
+		const { server, drain } = await held({ notes: ["A", "B"] });
+		const { store, id, heard } = await open(server);
+		store.remove("notes", id("notes", 1));
+		server.rules = { ...server.rules, notes: ["A"] };
+		await drain();
+		expect(server.saves).toBe(1);
+		expect(store.get()).toMatchObject({ failed: false, saving: false, stored: server.rules });
+		expect(store.get().blocked.size).toBe(0);
+		expect(heard).toEqual({ failed: 0, baseRefused: 0, blocked: 0 });
+	});
+
+	it("H3: stores an Undo though the removal it undoes is committed after the connection dropped", async () => {
+		const { server, next, drain } = await held({ notes: ["A", "B"] });
+		const { store, id, values } = await open(server);
+		server.fates = ["too late"];
+		const removed = id("notes", 1);
+		store.remove("notes", removed);
+		await next();
+		expect(store.get().failed).toBe(true);
+		store.restore("notes", removed);
+		// The read goes there and back before the removal is committed.
+		await next(1);
+		await next(1);
+		await drain();
+		expect(values("notes")).toEqual(["A", "B"]);
+		expect(server.rules.notes).toEqual(["A", "B"]);
+		expect(store.get()).toMatchObject({ failed: false, saving: false, stored: server.rules });
+		expect(store.get().blocked.size).toBe(0);
+	});
+
+	it("H3: asks only once when the lost save never arrived", async () => {
+		const server = createServer({ notes: ["A", "B"] });
+		const { store, id } = await open(server);
+		server.fates = ["never arrived"];
+		const removed = id("notes", 1);
+		store.remove("notes", removed);
+		await settle();
+		store.restore("notes", removed);
+		await settle();
+		expect(server.saves).toBe(1);
+		expect(server.rules.notes).toEqual(["A", "B"]);
+		expect(store.get()).toMatchObject({ failed: false, saving: false });
+	});
+});
+
 // Two screens and an agent on one stored set, in any order. Requests wait on their way to the server and back until a
 // step lets one go on, so anything can happen in between. Each screen has a user who keeps their own account of what
 // they did, and every write is held against it.
@@ -308,7 +396,7 @@ const step: fc.Arbitrary<Step> = fc.oneof(
 		weight: 2,
 		arbitrary: fc.record({
 			does: fc.constant("network" as const),
-			fate: fc.constantFrom<Fate>("answer lost", "never arrived"),
+			fate: fc.constantFrom<Fate>("answer lost", "never arrived", "too late"),
 		}),
 	},
 );
@@ -337,26 +425,34 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 	const moved = new Set<List>();
 	/** What is stored as far as this screen can know: its last write that landed, or its last read. */
 	let known = server.now();
-	let attempt: { from: ResumeRules; sent: ResumeRules; owed: typeof owed; hasLanded: boolean } | null = null;
+	type Attempt = { from: ResumeRules; sent: ResumeRules; owed: typeof owed; hasLanded: boolean };
+	/** The writes that may have landed, or may still. */
+	let attempts: Attempt[] = [];
 
-	const owe = (name: List, rule: string, count: number) => {
-		const left = (owed[name].get(rule) ?? 0) + count;
-		if (left === 0) owed[name].delete(rule);
-		else owed[name].set(rule, left);
+	const owe = (name: List, rule: string, count: number, account = owed) => {
+		const left = (account[name].get(rule) ?? 0) + count;
+		if (left === 0) account[name].delete(rule);
+		else account[name].set(rule, left);
 	};
-	const pay = (name: List, from: ResumeRules, to: ResumeRules, sign: 1 | -1) => {
-		for (const [rule, count] of difference(from[name], to[name])) owe(name, rule, -count * sign);
+	const pay = (name: List, from: ResumeRules, to: ResumeRules, sign: 1 | -1, account = owed) => {
+		for (const [rule, count] of difference(from[name], to[name])) owe(name, rule, -count * sign, account);
 	};
 
-	const landed = () => {
+	const landed = (attempt: Attempt) => {
+		const { from } = attempt;
 		const now = server.now();
+		// An earlier one had landed, and all of it was put back before this screen could see it: that is still to be done.
+		const undone = attempts.find((other) => other !== attempt && other.hasLanded);
+		if (undone)
+			for (const name of LISTS)
+				for (const account of [owed, attempt.owed]) pay(name, undone.from, undone.sent, -1, account);
 		for (const key of KEYS) {
-			if (json(now[key]) === json(known[key])) continue;
+			if (json(now[key]) === json(from[key])) continue;
 			if (key === "lastPageFill" || key === "baseResumeId") {
 				if (!chosen[key].has(json(now[key]))) problems.push(`set ${key} to ${json(now[key])}, which nobody chose`);
 			} else if (isList(key)) {
-				for (const [rule, count] of difference(known[key], now[key])) {
-					const expected = attempt?.owed[key].get(rule) ?? 0;
+				for (const [rule, count] of difference(from[key], now[key])) {
+					const expected = attempt.owed[key].get(rule) ?? 0;
 					if (Math.sign(count) !== Math.sign(expected) || Math.abs(count) > Math.abs(expected))
 						problems.push(`${count} of ${rule} in ${key}, where its user made it ${expected}`);
 				}
@@ -364,51 +460,57 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 				const isOne = (rules: string[], rule: string) => rules.filter((other) => other === rule).length === 1;
 				const only = (rules: string[], others: string[]) =>
 					rules.filter((rule) => isOne(rules, rule) && isOne(others, rule));
-				const [before, after] = [known[key].map(json), now[key].map(json)];
+				const [before, after] = [from[key].map(json), now[key].map(json)];
 				if (!moved.has(key) && json(only(before, after)) !== json(only(after, before)))
 					problems.push(`reordered ${key}`);
-				pay(key, known, now, 1);
+				pay(key, from, now, 1);
 			} else problems.push(`changed ${key}, which has no edits here`);
 		}
-		if (attempt) attempt = { ...attempt, from: known, sent: now, hasLanded: true };
+		attempt.hasLanded = true;
 		known = now;
 		onChange();
 	};
 
-	/** A read answers whether the last save without an answer went through. */
-	const learn = (rules: ResumeRules) => {
+	/** A read answers whether a save without an answer went through. */
+	const learn = (rules: ResumeRules, landedOne: Attempt | undefined) => {
+		// Answered before a late save landed: it says nothing about that one.
+		if (!landedOne && attempts.some((attempt) => attempt.hasLanded)) return;
 		for (const name of LISTS) {
-			if (attempt && json(attempt.from[name]) !== json(attempt.sent[name])) {
-				// Back to how it was: nobody can tell that from a save that never arrived, so it's still to be done.
-				if (attempt.hasLanded && json(rules[name]) === json(attempt.from[name]))
-					pay(name, attempt.from, attempt.sent, -1);
-				if (!attempt.hasLanded && json(rules[name]) === json(attempt.sent[name]))
-					pay(name, attempt.from, attempt.sent, 1);
-			}
+			const is = (other: ResumeRules) => json(rules[name]) === json(other[name]);
+			const changed = attempts.filter(({ from, sent }) => json(from[name]) !== json(sent[name]));
+			// Back to how it was: nobody can tell that from a save that never arrived, so it's still to be done.
+			if (landedOne && changed.includes(landedOne) && is(landedOne.from)) pay(name, landedOne.from, landedOne.sent, -1);
+			const taken = landedOne ? undefined : changed.find(({ sent }) => is(sent));
+			if (taken) pay(name, taken.from, taken.sent, 1);
 			if (json(rules[name]) === json(screen.values(name))) owed[name].clear();
 		}
-		attempt = null;
+		// One that hasn't landed still can while the set it was made from is stored.
+		attempts = attempts.filter((attempt) => !attempt.hasLanded && json(attempt.from) === json(rules));
 		known = rules;
 	};
 
 	const store = createRulesStore({
 		read: async () => {
-			const rules = await server.read();
-			learn(rules);
-			return rules;
+			const answer = await server.request(() => ({
+				rules: server.now(),
+				landedOne: attempts.find((attempt) => attempt.hasLanded),
+			}));
+			learn(answer.rules, answer.landedOne);
+			return answer.rules;
 		},
 		save: async (rules, expected) => {
-			attempt = { from: known, sent: rules, owed: structuredClone(owed), hasLanded: false };
+			const attempt = { from: expected, sent: rules, owed: structuredClone(owed), hasLanded: false };
+			attempts.push(attempt);
 			try {
-				await server.save(rules, expected, landed);
-				attempt = null;
+				await server.save(rules, expected, () => landed(attempt));
+				attempts = [];
 			} catch (error) {
-				if (error instanceof ORPCError && error.code === "BAD_REQUEST") attempt = null;
+				// The server said no, so nothing of this one is stored.
+				if (error instanceof ORPCError) attempts = attempts.filter((other) => other !== attempt);
 				throw error;
 			}
 		},
 		isGone: async (id) => server.trashed.has(id),
-		onStored: async () => {},
 		onFailed: () => {},
 		onBaseRefused: () => {
 			const last = [...chosen.baseResumeId].at(-1) ?? "none";
@@ -538,6 +640,8 @@ async function run(steps: Step[]) {
 		if (one.does === "network") server.fates.push(one.fate);
 		else if (one.does === "let go") await goOn(one.at);
 		else if (one.who === "agent") {
+			// An agent's write waits for the lock too.
+			if (server.late > 0) continue;
 			if (one.does === "trash") {
 				const id = RESUMES[one.at % RESUMES.length] as string;
 				if (!server.trashed.delete(id)) server.trashed.add(id);

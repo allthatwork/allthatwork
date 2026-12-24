@@ -46,8 +46,6 @@ type RulesApi = {
 	save: (rules: ResumeRules, expected: ResumeRules) => Promise<unknown>;
 	/** Whether a resume the server refused can't be the base any more. */
 	isGone: (resumeId: string) => Promise<boolean>;
-	/** What the server has now, after a save or a read of the store's own. */
-	onStored: (rules: ResumeRules) => Promise<unknown>;
 	onFailed: (error: unknown) => void;
 	onBaseRefused: () => void;
 	/** Saving is over and some edits are still blocked. */
@@ -87,13 +85,16 @@ export function createRulesStore(api: RulesApi) {
 		failed: false,
 		savedAt: null,
 	};
-	/** The save made from `state.stored` that may or may not have gone through. */
-	let attempt: { sent: ResumeRules; keys: RuleKey[] } | null = null;
+	/** The last set sent, until a read or an answer says what is stored now. */
+	let attempt: ResumeRules | null = null;
+	/** The sets sent whose answer was lost, while they may still be what's stored, or become it. */
+	let unanswered: ResumeRules[] = [];
 	const listeners = new Set<() => void>();
 	const isEdited = (key: RuleKey) =>
 		state.stored !== undefined && state.shown !== undefined && !isEqual(valueOf(state.shown, key), state.stored[key]);
 	const waiting = () => KEYS.filter((key) => isEdited(key) && !state.blocked.has(key));
-	const isDone = () => !attempt && waiting().length === 0;
+	const isSettled = () => !attempt && unanswered.length === 0;
+	const isDone = () => isSettled() && waiting().length === 0;
 	const set = (patch: Partial<RulesState>) => {
 		state = { ...state, ...patch };
 		state.blocked = new Map([...state.blocked].filter(([key]) => isEdited(key)));
@@ -101,26 +102,24 @@ export function createRulesStore(api: RulesApi) {
 		for (const listener of listeners) listener();
 	};
 
-	/** Takes over what is stored now, which settles the attempt. What was edited here stays on screen. */
-	const load = (stored: ResumeRules) => {
+	/** Takes over what is stored now. What was edited here stays on screen, and is still sent if a set of ours is stored. */
+	const load = (stored: ResumeRules, ours = unanswered) => {
 		const before = state.stored;
 		const shown: Record<string, unknown> = { ...state.shown };
 		const blocked = new Map(state.blocked);
 		let { lostBase } = state;
 		for (const key of KEYS) {
-			const sent = attempt?.keys.includes(key) ? attempt.sent[key] : undefined;
 			if (before && isEqual(before[key], stored[key])) continue;
-			if (sent === undefined && !isEdited(key)) {
+			const wasSent = [attempt, ...unanswered].some((sent) => sent && !isEqual(sent[key], before?.[key]));
+			if (!wasSent && !isEdited(key)) {
 				if (key === "baseResumeId" && before?.[key] && !stored[key]) lostBase = before[key];
 				shown[key] = show(stored, key);
-			} else if (!isEqual(sent, stored[key])) blocked.set(key, null);
+			} else if (!ours.some((sent) => isEqual(sent[key], stored[key]))) blocked.set(key, null);
 		}
 		attempt = null;
+		// They were made from the set before, so once another one is stored the server refuses them.
+		if (ours !== unanswered || !isEqual(before, stored)) unanswered = [];
 		set({ stored, shown: shown as Shown, blocked, lostBase });
-	};
-	const settle = (stored: ResumeRules) => {
-		load(stored);
-		return api.onStored(stored);
 	};
 
 	/** Drops this screen's version of a setting or list and shows the stored one. */
@@ -144,25 +143,30 @@ export function createRulesStore(api: RulesApi) {
 		// After a refusal, one at a time: that tells which one the server won't take.
 		let most = KEYS.length;
 		while (!isDone()) {
-			if (attempt) await settle(await api.read());
+			if (attempt) load(await api.read());
 			const { stored, shown } = state;
 			const keys = waiting().slice(0, most);
 			const [key] = keys;
-			if (!stored || !shown || !key) continue;
+			// With nothing to send, a lost answer is still settled by a save: the server makes it wait for the lost one.
+			if (!stored || !shown || (!key && isSettled())) continue;
 			const sent: ResumeRules = { ...stored, ...Object.fromEntries(keys.map((one) => [one, valueOf(shown, one)])) };
-			attempt = { sent, keys };
+			attempt = sent;
 			try {
 				await api.save(sent, stored);
 			} catch (error) {
-				if (refusedWith(error, "CONFLICT") && conflicts++ < CONFLICT_RETRIES) continue;
-				if (!refusedWith(error, "BAD_REQUEST")) throw error;
+				const isConflict = refusedWith(error, "CONFLICT");
+				if (isConflict && conflicts++ < CONFLICT_RETRIES) continue;
+				if (!key || !refusedWith(error, "BAD_REQUEST")) {
+					if (!isConflict) unanswered.push(sent);
+					throw error;
+				}
 				attempt = null;
 				if (keys.length === 1) await refuse(key, sent, error);
 				most = 1;
 				continue;
 			}
 			conflicts = 0;
-			await settle(sent);
+			load(sent, [sent]);
 		}
 	};
 	const save = async () => {
@@ -210,7 +214,7 @@ export function createRulesStore(api: RulesApi) {
 		discard,
 		/** A fresh copy from a background read. A save that isn't settled reads its own: this one may be from before it. */
 		refresh: (stored: ResumeRules) => {
-			if (!state.saving && !attempt) load(stored);
+			if (!state.saving && isSettled()) load(stored);
 		},
 		/** Sets a setting that read as `from` when the user started: one that changed since isn't written over. */
 		setSetting: <K extends RuleSetting>(key: K, value: ResumeRules[K], from: ResumeRules[K]) => {
