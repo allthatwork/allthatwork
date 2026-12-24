@@ -25,18 +25,31 @@ const render = (fills: number[], targetPages = 2, minLastPageFill = 0.8): Length
 });
 
 describe("wordBudget", () => {
-	// 600 words fill 1.6 - 0.4 = 1.2 pages, so a page holds 500. A last page from 80% to 100% full aims at 90%.
+	// 600 words fill 1.6 - 0.4 = 1.2 pages, so a page holds 500. A last page from 80% to 100% full aims at 90%, and one
+	// before it is as full as the base's first, 95%.
 	it.each([
-		["two pages: 1.9 - 0.4 = 1.5 pages of room", 2, 750],
+		["two pages: 1.85 - 0.4 = 1.45 pages of room", 2, 730],
 		["one page: 0.9 - 0.4 = 0.5, less than half of two", 1, 250],
 	])("is the room left times the words a page holds, %s", (_name, target, budget) => {
 		expect(wordBudget(baseOf(600), render([0.95, 0.65], target), render([0.4], target))).toBe(budget);
 	});
 
 	it("aims at the middle of the last page's allowed range, rounded to ten words", () => {
-		// 1.8 - 0.4 = 1.4 pages of 500 words; then 607 words, 505.8 to a page, make 758.75.
-		expect(wordBudget(baseOf(600), render([0.95, 0.65]), render([0.4], 2, 0.6))).toBe(700);
-		expect(wordBudget(baseOf(607), render([0.95, 0.65]), render([0.4]))).toBe(760);
+		// 0.95 + 0.85 - 0.4 = 1.4 pages of 500 words; then 1.45 of 505.8 to a page, for 607 words, make 733.5.
+		expect(wordBudget(baseOf(600), render([0.95, 0.65]), render([0.4], 2, 0.7))).toBe(700);
+		expect(wordBudget(baseOf(607), render([0.95, 0.65]), render([0.4]))).toBe(730);
+	});
+
+	it("counts the pages before the last as full as the base's own are, on average", () => {
+		// 600 words fill 1.6 - 0.4 = 1.2 pages: 500 to a page. 0.8 + 0.9 - 0.4 = 1.3 pages.
+		expect(wordBudget(baseOf(600), render([0.8, 0.8]), render([0.4]))).toBe(650);
+		// Of 0.96 and 0.84 it's 0.9: 1000 words fill 2.4 - 0.4 = 2 pages. 2 x 0.9 + 0.9 - 0.4 = 2.3 pages of 500.
+		expect(wordBudget(baseOf(1000), render([0.96, 0.84, 0.6], 3), render([0.4], 3))).toBe(1150);
+	});
+
+	it("counts them as 95% full for a base of one page", () => {
+		// 300 words fill 1 - 0.4 = 0.6 of a page: 500 to a page. 0.95 + 0.9 - 0.4 = 1.45 pages.
+		expect(wordBudget(baseOf(300), render([1]), render([0.4]))).toBe(730);
 	});
 
 	it("is left out when it can't be worked out", () => {

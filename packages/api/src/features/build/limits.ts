@@ -47,6 +47,12 @@ export const BUDGET_WORDS_MIN = 50;
  */
 export const BUDGET_LAST_PAGE_AIM = 0.5;
 
+/**
+ * How full a page before the last one comes out, for a base with a single page to tell: a page breaks before a bullet
+ * that doesn't fit, so it is never quite full.
+ */
+export const BUDGET_FULL_PAGE_FILL = 0.95;
+
 /** The draft's word budget is rounded to this: about a line of text, and no more exact than the budget is. */
 export const BUDGET_WORDS_STEP = 10;
 
