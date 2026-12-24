@@ -1,6 +1,8 @@
+import { subscribe, unsubscribe } from "node:diagnostics_channel";
 import { createServer } from "node:http";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
+	fetchPatiently,
 	fetchPublic,
 	fetchWorkerPublicUrl,
 	isAllowedOAuthRedirectUri,
@@ -282,5 +284,87 @@ describe("fetchPublic", () => {
 		} finally {
 			server.close();
 		}
+	});
+});
+
+describe("fetchPatiently", () => {
+	const serve = async (answer: Parameters<typeof createServer>[1], ask: (origin: string) => Promise<void>) => {
+		const server = createServer(answer);
+		await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+		const { port } = server.address() as { port: number };
+		try {
+			await ask(`http://127.0.0.1:${port}`);
+		} finally {
+			server.closeAllConnections();
+			server.close();
+		}
+	};
+	const ask = { method: "POST", headers: { authorization: "Bearer made-up" }, body: '{"model":"local"}' };
+
+	/** `fetch`'s own client ends a request whose answer hasn't started after 300 seconds, and has no setting for it. */
+	it("sends the request whole without fetch's client, whose wait has a limit of its own", async () => {
+		const byFetch = vi.fn();
+		subscribe("undici:request:create", byFetch);
+		try {
+			await serve(
+				async (request, response) => {
+					const sent = await new Response(request as unknown as ReadableStream).text();
+					response.writeHead(200, { "content-type": "application/json" });
+					response.end(JSON.stringify([request.method, request.url, request.headers.authorization, sent]));
+				},
+				async (origin) => {
+					const response = await fetchPatiently(`${origin}/v1/chat/completions?a=1`, ask);
+					expect(response.headers.get("content-type")).toBe("application/json");
+					expect(await response.json()).toEqual(["POST", "/v1/chat/completions?a=1", "Bearer made-up", ask.body]);
+					expect(byFetch).not.toHaveBeenCalled();
+					// The channel does tell: a plain fetch shows up on it.
+					await (await fetch(origin, ask)).text();
+					expect(byFetch).toHaveBeenCalledOnce();
+				},
+			);
+		} finally {
+			unsubscribe("undici:request:create", byFetch);
+		}
+	});
+
+	it("ends with the caller's own reason when its signal aborts, before the answer and in the middle of it", async () => {
+		await serve(
+			(request, response) => {
+				if (request.url === "/started") response.write("a");
+			},
+			async (origin) => {
+				await expect(fetchPatiently(origin, { signal: AbortSignal.timeout(20) })).rejects.toMatchObject({
+					name: "TimeoutError",
+				});
+				const stop = new AbortController();
+				const response = await fetchPatiently(`${origin}/started`, { signal: stop.signal });
+				const text = response.text();
+				stop.abort();
+				await expect(text).rejects.toThrow();
+			},
+		);
+	});
+
+	it("follows a redirect with the whole request, or refuses to when asked", async () => {
+		await serve(
+			async (request, response) => {
+				if (request.url === "/old") return void response.writeHead(307, { location: "/new" }).end();
+				response.end(`${request.url} ${await new Response(request as unknown as ReadableStream).text()}`);
+			},
+			async (origin) => {
+				expect(await (await fetchPatiently(`${origin}/old`, ask)).text()).toBe(`/new ${ask.body}`);
+				await expect(fetchPatiently(`${origin}/old`, { ...ask, redirect: "error" })).rejects.toThrow("fetch failed");
+			},
+		);
+	});
+
+	it("fails as fetch does when nothing answers, which the AI SDK tries again", async () => {
+		let closed = "";
+		await serve(undefined, async (origin) => void (closed = origin));
+		await expect(fetchPatiently(closed, ask)).rejects.toMatchObject({
+			name: "TypeError",
+			message: "fetch failed",
+			cause: { code: "ECONNREFUSED" },
+		});
 	});
 });

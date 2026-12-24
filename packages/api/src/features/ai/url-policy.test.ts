@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vite-plus/test";
-import { fetchPublic } from "@reactive-resume/utils/url-security.node";
+import { fetchPatiently, fetchPublic } from "@reactive-resume/utils/url-security.node";
 
 const envMock = vi.hoisted(() => ({
 	FLAG_ALLOW_UNSAFE_AI_BASE_URL: false,
@@ -13,9 +13,9 @@ const { aiTransport, resolveAiBaseUrl } = await import("./url-policy");
 describe("the request guard", () => {
 	it.each([
 		{ managed: false, unsafe: false, fetch: fetchPublic },
-		{ managed: false, unsafe: true, fetch: undefined },
-		{ managed: true, unsafe: false, fetch: undefined },
-		{ managed: true, unsafe: true, fetch: undefined },
+		{ managed: false, unsafe: true, fetch: fetchPatiently },
+		{ managed: true, unsafe: false, fetch: fetchPatiently },
+		{ managed: true, unsafe: true, fetch: fetchPatiently },
 	])("goes by the connection, with or without the server's AI (managed: $managed, unsafe flag: $unsafe)", (row) => {
 		envMock.FLAG_ALLOW_UNSAFE_AI_BASE_URL = row.unsafe;
 		for (const provider of [undefined, "openai"]) {

@@ -3,8 +3,8 @@ import type { LookupFunction } from "node:net";
 import type { Transform } from "node:stream";
 import { lookup } from "node:dns";
 import { lookup as lookupAddresses, resolve4, resolve6 } from "node:dns/promises";
-import { Agent as HttpAgent, request as httpRequest } from "node:http";
-import { Agent as HttpsAgent, request as httpsRequest } from "node:https";
+import { Agent as HttpAgent, globalAgent as httpGlobalAgent, request as httpRequest } from "node:http";
+import { Agent as HttpsAgent, globalAgent as httpsGlobalAgent, request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { pipeline, Readable } from "node:stream";
 import { createBrotliDecompress, createGunzip, createInflate } from "node:zlib";
@@ -163,51 +163,86 @@ export async function fetchPublic(input: RequestInfo | URL, init?: RequestInit):
 		const { status, statusText, headers } = response;
 		return new Response(response.body ? capped(response.body) : null, { status, statusText, headers });
 	}
+	return overSocket(request, publicAgent(url.protocol), capped);
+}
 
+/** What `fetch` says about a request that never got an answer, which the AI SDK reads as one worth trying again. */
+const fetchFailed = (cause: unknown) => new TypeError("fetch failed", { cause });
+
+/**
+ * `fetch` without its own limit on the wait: Node's gives up on an answer that hasn't started after 300 seconds, and a
+ * local model that thinks first, asked for its whole reply at once, can need longer. The caller's signal is the only time
+ * limit. For addresses the operator chose: it checks none.
+ */
+export async function fetchPatiently(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+	const request = new Request(input, init);
+	if (process.env.CLOUDFLARE === "1") return fetch(request);
+	const { protocol } = new URL(request.url);
+	// Read before the first send, so a redirect can go out again whole.
+	const again = request.clone();
+	const response = await overSocket(request, protocol === "https:" ? httpsGlobalAgent : httpGlobalAgent).catch(
+		(error: unknown) => {
+			request.signal.throwIfAborted();
+			throw fetchFailed(error);
+		},
+	);
+	if (!REDIRECTS.includes(response.status)) {
+		void again.body?.cancel();
+		return response;
+	}
+	// `fetch` follows it, or refuses to when the caller asked for that.
+	void response.body?.cancel();
+	return fetch(again);
+}
+const REDIRECTS: readonly number[] = [301, 302, 303, 307, 308];
+
+/** One request over `agent`'s sockets, with no redirect followed. `limit` wraps the body as it's read. */
+async function overSocket(
+	request: Request,
+	agent: HttpAgent | HttpsAgent,
+	limit = (body: ReadableStream<Uint8Array>) => body,
+): Promise<Response> {
+	const url = new URL(request.url);
 	const body = request.body ? Buffer.from(await request.arrayBuffer()) : null;
 	const headers = Object.fromEntries(request.headers);
 	if (body) headers["content-length"] = String(body.byteLength);
 	const send = url.protocol === "https:" ? httpsRequest : httpRequest;
 	return new Promise((resolve, reject) => {
-		const outgoing = send(
-			url,
-			{ method: request.method, headers, agent: publicAgent(url.protocol), signal: request.signal },
-			(incoming) => {
-				try {
-					const status = incoming.statusCode ?? 0;
-					// Response accepts 200-599 only; anything else would throw outside this promise.
-					if (status < 200 || status > 599) throw new Error(`Invalid response status ${status}`);
-					const responseHeaders = new Headers();
-					for (const [name, value] of Object.entries(incoming.headers)) {
-						for (const item of [value ?? []].flat()) responseHeaders.append(name, item);
-					}
-					const empty = request.method === "HEAD" || [204, 205, 304].includes(status);
-					let stream: Readable = incoming;
-					const decode = decoders.get(
-						String(incoming.headers["content-encoding"] ?? "")
-							.trim()
-							.toLowerCase(),
-					);
-					if (!empty && decode) {
-						// pipeline closes the socket too when the decoder stops (cap reached, body canceled).
-						stream = pipeline(incoming, decode(), () => {});
-						responseHeaders.delete("content-encoding");
-						responseHeaders.delete("content-length");
-					}
-					if (empty) incoming.resume();
-					resolve(
-						new Response(empty ? null : capped(Readable.toWeb(stream) as ReadableStream<Uint8Array>), {
-							status,
-							statusText: incoming.statusMessage ?? "",
-							headers: responseHeaders,
-						}),
-					);
-				} catch (error) {
-					incoming.destroy();
-					reject(error);
+		const outgoing = send(url, { method: request.method, headers, agent, signal: request.signal }, (incoming) => {
+			try {
+				const status = incoming.statusCode ?? 0;
+				// Response accepts 200-599 only; anything else would throw outside this promise.
+				if (status < 200 || status > 599) throw new Error(`Invalid response status ${status}`);
+				const responseHeaders = new Headers();
+				for (const [name, value] of Object.entries(incoming.headers)) {
+					for (const item of [value ?? []].flat()) responseHeaders.append(name, item);
 				}
-			},
-		);
+				const empty = request.method === "HEAD" || [204, 205, 304].includes(status);
+				let stream: Readable = incoming;
+				const decode = decoders.get(
+					String(incoming.headers["content-encoding"] ?? "")
+						.trim()
+						.toLowerCase(),
+				);
+				if (!empty && decode) {
+					// pipeline closes the socket too when the decoder stops (cap reached, body canceled).
+					stream = pipeline(incoming, decode(), () => {});
+					responseHeaders.delete("content-encoding");
+					responseHeaders.delete("content-length");
+				}
+				if (empty) incoming.resume();
+				resolve(
+					new Response(empty ? null : limit(Readable.toWeb(stream) as ReadableStream<Uint8Array>), {
+						status,
+						statusText: incoming.statusMessage ?? "",
+						headers: responseHeaders,
+					}),
+				);
+			} catch (error) {
+				incoming.destroy();
+				reject(error);
+			}
+		});
 		outgoing.on("error", (error) => reject(error.cause === "unsafe-url" ? unsafeUrl() : error));
 		outgoing.end(body ?? undefined);
 	});

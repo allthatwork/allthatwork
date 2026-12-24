@@ -8,6 +8,10 @@ import { serverProviderId } from "../ai-providers/identity";
 type Row = { id: string; costMicros?: number | null; inputTokens?: number | null; outputTokens?: number | null };
 
 const env = vi.hoisted(() => ({}) as Record<string, unknown>);
+vi.mock("@reactive-resume/utils/url-security.node", async (original) => ({
+	...(await original<typeof import("@reactive-resume/utils/url-security.node")>()),
+	fetchPatiently: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, init),
+}));
 vi.mock("@reactive-resume/env/server", () => ({ env }));
 const store = vi.hoisted(() => ({ rows: [] as Row[], failSaves: false }));
 /** `ai_request` in memory: enough of the query builder for the transport's sum and insert, and the save that follows. */
