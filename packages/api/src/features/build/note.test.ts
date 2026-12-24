@@ -100,7 +100,7 @@ describe("composeTargetingNote", () => {
 - **Secondary lane:** Data
 - Hey, note this: The posting asks for a clearance.
 - Hey, note this: Travel is not met.
-- Not stated in the posting: On-call.
+- Not checked, because the posting or your preferences don't say: On-call.
 
 ## The role
 
@@ -209,11 +209,33 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				"- **Secondary lane:** Data",
 				"- Hey, note this: Travel is not met. About Travel.",
 				"- Hey, note this: Relocation is not met. About Relocation.",
-				"- Not stated in the posting: Pay, Office days, On-call.",
+				"- Not checked, because the posting or your preferences don't say: Pay, Office days, On-call.",
 			].join("\n"),
 		);
 		expect(note).toContain("| Pay | unknown | About Pay. |");
-		expect(noteOf(check("Lane", "met"))).not.toContain("Not stated in the posting");
+		expect(noteOf(check("Lane", "met"))).not.toContain("Not checked, because");
+	});
+
+	it("never says the posting leaves out what it states when only the preference is missing", () => {
+		// Two checks as a real local model answered them, for a posting that gives both the rotation and the salary.
+		const preferenceChecks = [
+			{
+				check: "on-call",
+				status: "unknown",
+				note: "The posting requires on-call one week in six; the person's availability is not recorded.",
+			},
+			{
+				check: "base pay",
+				status: "unknown",
+				note: "The posting states a base salary range, but no base pay floor is recorded.",
+			},
+		];
+		const note = composeTargetingNote({
+			...outputs,
+			draft: { ...outputs.draft, targeting: { ...outputs.draft.targeting, preferenceChecks } },
+		} as NoteOutputs);
+		expect(note).toContain("- Not checked, because the posting or your preferences don't say: on-call, base pay.");
+		expect(note).not.toMatch(/not stated in the posting/i);
 	});
 
 	it("names facts by their words, never an id or a raw time, in the note of a build with two rounds", () => {
@@ -282,7 +304,7 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 		expect(note).toContain(`- "A rewrite." (finding f2): it leaves out ${tools}.\n`);
 		expect(note).toContain(`- Now says what (${farm}) says.\n`);
 		expect(note).not.toMatch(/01a29570|\dT\d\d:/);
-		expect(note.match(/Not stated in the posting/g)).toHaveLength(1);
+		expect(note.match(/Not checked, because/g)).toHaveLength(1);
 	});
 
 	it("cuts the name of a fact written without spaces", () => {

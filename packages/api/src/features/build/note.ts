@@ -498,7 +498,8 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 		...checks
 			.filter((check) => check.status === "not-met")
 			.map((check) => `- Hey, note this: ${check.check} is not met${check.note ? `. ${check.note}` : "."}`),
-		...(unknown.length ? [`- Not stated in the posting: ${list(unknown)}.`] : []),
+		// A check is unknown when the posting is silent or when the person set no preference: the table says which.
+		...(unknown.length ? [`- Not checked, because the posting or your preferences don't say: ${list(unknown)}.`] : []),
 	];
 
 	const recruiter = `**Worth asking the recruiter:** ${targeting.recruiterQuestion ?? "nothing for now."}`;
