@@ -74,6 +74,15 @@ const unchangedEditor = {
 };
 
 describe("composeTargetingNote", () => {
+	it("quotes a fact written in Markdown as plain text", () => {
+		const text =
+			"- **Architected the made-up `farm_queue`** with [Harbor](https://harbor.example.test) for *40* teams.";
+		const facts = [{ id: "fact-1", text }, ...outputs.setup.facts.slice(1)];
+		const note = composeTargetingNote({ ...outputs, setup: { ...outputs.setup, facts } } as unknown as NoteOutputs);
+		expect(note).toContain('**On the page:** "Architected the made-up farm_queue with Harbor for 40…"');
+		expect(note).not.toContain('"**');
+	});
+
 	it("credits each writer step once, including fallback models but not reused fits", () => {
 		const by = { model: "answer", fellBackFrom: [{ connection: { model: "original" } }] };
 		const fit = { draft: outputs.draft.draft, writtenBy: [by, by], moves: [], tries: 1, measure: { checks: {} } };

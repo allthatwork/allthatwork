@@ -825,7 +825,11 @@ describe("the triage step's support check", () => {
 			}),
 		];
 		const output = await run(review());
-		expect(checker.asked[0]?.message.sentences.map((sentence) => sentence.id)).toEqual([target?.id, other?.id]);
+		// Each with the bullet it replaces, which stays when the edit is dropped.
+		expect(checker.asked[0]?.message.sentences.map(({ id, was }) => [id, was])).toEqual([
+			[target?.id, target?.text],
+			[other?.id, other?.text],
+		]);
 		expect(checker.asked[0]?.message.facts.map((fact) => fact.id)).toEqual([target?.factIds[0], other?.factIds[0]]);
 		expect(bulletText(output.draft, target?.id)).toBe(target?.text);
 		expect(bulletText(output.draft, other?.id)).toBe(`${other?.text} Shipped on time.`);

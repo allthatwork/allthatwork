@@ -47,7 +47,7 @@ No edit for these, however many reviewers raise them:
 
 ## Edits
 
-- Edit only bullets on the page, and only whole bullets: each edit in `edits` is `{ "finding": "<the id of the finding it fixes>", "bulletId", "text", "factIds", "change" }`. It replaces the whole bullet, keeps every fact the bullet stated and cites every one of them (more may be added from `facts`). It may drop a clause about what happened afterwards (production, users, release stage); it never adds a qualifier, a hedge or a weaker verb. An approved wording stays word for word.
+- Edit only bullets on the page, and only whole bullets: each edit in `edits` is `{ "finding": "<the id of the finding it fixes>", "bulletId", "text", "factIds", "change" }`. It replaces the whole bullet, keeps every fact the bullet stated and cites every one of them (more may be added from `facts`). An edit for a result the page repeats may leave the repeat out of its text; it still cites its fact. It may drop a clause about what happened afterwards (production, users, release stage); it never adds a qualifier, a hedge or a weaker verb. An approved wording stays word for word.
 - At most one edit per bullet: when several findings need the same bullet, one edit fixes them all and names the finding that earns the edit, a rule break before a shared finding.
 - `change` is one line saying what changed and which reviewers or rule it answers.
 - Never change the headline, the summary, the skills, an item's company, title, dates or location, or the template, fonts, margins or spacing. Never add or remove a bullet: the build refits the page after you. Never put the entry's employer, title or dates, or a label such as "(continued)", before a bullet's text.

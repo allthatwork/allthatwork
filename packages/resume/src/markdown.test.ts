@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { sampleResumeData } from "@reactive-resume/schema/resume/sample";
 import { copyCoverLetterStyle, createCoverLetterResumeData } from "./cover-letter";
 import { getResumeExportData } from "./export-sections";
-import { buildMarkdown, htmlToMarkdown } from "./markdown";
+import { buildMarkdown, htmlToMarkdown, markdownText } from "./markdown";
 
 // A letter's document, as the letter export builds it: resume data with one cover-letter section.
 const withLetter = () => {
@@ -65,6 +65,26 @@ describe("htmlToMarkdown", () => {
 		expect(htmlToMarkdown(html)).toBe("&lt;b&gt;");
 		expect(htmlToMarkdown(`<ul><li>${html}</li></ul>`)).toBe("- &lt;b&gt;");
 	});
+});
+
+describe("markdownText", () => {
+	it.each([
+		["**Built the made-up queue** for 3 teams", "Built the made-up queue for 3 teams"],
+		["***Both* marks**, __strong__ and _soft_", "Both marks, strong and soft"],
+		["**bold\nover two lines**", "bold\nover two lines"],
+		["## Result\n\n- First `npm ci`\n* Second\n> Said", "Result\n\nFirst npm ci\nSecond\nSaid"],
+		["See [the demo](https://demo.example.test/a_b_c) and ![a chart](chart.png)", "See the demo and a chart"],
+		["~~Old~~ new", "Old new"],
+	])("reads %j as its words", (markdown, text) => {
+		expect(markdownText(markdown)).toBe(text);
+	});
+
+	it.each(["snake_case and _private", "2 * 3 * 4", "C#, C++ and #1", "a ** b", "cut 40%-60% [sic]", "-5 degrees"])(
+		"leaves %j as it is",
+		(text) => {
+			expect(markdownText(text)).toBe(text);
+		},
+	);
 });
 
 describe("buildMarkdown", () => {

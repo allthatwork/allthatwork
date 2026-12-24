@@ -35,6 +35,9 @@ export const DRAFT_GATE_RERUNS = 1;
 /** How much of an unreadable reply's error goes back to the writer with the refusal: enough to say what to fix. */
 export const UNREADABLE_REPLY_ERROR_CHARS = 1000;
 
+/** Decimals of the pages the draft is told are taken: a hundredth of a page is less than a line. */
+export const PAGES_TAKEN_DECIMALS = 2;
+
 /** Reasons a failed draft's message lists before "and N more", so the whole message fits the run's error. */
 export const GATE_REASONS_SHOWN = 10;
 

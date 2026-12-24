@@ -325,6 +325,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			pageTarget: 2,
 			lengthFrom: "account",
 			timezone: "Pacific/Auckland",
+			projectOrder: "draft",
 			baseName: "Resume base",
 			lineup: {
 				writer: { id: "second" },

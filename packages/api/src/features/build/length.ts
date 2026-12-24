@@ -5,8 +5,10 @@ import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
 import { env } from "@reactive-resume/env/server";
 import { requiredTitleLines } from "@reactive-resume/resume/claim-gate";
+import { templateLayouts } from "@reactive-resume/schema/templates";
 import { measureRenderedResume } from "../resume/measure";
 import { pageCount, percent } from "./errors";
+import { PAGES_TAKEN_DECIMALS } from "./limits";
 import { bulletLists } from "./moves";
 import { fittedData } from "./reviewed-data";
 
@@ -28,6 +30,16 @@ export function smallestDraft({ base, resumeRules }: Pick<SetupOutput, "base" | 
 		experience.set(itemId, item);
 	}
 	return { headline: "Headline", summary: "Summary", experience: [...experience.values()], projects: [], skills: [] };
+}
+
+/**
+ * How many pages the smallest draft's render fills: what the writer doesn't write. Null in two columns, where a page is
+ * as full as its longer column and that says nothing about the room in the other.
+ */
+export function pagesTaken({ fills }: Length, { template, layout }: ResumeData["metadata"]) {
+	const sidebar = layout.pages.some((page) => !page.fullWidth && page.sidebar.length > 0);
+	if (sidebar && templateLayouts[template].columns !== 1) return null;
+	return Number(fills.reduce((sum, fill) => sum + fill, 0).toFixed(PAGES_TAKEN_DECIMALS));
 }
 
 /** The draft with every bullet list cut to its shortest bullet: the shortest a fit step can make it. */

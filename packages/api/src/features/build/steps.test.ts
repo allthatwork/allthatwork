@@ -205,6 +205,24 @@ describe("the draft step, before it asks the writer", () => {
 		expect(writer.systems).toHaveLength(1);
 	}, 60_000);
 
+	it("tells the writer how much of the pages the parts it doesn't write take", async () => {
+		const base = fixtureBase();
+		base.metadata.template = "onyx";
+		copy.made = base;
+		await expect(runDraft(fixture(3, base).setup)).rejects.toThrow("The writer was asked");
+		const { pagesTaken, pageTarget } = JSON.parse(writer.users[0] ?? "null");
+		expect(pageTarget).toBe(2);
+		// Without a bullet, a project or a skill, the sample's education, awards and the rest still take most of a page.
+		expect(pagesTaken).toBeGreaterThan(0.3);
+		expect(pagesTaken).toBeLessThan(1);
+		expect(pagesTaken).toBe(Number(pagesTaken.toFixed(2)));
+	}, 60_000);
+
+	it("doesn't say so of two columns, where the longer one says nothing about the room in the other", async () => {
+		await expect(runDraft(fixture(3).setup)).rejects.toThrow("The writer was asked");
+		expect(JSON.parse(writer.users[0] ?? "null")).not.toHaveProperty("pagesTaken");
+	}, 60_000);
+
 	it("goes on to the writer when the check can't render the resume", async () => {
 		const { setup } = fixture(3);
 		copy.made = { metadata: { layout: null } };
@@ -212,6 +230,7 @@ describe("the draft step, before it asks the writer", () => {
 			"The writer was asked more times than the test allows.",
 		);
 		expect(writer.systems).toHaveLength(1);
+		expect(JSON.parse(writer.users[0] ?? "null")).not.toHaveProperty("pagesTaken");
 	}, 60_000);
 });
 

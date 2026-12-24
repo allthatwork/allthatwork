@@ -284,6 +284,7 @@ async function triageFrom(
 		kind: "bullet" as const,
 		text,
 		factIds,
+		was: bullets.get(bulletId)?.text,
 	}));
 	const check = await supportCheck({
 		sentences,

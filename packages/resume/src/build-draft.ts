@@ -20,12 +20,35 @@ const skillKey = (name: string) => name.trim().toLowerCase();
  * The base resume with the draft written in: the headline, the summary, each shown item's and role's bullets, which
  * experience and project items show, the skills, and the new project items. Every other field stays as the base has
  * it: an item's or a role's company, position, period, dates, location and link are never read from the draft, and
- * the draft can't add an experience item or a role. A role the draft leaves out is dropped.
+ * the draft can't add an experience item or a role. A role the draft leaves out is dropped. Jobs and roles keep the
+ * base's order. The shown projects print in the draft's, the hidden ones after them; with `projectOrder: "base"` they
+ * keep the base's, the new ones last, as builds did before.
  */
-export function applyDraft(base: ResumeData, draft: Draft): ResumeData {
+export function applyDraft(
+	base: ResumeData,
+	draft: Draft,
+	{ projectOrder = "draft" }: { projectOrder?: "draft" | "base" | undefined } = {},
+): ResumeData {
 	const experience = new Map(draft.experience.map((item) => [item.id, item]));
-	const projects = new Map(draft.projects.map((item) => [item.id, item]));
-	const baseProjects = new Set(base.sections.projects.items.map((item) => item.id));
+	const baseProjects = new Map(base.sections.projects.items.map((item) => [item.id, item]));
+	const shownProjects = new Map(
+		draft.projects.map((item) => [
+			item.id,
+			{
+				...(baseProjects.get(item.id) ?? {
+					id: stableId(`build-project:${item.id}`),
+					name: item.name ?? "",
+					period: "",
+					website: { url: "", label: "", inlineLink: false },
+				}),
+				hidden: false,
+				description: bulletList(item.bullets),
+			},
+		]),
+	);
+	const hiddenProjects = base.sections.projects.items
+		.filter((item) => !shownProjects.has(item.id))
+		.map((item) => ({ ...item, hidden: true }));
 	const skills = new Map(base.sections.skills.items.map((item) => [skillKey(item.name), item]));
 	// One skill per name, at its first place: a repeated name would repeat an item's id.
 	const drafted = new Map<string, Draft["skills"][number]>();
@@ -58,24 +81,13 @@ export function applyDraft(base: ResumeData, draft: Draft): ResumeData {
 			},
 			projects: {
 				...base.sections.projects,
-				items: [
-					...base.sections.projects.items.map((item) => {
-						const shown = projects.get(item.id);
-						return shown
-							? { ...item, hidden: false, description: bulletList(shown.bullets) }
-							: { ...item, hidden: true };
-					}),
-					...draft.projects
-						.filter((item) => !baseProjects.has(item.id))
-						.map((item) => ({
-							id: stableId(`build-project:${item.id}`),
-							hidden: false,
-							name: item.name ?? "",
-							period: "",
-							website: { url: "", label: "", inlineLink: false },
-							description: bulletList(item.bullets),
-						})),
-				],
+				items:
+					projectOrder === "draft"
+						? [...shownProjects.values(), ...hiddenProjects]
+						: [
+								...base.sections.projects.items.map((item) => shownProjects.get(item.id) ?? { ...item, hidden: true }),
+								...[...shownProjects].flatMap(([id, item]) => (baseProjects.has(id) ? [] : [item])),
+							],
 			},
 			skills: {
 				...base.sections.skills,

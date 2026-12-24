@@ -95,10 +95,12 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 	const result = saved.get("finish") as ReturnType<typeof prepare> | undefined;
 	const again = prepare(outputs);
 	// A run set up before the timezone was saved can hold a note in the old wording, with raw times and fact ids. So can
-	// one drafted before the reasons for leaving facts off were per fact, with the writer's own lists of facts. A
-	// lineup saved with `fallbackSkipsOwnReview` is from when a note called a review by the writer's model not independent.
+	// one drafted before the reasons for leaving facts off were per fact, with the writer's own lists of facts, and one
+	// set up before the projects' order was saved, which can quote facts with their Markdown. A lineup saved with
+	// `fallbackSkipsOwnReview` is from when a note called a review by the writer's model not independent.
 	const oldWording =
 		!outputs.setup.timezone ||
+		!outputs.setup.projectOrder ||
 		!Array.isArray(outputs.draft.targeting.leftOff) ||
 		"fallbackSkipsOwnReview" in outputs.setup.lineup;
 	if (oldWording && result) again.targetingNotes = result.targetingNotes;

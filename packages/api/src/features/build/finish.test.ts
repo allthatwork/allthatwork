@@ -262,14 +262,9 @@ it("delivers a finished run whose note is in an older wording, but not with othe
 	const { setup, draftStep } = fixture(3);
 	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
 	const skipped = { skipped: "stretch: one review round" };
-	const deliver = (
-		timezone: string | undefined,
-		change: object,
-		leftOff: unknown = [],
-		lineup: object = setup.lineup,
-	) => {
+	const deliver = (timezone: string | undefined, change: object, leftOff: unknown = [], older: object = {}) => {
 		const inputs = {
-			setup: { ...setup, timezone, lineup },
+			setup: { ...setup, timezone, ...older },
 			draft: { ...draftStep, targeting: { ...draftStep.targeting, leftOff } },
 			review_1: { round: 1, reviewOnly: true, reviewers: [{ ...row, independent: true }] },
 			triage_1: skipped,
@@ -291,9 +286,12 @@ it("delivers a finished run whose note is in an older wording, but not with othe
 	// And one set up when a note still called a review by the writer's model not independent.
 	const lineup = { ...setup.lineup, fallbackSkipsOwnReview: true };
 	const labelled = { targetingNotes: "The review was not independent: reviewer A ran the writer's model." };
-	expect(deliver("UTC", labelled, [], lineup)).toBeNull();
-	expect(deliver("UTC", { ...labelled, targetingReviews: [] }, [], lineup)).toBe(refused);
+	expect(deliver("UTC", labelled, [], { lineup })).toBeNull();
+	expect(deliver("UTC", { ...labelled, targetingReviews: [] }, [], { lineup })).toBe(refused);
 	expect(deliver("UTC", labelled)).toBe(refused);
+	// So can a run set up when the note still quoted facts with their Markdown.
+	expect(deliver("UTC", old, [], { projectOrder: undefined })).toBeNull();
+	expect(deliver("UTC", { ...old, targetingReviews: [] }, [], { projectOrder: undefined })).toBe(refused);
 });
 
 it("names the job in both notifications and explains the failure", () => {

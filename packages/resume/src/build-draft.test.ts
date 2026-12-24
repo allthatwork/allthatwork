@@ -53,13 +53,10 @@ const identity = (data: ResumeData) => ({
 			})),
 		}),
 	),
-	projects: data.sections.projects.items.map(({ id, name, period, dates, website }) => ({
-		id,
-		name,
-		period,
-		dates,
-		website,
-	})),
+	// By id: the draft chooses their order.
+	projects: Object.fromEntries(
+		data.sections.projects.items.map(({ id, name, period, dates, website }) => [id, { name, period, dates, website }]),
+	),
 });
 
 describe("applyDraft", () => {
@@ -73,20 +70,50 @@ describe("applyDraft", () => {
 		});
 	});
 
-	it("hides the project items the draft leaves out and adds the new ones after the base's", () => {
-		const items = applyDraft(base, draft()).sections.projects.items;
-		expect(items.map((item) => [item.name, item.hidden])).toEqual([
-			[echoes.name, true],
-			[dialogue.name, false],
-			[jams.name, true],
+	const project = (id: string, name?: string) => ({
+		id,
+		...(name ? { name } : {}),
+		bullets: [{ id: `b-${id}`, text: `About ${id}.`, factIds: ["f3"] }],
+	});
+	// Another order than the base's, with a new project between two of its own.
+	const reordered = { projects: [project(jams.id), project("new-1", "Made-up Puzzle Engine"), project(echoes.id)] };
+	const shown = (data: ResumeData) => data.sections.projects.items.map((item) => [item.name, item.hidden]);
+
+	it("prints the projects in the draft's order, a new one in its place, and the hidden ones after them", () => {
+		const result = applyDraft(base, draft(reordered));
+		expect(shown(result)).toEqual([
+			[jams.name, false],
 			["Made-up Puzzle Engine", false],
+			[echoes.name, false],
+			[dialogue.name, true],
 		]);
-		expect(items[3]).toMatchObject({
+		const [first, added] = result.sections.projects.items;
+		expect(first).toEqual({ ...jams, hidden: false, description: `<ul><li><p>About ${jams.id}.</p></li></ul>` });
+		expect(added).toMatchObject({
 			period: "",
 			website: { url: "", label: "", inlineLink: false },
-			description: "<ul><li><p>A puzzle engine.</p></li></ul>",
+			description: "<ul><li><p>About new-1.</p></li></ul>",
 		});
-		expect(items[3]?.id).toMatch(/^[0-9a-f-]{36}$/);
+		expect(added?.id).toMatch(/^[0-9a-f-]{36}$/);
+	});
+
+	it("keeps the base's order with the new projects last for a run from before the draft's order was printed", () => {
+		expect(shown(applyDraft(base, draft(reordered), { projectOrder: "base" }))).toEqual([
+			[echoes.name, false],
+			[dialogue.name, true],
+			[jams.name, false],
+			["Made-up Puzzle Engine", false],
+		]);
+	});
+
+	it("keeps the base's order of jobs, whatever order the draft lists them in", () => {
+		const two: ResumeData = structuredClone(base);
+		two.sections.experience.items.push({ ...cascade, id: "job-2", company: "Made-up Studio" });
+		const experience = ["job-2", cascade.id].map((id) => ({ id, bullets: [] }));
+		expect(applyDraft(two, draft({ experience })).sections.experience.items.map((item) => item.id)).toEqual([
+			cascade.id,
+			"job-2",
+		]);
 	});
 
 	it("hides an experience item the draft leaves out", () => {

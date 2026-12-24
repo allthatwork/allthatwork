@@ -8,6 +8,7 @@ import type { ReviewOutput } from "./reviews";
 import type { HeadlineReplaced, Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
+import { markdownText } from "@reactive-resume/resume/markdown";
 import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { cutText } from "../ai/tolerant";
@@ -76,7 +77,7 @@ const table = (head: readonly string[], rows: readonly (readonly string[])[]) =>
 function factName(id: string, { facts }: Pick<SetupOutput, "facts">) {
 	const fact = facts.find((entry) => entry.id === id);
 	if (!fact) return "a fact no longer listed";
-	const text = fact.text.trim().replace(/\s+/g, " ");
+	const text = markdownText(fact.text).trim().replace(/\s+/g, " ");
 	const name = cutText(text.split(" ", NOTE_FACT_WORDS).join(" "), NOTE_FACT_CHARS);
 	return `"${name}${name === text ? "" : "\u2026"}"`;
 }

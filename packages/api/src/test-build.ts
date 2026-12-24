@@ -88,6 +88,7 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 		copyId: "copy",
 		base,
 		pageTarget: 2,
+		projectOrder: "draft",
 		facts: [...facts, ...spare],
 		stories: [],
 		preferences: preferencesForAi({ ...careerProfileDataSchema.parse({ lanes: ["Gameplay"] }), timezone: "UTC" }),
@@ -145,7 +146,7 @@ export function fixture(longBullets: number, base = fixtureBase()) {
 
 /** What the support check sends its checker. */
 export type SupportMessage = {
-	sentences: { id: string; kind: string; text: string; factIds: string[] }[];
+	sentences: { id: string; kind: string; text: string; factIds: string[]; was?: string }[];
 	facts: { id: string; text: string }[];
 	roles: { id: string; company: string; title: string; roles: { id: string; title: string }[] }[];
 	postingTitle: string;

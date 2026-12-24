@@ -52,6 +52,20 @@ export const sectionMarkdown = (data: ResumeData, sectionId: string) =>
 		.filter((block) => block && !block.startsWith("## "))
 		.join("\n\n");
 
+/**
+ * Markdown as its plain text: a heading's, a quote's and a list item's words, a link's text, and emphasis and code
+ * without their marks. Marks inside a word (`snake_case`) and on their own (`2 * 3`) are text.
+ */
+export const markdownText = (markdown: string) =>
+	markdown
+		.replace(/^[ \t]*(?:#{1,6}|>|[-*+])[ \t]+/gm, "")
+		.replace(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
+		.replace(/(\*\*|~~)(?=\S)([\s\S]*?\S)\1/g, "$2")
+		.replace(/(?<![\p{L}\p{N}_])__(?=\S)([\s\S]*?\S)__(?![\p{L}\p{N}_])/gu, "$1")
+		.replace(/(?<![\p{L}\p{N}*])\*(?![\s*])([^*\n]*?)(?<![\s*])\*(?![\p{L}\p{N}*])/gu, "$1")
+		.replace(/(?<![\p{L}\p{N}_])_(?![\s_])([^_\n]*?)(?<![\s_])_(?![\p{L}\p{N}_])/gu, "$1")
+		.replace(/`+([^`\n]+)`+/g, "$1");
+
 /** Visible career excerpts, excluding header fields, References and cover letters; no inferred claims or redaction. */
 export function resumeFactProposals(data: ResumeData) {
 	assertResumeRenderBudget(data);

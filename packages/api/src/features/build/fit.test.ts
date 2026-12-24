@@ -196,6 +196,26 @@ describe("fit_draft", () => {
 		expect(copy.writes[1]?.aiOperationIds).toEqual(["op-base", "op-draft", expect.any(String)]);
 	}, 60_000);
 
+	it("asks only for removals while the resume is too long, without a fact, and sends the facts once it's too short", async () => {
+		const { setup, draftStep, long } = fixture(5);
+		writer.next = [
+			answer({ moves: long.slice(1).map((bullet) => ({ remove: bullet.id })) }),
+			answer({ moves: [] }),
+			answer({ moves: [] }),
+		];
+
+		await fitDraft(context({ setup, draft: draftStep }));
+
+		const [tooLong, tooShort] = asked();
+		expect(tooLong).toMatchObject({ removeOnly: true });
+		expect(tooLong).not.toHaveProperty("factsNotOnPage");
+		for (const fact of setup.facts.filter(({ id }) => ["f-spare", "f-harbor"].includes(id)))
+			expect(JSON.stringify(tooLong)).not.toContain(fact.text);
+		expect(tooShort?.failingChecks).toEqual([expect.stringMatching(/^length \(2 pages for a target of 2;/)]);
+		expect(tooShort).not.toHaveProperty("removeOnly");
+		expect(tooShort?.factsNotOnPage).toMatchObject([{ id: "f-spare" }, { id: "f-harbor" }]);
+	}, 60_000);
+
 	it("passes at once without asking the writer when the draft already fits", async () => {
 		const { setup, draftStep } = fixture(3);
 		const fitted = await output(fitDraft(context({ setup, draft: draftStep })));

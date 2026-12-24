@@ -16,7 +16,14 @@ import { WRITING_CALL_FAILED, WRITING_LIMITED, WRITING_TIMED_OUT } from "./writi
  * fails or pauses the step: when it can't run, it says why and the step goes on with the sentences unchecked.
  */
 
-export type SupportSentence = { id: string; kind: "headline" | "summary" | "bullet"; text: string; factIds: string[] };
+export type SupportSentence = {
+	id: string;
+	kind: "headline" | "summary" | "bullet";
+	text: string;
+	factIds: string[];
+	/** The bullet a rewrite replaces, which stays on the page when the rewrite is refused. */
+	was?: string | undefined;
+};
 export type SupportFact = { id: string; text: string };
 
 /** A sentence the check called unsupported, and why. */
@@ -167,7 +174,7 @@ export async function supportCheck({
 	try {
 		const [writer = writtenBy.connection, ...fallbacks] = checkers(setup.lineup, writtenBy.connection, run);
 		const message = {
-			sentences: sentences.map(({ id, kind, text, factIds }) => ({ id, kind, text, factIds })),
+			sentences: sentences.map(({ id, kind, text, factIds, was }) => ({ id, kind, text, factIds, was })),
 			facts: factsBehind(sentences, facts),
 			...careerContext(setup),
 		};
