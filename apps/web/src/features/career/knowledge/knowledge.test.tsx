@@ -23,7 +23,9 @@ const api = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	moveWithUndo: vi.fn(),
 }));
-vi.mock("@/libs/orpc/client", () => {
+vi.mock("@/libs/orpc/client", async () => {
+	const { resumeRulesSchema } = await import("@reactive-resume/schema/resume-rules");
+	const empty: Record<string, unknown> = { providers: [], documents: [], resumeRules: resumeRulesSchema.parse({}) };
 	const endpoint = (name: string) => ({
 		key: () => [name],
 		queryKey: () => [name],
@@ -32,7 +34,7 @@ vi.mock("@/libs/orpc/client", () => {
 			queryFn: async () => {
 				api.read(name);
 				if (api.fail.has(name)) throw new Error("Offline");
-				return api.data[name] ?? (name === "providers" || name === "documents" ? [] : undefined);
+				return api.data[name] ?? empty[name];
 			},
 			retry: false,
 		}),
@@ -69,6 +71,7 @@ vi.mock("@/libs/orpc/client", () => {
 					"factGroups",
 					"overrides",
 					"aiLimits",
+					"resumeRules",
 					"correctFact",
 					"createOffer",
 					"updateOffer",
