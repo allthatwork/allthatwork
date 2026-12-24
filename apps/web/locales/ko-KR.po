@@ -424,7 +424,7 @@ msgstr "{0, plural, one {편집기에서 빠르게 확인할 필드 #개가 표�
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr ""
 
-#. placeholder {0}: rules.headlines.length
+#. placeholder {0}: lists.headlines.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# headline} other {# headlines}}"
 msgstr ""
@@ -501,7 +501,7 @@ msgstr "{0, plural, other {새 직무 #개 발견}}"
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, other {#개 언급 없음}}"
 
-#. placeholder {0}: rules.rejectedClaims.length
+#. placeholder {0}: lists.rejectedClaims.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# phrase} other {# phrases}}"
 msgstr ""
@@ -568,7 +568,7 @@ msgstr "{0, plural, one {# 행에는 회사나 역할이 없으므로 건너뜁�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, other {#행}}"
 
-#. placeholder {0}: rules.notes.length
+#. placeholder {0}: lists.notes.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# rule} other {# rules}}"
 msgstr ""
@@ -607,7 +607,7 @@ msgstr "{0, plural, other {#개 저장됨}}"
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr ""
 
-#. placeholder {0}: rules.wordCaps.length
+#. placeholder {0}: lists.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
 #: src/features/career/knowledge/resume-rules/section.tsx
@@ -640,7 +640,7 @@ msgstr "{0, plural, other {스토리 #개}}"
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, other {템플릿 #개}}"
 
-#. placeholder {0}: rules.approvedWordings.length
+#. placeholder {0}: lists.approvedWordings.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# text} other {# texts}}"
 msgstr ""
@@ -3801,6 +3801,10 @@ msgstr "지원 추가"
 msgid "Add as a new stage"
 msgstr "새 단계로 추가"
 
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "Add as new"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Add company"
 msgstr ""
@@ -6238,6 +6242,10 @@ msgstr ""
 
 #: src/features/career/workspace/interview-review.tsx
 msgid "Changed since you sent it"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Changed somewhere else, so your change isn't saved"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
@@ -14742,6 +14750,10 @@ msgstr "{0}에서 라이브"
 #: src/features/homepage/sections.tsx
 msgid "Live totals, refreshed every 6 hours."
 msgstr "실시간 합계는 6시간마다 새로 고쳐집니다."
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Load the saved list"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Load your stages before importing named stages. Your CSV data is kept."
@@ -26466,6 +26478,10 @@ msgstr ""
 msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "This changed somewhere else, so yours isn't saved."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "이 주소가 본인 소유임을 확인하여 계정을 안전하게 보호합니다."
@@ -26702,6 +26718,18 @@ msgstr "이 링크는 꺼졌습니다"
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "This list"
 msgstr "이 목록"
+
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "This list changed somewhere else while the row was open, so the row can't be saved. Add what's here as a new one, or cancel."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so the removal can't be undone."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you load the saved list."
+msgstr ""
 
 #: src/features/ats-checker/report/report-view.tsx
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
@@ -28138,6 +28166,10 @@ msgstr ""
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
 msgstr "저장된 버전 사용"
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "Use the saved value"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Use the standard heading"
@@ -30259,6 +30291,10 @@ msgstr "이력서가 복제되었습니다."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "이력서가 업데이트되었습니다."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Your resume rules changed somewhere else, so your last change isn't saved."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

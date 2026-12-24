@@ -424,7 +424,7 @@ msgstr "{0, plural, one {ಎಡಿಟರ್‌ನಲ್ಲಿ ತ್ವರಿತ
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr ""
 
-#. placeholder {0}: rules.headlines.length
+#. placeholder {0}: lists.headlines.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# headline} other {# headlines}}"
 msgstr ""
@@ -501,7 +501,7 @@ msgstr "{0, plural, one {# ಹೊಸ ಹುದ್ದೆ ಸಿಕ್ಕಿದೆ
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, one {# ಹೇಳಲಾಗಿಲ್ಲ} other {# ಹೇಳಲಾಗಿಲ್ಲ}}"
 
-#. placeholder {0}: rules.rejectedClaims.length
+#. placeholder {0}: lists.rejectedClaims.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# phrase} other {# phrases}}"
 msgstr ""
@@ -568,7 +568,7 @@ msgstr "{0, plural, one {# ಸಾಲು ಯಾವುದೇ ಕಂಪನಿ ಅ�
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# ಸಾಲು} other {# ಸಾಲುಗಳು}}"
 
-#. placeholder {0}: rules.notes.length
+#. placeholder {0}: lists.notes.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# rule} other {# rules}}"
 msgstr ""
@@ -607,7 +607,7 @@ msgstr "{0, plural, one {# ಉಳಿಸಲಾಗಿದೆ} other {# ಉಳಿಸ
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr ""
 
-#. placeholder {0}: rules.wordCaps.length
+#. placeholder {0}: lists.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
 #: src/features/career/knowledge/resume-rules/section.tsx
@@ -640,7 +640,7 @@ msgstr "{0, plural, one {# ಕಥೆ} other {# ಕಥೆಗಳು}}"
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# ಟೆಂಪ್ಲೇಟ್} other {# ಟೆಂಪ್ಲೇಟ್‌ಗಳು}}"
 
-#. placeholder {0}: rules.approvedWordings.length
+#. placeholder {0}: lists.approvedWordings.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# text} other {# texts}}"
 msgstr ""
@@ -3801,6 +3801,10 @@ msgstr "ಅರ್ಜಿಯನ್ನು ಸೇರಿಸಿ"
 msgid "Add as a new stage"
 msgstr "ಹೊಸ ಹಂತವಾಗಿ ಸೇರಿಸಿ"
 
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "Add as new"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Add company"
 msgstr ""
@@ -6238,6 +6242,10 @@ msgstr ""
 
 #: src/features/career/workspace/interview-review.tsx
 msgid "Changed since you sent it"
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Changed somewhere else, so your change isn't saved"
 msgstr ""
 
 #: src/features/assistant/conversation.tsx
@@ -14742,6 +14750,10 @@ msgstr "{0} ನಲ್ಲಿ ಲೈವ್"
 #: src/features/homepage/sections.tsx
 msgid "Live totals, refreshed every 6 hours."
 msgstr "ಲೈವ್ ಒಟ್ಟುಗಳು, ಪ್ರತಿ 6 ಗಂಟೆಗಳಿಗೊಮ್ಮೆ ರಿಫ್ರೆಶ್ ಮಾಡಲಾಗುತ್ತದೆ."
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Load the saved list"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Load your stages before importing named stages. Your CSV data is kept."
@@ -26466,6 +26478,10 @@ msgstr ""
 msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "This changed somewhere else, so yours isn't saved."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "ಇದು ಈ ವಿಳಾಸ ನಿಮ್ಮದೇ ಎಂದು ದೃಢೀಕರಿಸುತ್ತದೆ, ಇದರಿಂದ ನಿಮ್ಮ ಖಾತೆ ಸುರಕ್ಷಿತವಾಗಿರುತ್ತದೆ."
@@ -26702,6 +26718,18 @@ msgstr "ಈ ಲಿಂಕ್ ಅನ್ನು ಆಫ್ ಮಾಡಲಾಗಿತ�
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "This list"
 msgstr "ಈ ಪಟ್ಟಿ"
+
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "This list changed somewhere else while the row was open, so the row can't be saved. Add what's here as a new one, or cancel."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so the removal can't be undone."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you load the saved list."
+msgstr ""
 
 #: src/features/ats-checker/report/report-view.tsx
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
@@ -28138,6 +28166,10 @@ msgstr ""
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
 msgstr "ಉಳಿಸಿದ ಆವೃತ್ತಿಯನ್ನು ಬಳಸಿ"
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "Use the saved value"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Use the standard heading"
@@ -30259,6 +30291,10 @@ msgstr "ನಿಮ್ಮ ರೆಸ್ಯೂಮ್ ಅನ್ನು ನಕಲಿಸ
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "ನಿಮ್ಮ ರೆಸ್ಯೂಮ್ ಅನ್ನು ನವೀಕರಿಸಲಾಗಿದೆ."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Your resume rules changed somewhere else, so your last change isn't saved."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

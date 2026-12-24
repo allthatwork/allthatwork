@@ -424,7 +424,7 @@ msgstr "{0, plural, one {# Feld ist im Editor zur kurzen Prüfung markiert.} oth
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr ""
 
-#. placeholder {0}: rules.headlines.length
+#. placeholder {0}: lists.headlines.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# headline} other {# headlines}}"
 msgstr ""
@@ -501,7 +501,7 @@ msgstr "{0, plural, one {# neue Position gefunden} other {# neue Positionen gefu
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, one {# nicht angegeben} other {# nicht angegeben}}"
 
-#. placeholder {0}: rules.rejectedClaims.length
+#. placeholder {0}: lists.rejectedClaims.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# phrase} other {# phrases}}"
 msgstr ""
@@ -568,7 +568,7 @@ msgstr "{0, plural, one {Die Zeile # hat keine Firma oder Rolle und wird übersp
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# Zeile} other {# Zeilen}}"
 
-#. placeholder {0}: rules.notes.length
+#. placeholder {0}: lists.notes.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# rule} other {# rules}}"
 msgstr ""
@@ -608,7 +608,7 @@ msgstr "{0, plural, one {# gespeichert} other {# gespeichert}}"
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr ""
 
-#. placeholder {0}: rules.wordCaps.length
+#. placeholder {0}: lists.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
 #: src/features/career/knowledge/resume-rules/section.tsx
@@ -641,7 +641,7 @@ msgstr "{0, plural, one {# Geschichte} other {# Geschichten}}"
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# Vorlage} other {# Vorlagen}}"
 
-#. placeholder {0}: rules.approvedWordings.length
+#. placeholder {0}: lists.approvedWordings.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# text} other {# texts}}"
 msgstr ""
@@ -3843,6 +3843,10 @@ msgstr "Bewerbung hinzufügen"
 msgid "Add as a new stage"
 msgstr "Als neue Phase hinzufügen"
 
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "Add as new"
+msgstr ""
+
 #: src/features/directory/page.tsx
 msgid "Add company"
 msgstr ""
@@ -6301,6 +6305,10 @@ msgstr "Geändert am {date}"
 #: src/features/career/workspace/interview-review.tsx
 msgid "Changed since you sent it"
 msgstr "Seit dem Versand geändert"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Changed somewhere else, so your change isn't saved"
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "Changed the resume directly (an earlier conversation)"
@@ -14839,6 +14847,10 @@ msgstr "Live unter {0}"
 #: src/features/homepage/sections.tsx
 msgid "Live totals, refreshed every 6 hours."
 msgstr "Aktuelle Gesamtzahlen, alle 6 Stunden aktualisiert."
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Load the saved list"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Load your stages before importing named stages. Your CSV data is kept."
@@ -26676,6 +26688,10 @@ msgstr "Die Lebenslaufkopie dieser Erstellung ist gesperrt. Entsperren Sie sie u
 msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr "Die Lebenslaufkopie dieser Erstellung ist nicht verfügbar oder ihr Link hat sich geändert. Stellen Sie die Kopie und ihren Link wieder her oder starten Sie eine neue Erstellung."
 
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "This changed somewhere else, so yours isn't saved."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Dies bestätigt, dass die Adresse Ihnen gehört, und hält Ihr Konto sicher."
@@ -26912,6 +26928,18 @@ msgstr "Dieser Link wurde deaktiviert"
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "This list"
 msgstr "Diese Liste"
+
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "This list changed somewhere else while the row was open, so the row can't be saved. Add what's here as a new one, or cancel."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so the removal can't be undone."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you load the saved list."
+msgstr ""
 
 #: src/features/ats-checker/report/report-view.tsx
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
@@ -28364,6 +28392,10 @@ msgstr "Gespeicherte Stellenanzeige verwenden"
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
 msgstr "Gespeicherte Version verwenden"
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "Use the saved value"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Use the standard heading"
@@ -30494,6 +30526,10 @@ msgstr "Ihr Lebenslauf wurde dupliziert."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "Ihr Lebenslauf wurde aktualisiert."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Your resume rules changed somewhere else, so your last change isn't saved."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

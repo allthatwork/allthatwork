@@ -449,7 +449,7 @@ msgstr "{0, plural, one {# câmp este marcat pentru o verificare rapidă în edi
 msgid "{0, plural, one {# group} other {# groups}}"
 msgstr "{0, plural, one {# grup} few {# grupuri} other {# de grupuri}}"
 
-#. placeholder {0}: rules.headlines.length
+#. placeholder {0}: lists.headlines.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# headline} other {# headlines}}"
 msgstr ""
@@ -530,7 +530,7 @@ msgstr "{0, plural, one {# post nou găsit} few {# posturi noi găsite} other {#
 msgid "{0, plural, one {# not stated} other {# not stated}}"
 msgstr "{0, plural, one {# nemenționată} few {# nemenționate} other {# nemenționate}}"
 
-#. placeholder {0}: rules.rejectedClaims.length
+#. placeholder {0}: lists.rejectedClaims.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# phrase} other {# phrases}}"
 msgstr ""
@@ -601,7 +601,7 @@ msgstr "{0, plural, one {Rândul # nu are companie sau rol și va fi omis.} othe
 msgid "{0, plural, one {# row} other {# rows}}"
 msgstr "{0, plural, one {# rând} few {# rânduri} other {# de rânduri}}"
 
-#. placeholder {0}: rules.notes.length
+#. placeholder {0}: lists.notes.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# rule} other {# rules}}"
 msgstr ""
@@ -643,7 +643,7 @@ msgstr "{0, plural, one {# salvat} few {# salvate} other {# salvate}}"
 msgid "{0, plural, one {# schedule} other {# schedules}}"
 msgstr "{0, plural, one {# programare} few {# programări} other {# de programări}}"
 
-#. placeholder {0}: rules.wordCaps.length
+#. placeholder {0}: lists.wordCaps.length
 #. placeholder {0}: step.sections
 #. placeholder {0}: summary.sections
 #: src/features/career/knowledge/resume-rules/section.tsx
@@ -676,7 +676,7 @@ msgstr "{0, plural, one {# poveste} few {# povești} other {# de povești}}"
 msgid "{0, plural, one {# template} other {# templates}}"
 msgstr "{0, plural, one {# șablon} few {# șabloane} other {# de șabloane}}"
 
-#. placeholder {0}: rules.approvedWordings.length
+#. placeholder {0}: lists.approvedWordings.length
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "{0, plural, one {# text} other {# texts}}"
 msgstr ""
@@ -4040,6 +4040,10 @@ msgstr "Adăugați candidatura"
 msgid "Add as a new stage"
 msgstr "Adăugați ca etapă nouă"
 
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "Add as new"
+msgstr ""
+
 # machine-translated
 #: src/features/directory/page.tsx
 msgid "Add company"
@@ -6603,6 +6607,10 @@ msgstr "Data modificării: {date}"
 #: src/features/career/workspace/interview-review.tsx
 msgid "Changed since you sent it"
 msgstr "Schimbări de când l-ați trimis"
+
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Changed somewhere else, so your change isn't saved"
+msgstr ""
 
 #: src/features/assistant/conversation.tsx
 msgid "Changed the resume directly (an earlier conversation)"
@@ -15507,6 +15515,10 @@ msgstr "Live la {0}"
 #: src/features/homepage/sections.tsx
 msgid "Live totals, refreshed every 6 hours."
 msgstr "Totaluri live, reîmprospătate la fiecare 6 ore."
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "Load the saved list"
+msgstr ""
 
 #: src/features/applications/components/import-applications-sheet.tsx
 msgid "Load your stages before importing named stages. Your CSV data is kept."
@@ -27873,6 +27885,10 @@ msgstr "Copia CV-ului pentru această generare este blocată. Deblocați-o, apoi
 msgid "This build's resume copy is unavailable or its link changed. Restore the copy and its link, or start a new build."
 msgstr "Copia CV-ului pentru această generare nu este disponibilă sau asocierea ei s-a schimbat. Restaurați copia și asocierea sau porniți o generare nouă."
 
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "This changed somewhere else, so yours isn't saved."
+msgstr ""
+
 #: src/features/auth/email-text.ts
 msgid "This confirms the address belongs to you, which keeps your account secure."
 msgstr "Aceasta confirmă că adresa vă aparține, ceea ce vă menține contul în siguranță."
@@ -28121,6 +28137,18 @@ msgstr "Acest link a fost dezactivat"
 #: src/features/keyboard-shortcuts/index.tsx
 msgid "This list"
 msgstr "Această listă"
+
+#: src/features/career/knowledge/resume-rules/rule-editor.tsx
+msgid "This list changed somewhere else while the row was open, so the row can't be saved. Add what's here as a new one, or cancel."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so the removal can't be undone."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "This list changed somewhere else, so what you changed here isn't saved. It stays on screen until you load the saved list."
+msgstr ""
 
 #: src/features/ats-checker/report/report-view.tsx
 msgid "This measures how faithfully software can extract this file's text. It does not predict whether an application will be rejected, and no tool can. Your file was read in this browser and never uploaded."
@@ -29613,6 +29641,10 @@ msgstr "Folosiți anunțul salvat"
 #: src/features/career/draft-recovery.tsx
 msgid "Use saved version"
 msgstr "Folosiți versiunea salvată"
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "Use the saved value"
+msgstr ""
 
 #: src/features/resume/editor/check/issues.ts
 msgid "Use the standard heading"
@@ -31837,6 +31869,10 @@ msgstr "CV-ul dumneavoastră a fost duplicat."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "CV-ul dumneavoastră a fost actualizat."
+
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Your resume rules changed somewhere else, so your last change isn't saved."
+msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."
