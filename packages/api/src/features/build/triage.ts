@@ -23,12 +23,11 @@ import { gateFailure } from "./draft";
 import { markedPages, pageFacts } from "./editor";
 import { TRIAGE_UNREADABLE, RetryBuildError, TRIAGE_BROKE_RULE } from "./errors";
 import { fitFrom } from "./fit";
-import { SHARED_FINDING_MODELS, TITLE_LABEL_CHARS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
+import { SHARED_FINDING_REVIEWERS, TITLE_LABEL_CHARS, UNREADABLE_REPLY_ERROR_CHARS } from "./limits";
 import { mechanicalChecks } from "./mechanical";
 import { addUsage, callWriter } from "./model";
 import { applyEditorChanges, draftView, sameWords } from "./moves";
 import { fittedPageImages, withPageImages } from "./page-images";
-import { reviewModels } from "./review-models";
 import { PDF_CHANGED, publishReviewedCopy, verifyReviewedCopy } from "./reviewed-copy";
 import { fittedData, isSkipped } from "./reviewed-data";
 import { runReviewRound } from "./reviews";
@@ -73,8 +72,8 @@ const UNREADABLE_TRIAGE =
 const NOT_AN_EDIT =
 	'An edit replaces one whole bullet: { "finding", "bulletId", "text", "factIds", "change" }, and nothing else on the page changes.';
 export const NO_FINDING = "it names no finding of the reply";
-export const ONE_MODEL = "raised on one model only, and not a rule break";
-export const ONE_REVIEWER = "one reviewer's model in the round, and not a rule break";
+export const ONE_RAISED = "raised by one reviewer only, and not a rule break";
+export const ONE_REVIEWER = "only one reviewer answered in the round, and not a rule break";
 const AMBIGUOUS = "more than one finding has this id";
 const REJECTED = "the writer did not mark the finding as fixed";
 const UNCHANGED = "the bullet was already worded this way";
@@ -100,42 +99,28 @@ function opensWithTitle(text: string, titles: readonly string[]) {
 }
 
 /**
- * How many different models raised a finding, among the reviewers that ran: a reviewer's connection model and the
- * model it answered as count as one model, compared with `modelKey`, so one model on several rows counts once.
- */
-export function modelsRaising(
-	letters: readonly string[],
-	reviewers: readonly ReviewerResult[],
-	writers: readonly WrittenBy[] = [],
-) {
-	return reviewModels(reviewers, writers).count(letters);
-}
-
-/**
- * Triage's edits sorted by the build's rule: kept when its finding is a rule break or reviewers on different models
- * raised it, dropped with the reason otherwise. An edit of any other shape is a refusal.
+ * Triage's edits sorted by the build's rule: kept when its finding is a rule break or two or more reviewers
+ * raised it, whatever models they run, dropped with the reason otherwise. An edit of any other shape is a refusal.
  */
 export function sortEdits(
 	findings: readonly TriageFinding[],
 	raw: readonly unknown[],
 	reviewers: readonly ReviewerResult[],
 	bullets?: ReadonlyMap<string, DraftBullet & { visible?: boolean; titles?: readonly string[] }>,
-	writers: readonly WrittenBy[] = [],
 ) {
 	// A repeated id cannot identify which finding the writer meant.
 	const byId = new Map<string, TriageFinding | null>();
 	for (const finding of findings) byId.set(finding.id, byId.has(finding.id) ? null : finding);
 	const ran = reviewers.filter((reviewer) => reviewer.status === "ran").map((reviewer) => reviewer.letter);
-	const models = reviewModels(reviewers, writers);
-	const singleModel = models.count(ran) < SHARED_FINDING_MODELS;
+	const raisedBy = (letters: readonly string[]) => ran.filter((letter) => letters.includes(letter)).length;
 	const dropReason = (edit: TriageEdit) => {
 		const finding = byId.get(edit.finding);
 		if (!edit.finding || finding === undefined) return NO_FINDING;
 		if (finding === null) return AMBIGUOUS;
 		if (finding.done !== "fixed") return REJECTED;
 		if (finding.kind !== "rule-break") {
-			if (singleModel) return ONE_REVIEWER;
-			if (finding.kind !== "shared" || models.count(finding.letters) < SHARED_FINDING_MODELS) return ONE_MODEL;
+			if (ran.length < SHARED_FINDING_REVIEWERS) return ONE_REVIEWER;
+			if (finding.kind !== "shared" || raisedBy(finding.letters) < SHARED_FINDING_REVIEWERS) return ONE_RAISED;
 		}
 		const original = bullets?.get(edit.bulletId);
 		// Citations alone do not change the page. A missing fact must still reach the rewrite check.
@@ -254,10 +239,7 @@ async function triageFrom(
 		fit.pageText,
 		review.visibleBulletIds,
 	);
-	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, reviewers, bullets, [
-		draftStep.writtenBy,
-		...(fit.contributors ?? []),
-	]);
+	const { kept, dropped, refusals } = sortEdits(parsed.findings, parsed.edits, reviewers, bullets);
 	const apply = (edits: TriageEdit[]) => {
 		const applied = applyEditorChanges(fit.draft, {
 			rewrites: edits.map(({ bulletId, text, factIds }) => ({ bulletId, text, factIds })),
@@ -338,7 +320,7 @@ async function triageFrom(
 		if (drop)
 			return {
 				...finding,
-				done: drop.reason === ONE_MODEL || drop.reason === ONE_REVIEWER ? "one-reviewer" : "no-edit",
+				done: drop.reason === ONE_RAISED || drop.reason === ONE_REVIEWER ? "one-reviewer" : "no-edit",
 				why: `No edit: ${drop.reason}.`,
 			};
 		return { ...finding, done: "no-edit", why: NO_EDIT };
@@ -361,8 +343,8 @@ async function triageFrom(
 
 /**
  * The one triage, after round 1: the writer reads the round's answers once, sorts every finding and edits whole
- * bullets for the ones that earn an edit; the build keeps an edit only for a rule break or a finding reviewers on
- * different models raised, and fails the run when an edit breaks a rule. The edits kept go through the AI-writing pass,
+ * bullets for the ones that earn an edit; the build keeps an edit only for a rule break or a finding two or
+ * more reviewers raised, and fails the run when an edit breaks a rule. The edits kept go through the AI-writing pass,
  * then the support check, which drops the ones their facts don't support. A stretch has no triage.
  */
 export const triage = (context: StepContext): Promise<StepResult> =>
@@ -385,7 +367,6 @@ export const fitTriage = (context: StepContext): Promise<StepResult> => {
 		draftStep: context.inputs.draft as DraftOutput,
 		latest: triaged.draft,
 		stageWith: fitted.metadata,
-		contributor: triaged.writtenBy,
 		passed: fitted,
 		problems: [],
 		operationIds: [...fitted.operationIds, ...triaged.operationIds],
@@ -428,7 +409,6 @@ export const reviewSecond = async (context: StepContext): Promise<StepResult> =>
 		reviewOnly: true,
 		staged: { first: original, firstIds: first.visibleBulletIds, edits: triaged.edits },
 		setup,
-		writtenBy: (context.inputs.draft as DraftOutput).writtenBy,
 		fit,
 	});
 	if ("pause" in result) return result;

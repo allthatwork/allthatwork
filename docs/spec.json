@@ -83056,19 +83056,11 @@
 																				]
 																			},
 																			"description": "The reviewers without an answer, and the connection each uses now."
-																		},
-																		"usedModels": {
-																			"type": "array",
-																			"items": {
-																				"type": "string"
-																			},
-																			"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
 																		}
 																	},
 																	"required": [
 																		"role",
-																		"letters",
-																		"usedModels"
+																		"letters"
 																	]
 																}
 															]
@@ -83806,8 +83798,7 @@
 																					"enum": [
 																						"waiting",
 																						"provider-limit",
-																						"no-review",
-																						"shared-model"
+																						"no-review"
 																					],
 																					"type": "string"
 																				},
@@ -84565,19 +84556,11 @@
 																						]
 																					},
 																					"description": "The reviewers without an answer, and the connection each uses now."
-																				},
-																				"usedModels": {
-																					"type": "array",
-																					"items": {
-																						"type": "string"
-																					},
-																					"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
 																				}
 																			},
 																			"required": [
 																				"role",
-																				"letters",
-																				"usedModels"
+																				"letters"
 																			]
 																		}
 																	]
@@ -85315,8 +85298,7 @@
 																							"enum": [
 																								"waiting",
 																								"provider-limit",
-																								"no-review",
-																								"shared-model"
+																								"no-review"
 																							],
 																							"type": "string"
 																						},
@@ -183781,19 +183763,11 @@
 																				]
 																			},
 																			"description": "The reviewers without an answer, and the connection each uses now."
-																		},
-																		"usedModels": {
-																			"type": "array",
-																			"items": {
-																				"type": "string"
-																			},
-																			"description": "The models that wrote the resume or already reviewed it. A review by one of them doesn't count as independent."
 																		}
 																	},
 																	"required": [
 																		"role",
-																		"letters",
-																		"usedModels"
+																		"letters"
 																	]
 																}
 															]
@@ -184531,8 +184505,7 @@
 																					"enum": [
 																						"waiting",
 																						"provider-limit",
-																						"no-review",
-																						"shared-model"
+																						"no-review"
 																					],
 																					"type": "string"
 																				},

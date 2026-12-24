@@ -95,8 +95,12 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 	const result = saved.get("finish") as ReturnType<typeof prepare> | undefined;
 	const again = prepare(outputs);
 	// A run set up before the timezone was saved can hold a note in the old wording, with raw times and fact ids. So can
-	// one drafted before the reasons for leaving facts off were per fact, with the writer's own lists of facts.
-	const oldWording = !outputs.setup.timezone || !Array.isArray(outputs.draft.targeting.leftOff);
+	// one drafted before the reasons for leaving facts off were per fact, with the writer's own lists of facts. A
+	// lineup saved with `fallbackSkipsOwnReview` is from when a note called a review by the writer's model not independent.
+	const oldWording =
+		!outputs.setup.timezone ||
+		!Array.isArray(outputs.draft.targeting.leftOff) ||
+		"fallbackSkipsOwnReview" in outputs.setup.lineup;
 	if (oldWording && result) again.targetingNotes = result.targetingNotes;
 	if (!sameOutput(result, again)) return "The saved package no longer matches its reviews.";
 	if (!targetingSchema.safeParse(merged(saved, job)).success)

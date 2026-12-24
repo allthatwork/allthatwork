@@ -44,15 +44,13 @@ const reviewer = z.object({
 	answeredModel: modelName.nullish().catch(null),
 	fit: targetingReviewSchema.shape.fit.catch(null),
 	verdict: z.enum(["yes", "no", "maybe"]).nullish().catch(null),
-	independent: z.boolean().optional(),
 	limitedUntil: z.date().nullish(),
 });
 function memberNote(result: z.infer<typeof reviewer>, waiting: boolean): RunNoteCode | null {
 	if (result.status === "limited") {
 		return waiting && result.limitedUntil && result.limitedUntil.getTime() > Date.now() ? "waiting" : "provider-limit";
 	}
-	if (result.status === "failed") return "no-review";
-	return result.independent === false ? "shared-model" : null;
+	return result.status === "failed" ? "no-review" : null;
 }
 
 export function membersOf(rows: unknown[], waiting = false): Member[] {
@@ -98,7 +96,6 @@ async function reviewMembers(tx: DbOrTx, run: Run, step: Step, current: Readonly
 			verdict: r.verdict,
 			model: r.model,
 			answeredModel: r.answeredModel,
-			independent: r.independent,
 			limitedUntil: r.limitedUntil,
 			limitedSince: r.limitedSince,
 			failures: r.failures,

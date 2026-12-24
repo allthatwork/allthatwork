@@ -3,7 +3,7 @@ import { fixture } from "../../test-build";
 import { noticeText } from "../career/notices";
 import { deliveryError, finish } from "./finish";
 
-it("prepares a repeatable summary with skipped reasons, independence and fallback credits before the detail", () => {
+it("prepares a repeatable summary with skipped reasons and fallback credits before the detail", () => {
 	const { setup, draftStep } = fixture(3);
 	const skipped = { skipped: "stretch: one review round" };
 	const inputs = {
@@ -12,7 +12,6 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 		review_1: {
 			round: 1,
 			reviewOnly: true,
-			independent: false,
 			reviewers: [
 				{
 					letter: "A",
@@ -22,8 +21,7 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 					fit: 62,
 					verdict: "maybe",
 					reason: null,
-					independent: false,
-					sameModelAs: { role: "writer" },
+					independent: true,
 				},
 				{
 					letter: "B",
@@ -51,7 +49,7 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 			fit: 62,
 			verdict: "maybe",
 			reason: null,
-			independent: false,
+			independent: true,
 		},
 		{
 			round: 1,
@@ -69,7 +67,6 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 		"Classification",
 		"Primary lane",
 		"## Reviews (round 1)",
-		"not independent",
 		"At its limit.",
 		"Changed after review",
 		"## Written by",
@@ -77,6 +74,7 @@ it("prepares a repeatable summary with skipped reasons, independence and fallbac
 		"Worth asking the recruiter",
 	])
 		expect(summary).toContain(text);
+	expect(output.targetingNotes).not.toMatch(/independent/i);
 });
 
 it("writes the note of a run saved before the AI-writing pass and the support check without a word about either", () => {
@@ -98,7 +96,6 @@ it("writes the note of a run saved before the AI-writing pass and the support ch
 	const review = (round: number, reviewOnly: boolean) => ({
 		round,
 		reviewOnly,
-		independent: true,
 		reviewers: [
 			{
 				letter: "A",
@@ -265,11 +262,16 @@ it("delivers a finished run whose note is in an older wording, but not with othe
 	const { setup, draftStep } = fixture(3);
 	const row = { letter: "A", model: "one", answeredModel: "one", status: "ran", fit: 64, verdict: "no", reason: null };
 	const skipped = { skipped: "stretch: one review round" };
-	const deliver = (timezone: string | undefined, change: object, leftOff: unknown = []) => {
+	const deliver = (
+		timezone: string | undefined,
+		change: object,
+		leftOff: unknown = [],
+		lineup: object = setup.lineup,
+	) => {
 		const inputs = {
-			setup: { ...setup, timezone },
+			setup: { ...setup, timezone, lineup },
 			draft: { ...draftStep, targeting: { ...draftStep.targeting, leftOff } },
-			review_1: { round: 1, reviewOnly: true, independent: true, reviewers: [{ ...row, independent: true }] },
+			review_1: { round: 1, reviewOnly: true, reviewers: [{ ...row, independent: true }] },
 			triage_1: skipped,
 			review_2: skipped,
 		};
@@ -286,6 +288,12 @@ it("delivers a finished run whose note is in an older wording, but not with othe
 	// So can a run drafted when the writer listed the facts itself.
 	expect(deliver("UTC", old, "The mentoring.")).toBeNull();
 	expect(deliver("UTC", { ...old, targetingReviews: [] }, "The mentoring.")).toBe(refused);
+	// And one set up when a note still called a review by the writer's model not independent.
+	const lineup = { ...setup.lineup, fallbackSkipsOwnReview: true };
+	const labelled = { targetingNotes: "The review was not independent: reviewer A ran the writer's model." };
+	expect(deliver("UTC", labelled, [], lineup)).toBeNull();
+	expect(deliver("UTC", { ...labelled, targetingReviews: [] }, [], lineup)).toBe(refused);
+	expect(deliver("UTC", labelled)).toBe(refused);
 });
 
 it("names the job in both notifications and explains the failure", () => {

@@ -86,6 +86,12 @@ function lineup(reviewers: string[], fallbacks: string[] = []) {
 	if (!made) throw new Error("No lineup");
 	return made;
 }
+/** The lineup Dorel picks: `w` writes and reviews first. */
+function auto(ids: string[]) {
+	const made = buildLineup({ connections: ids.map(connection), defaultId: "w", choice: { mode: "auto" } });
+	if (!made) throw new Error("No lineup");
+	return made;
+}
 
 const { setup } = fixture(0);
 const facts = [
@@ -132,7 +138,7 @@ describe("supportCheck", () => {
 	it("asks the connection a reviewer was switched to, not the one at its limit", async () => {
 		behave.set("n", [answer(fine)]);
 		const checked = await run({ modelOverrides: { reviewers: { A: connection("n") } } });
-		expect(checked).toMatchObject({ checkedBy: by("n"), independent: true, error: null });
+		expect(checked).toMatchObject({ checkedBy: by("n"), error: null });
 		expect(asked()).toEqual(["n"]);
 	});
 
@@ -141,7 +147,6 @@ describe("supportCheck", () => {
 		expect(await run()).toEqual({
 			unsupported: new Map([["b2", "Quasar is a competitor's"]]),
 			checkedBy: by("r"),
-			independent: true,
 			error: null,
 			usage: { inputTokens: 10, outputTokens: 5, totalTokens: 15 },
 		});
@@ -182,23 +187,18 @@ describe("supportCheck", () => {
 		["then the other reviewers in order, the ones on another model first", lineup(["w", "r", "s"]), "w", ["r", "s"]],
 		["then the writer, once though it reviews too", lineup(["w", "r"]), "w", ["r", "w"]],
 		["a stand-in writer's own reviewers", lineup(["f", "r"], ["f"]), "f", ["r", "f"]],
+		["the other of Dorel's two picks, though the writer's review is first", auto(["w", "r"]), "w", ["r", "w"]],
 	])("asks %s", async (_name, chosen, writer, order) => {
 		for (const id of order) behave.set(id, [id === order.at(-1) ? answer(fine) : failing(429)]);
 		const check = await run({ lineup: chosen, by: by(writer) });
 		expect(asked()).toEqual(order);
 		expect(check).toMatchObject({ error: null, checkedBy: { model: `model-${order.at(-1)}` } });
-		expect(check.independent).toBe(order.at(-1) !== writer);
 	});
 
-	it("has the only model check its own sentences, and says the check wasn't independent", async () => {
+	it("has the only model check its own sentences", async () => {
 		behave.set("w", [answer(fine)]);
-		expect(await run({ lineup: lineup(["w"]) })).toMatchObject({ error: null, independent: false });
+		expect(await run({ lineup: lineup(["w"]) })).toMatchObject({ error: null, checkedBy: by("w") });
 		expect(asked()).toEqual(["w"]);
-	});
-
-	it("goes by the model that answered: a reviewer routed to the writer's model isn't independent", async () => {
-		behave.set("r", [answer(fine, "vendor/MODEL-W")]);
-		expect(await run()).toMatchObject({ error: null, independent: false });
 	});
 
 	it.each([

@@ -187,12 +187,6 @@ msgstr "{0, plural, =1 {Modificare aplicată} few {# modificări aplicate} other
 msgid "{0, plural, =1 {Fit to one page} other {Fit to # pages}}"
 msgstr "{0, plural, =1 {Încadrare pe o pagină} one {Încadrare pe # pagină} few {Încadrare pe # pagini} other {Încadrare pe # de pagini}}"
 
-# machine-translated
-#. placeholder {0}: reviewers.length
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
-msgstr "{0, plural, =1 {O evaluare. {ASSISTANT_NAME} nu face niciodată două evaluări cu același model, așa că două modele înseamnă o evaluare.} =2 {Două evaluări. {ASSISTANT_NAME} nu face niciodată două evaluări cu același model, așa că trei modele înseamnă două evaluări.} =3 {Trei evaluări. Niciun evaluator nu folosește același model ca redactorul sau ca alt evaluator.} few {# evaluări. Niciun evaluator nu folosește același model ca redactorul sau ca alt evaluator.} other {# de evaluări. Niciun evaluator nu folosește același model ca redactorul sau ca alt evaluator.}}"
-
 #. placeholder {0}: documents.length
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, =2 {These are the tags both share. A tag you add goes on both; a tag you remove comes off both. Locked documents are left as they are.} other {These are the tags they all share. A tag you add goes on every one; a tag you remove comes off every one. Locked documents are left as they are.}}"
@@ -1452,20 +1446,13 @@ msgstr "{0}. Se deschide în Carieră → Oferte."
 msgid "{0}× budget"
 msgstr "{0}× bugetul"
 
-# machine-translated
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{a} and {b} each review the draft blind, one review for each of your other models."
-msgstr "{a} și {b} evaluează ciorna, fiecare fără să vadă cealaltă evaluare: câte o evaluare pentru fiecare dintre celelalte modele ale dvs."
+msgid "{a} and {b} each review the draft blind, one review for each of your models."
+msgstr ""
 
-# machine-translated
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{a} reviews the draft blind. It is your only other model, so there is one review."
-msgstr "{a} evaluează ciorna în mod independent. Este singurul dvs. alt model, așa că există o singură evaluare."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{a}, {b} and {c} each review the draft blind, one review for each of your other models."
-msgstr "{a}, {b} și {c} evaluează ciorna, fiecare fără să vadă celelalte evaluări: câte o evaluare pentru fiecare dintre celelalte modele ale dvs."
+msgid "{a}, {b} and {c} each review the draft blind, one review for each of your models."
+msgstr ""
 
 # machine-translated
 #: src/features/settings/ai/resume-builds.tsx
@@ -1536,6 +1523,10 @@ msgstr "{answerCount, plural, one {# răspuns scris} few {# răspunsuri scrise} 
 #: src/features/career/workspace/apply.tsx
 msgid "{answerCount} of {0} written"
 msgstr "{answerCount} din {0} scrise"
+
+#: src/features/runs/words.ts
+msgid "{answered, plural, one {{answered} reviewer answered.} other {{answered} reviewers answered.}}"
+msgstr ""
 
 # machine-translated
 #: src/features/runs/words.ts
@@ -1807,11 +1798,6 @@ msgstr "{count, plural, =0 {Nimic de eliminat încă.} one {Elimină # intrare. 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{count, plural, =1 {one} =2 {two} =3 {three} =4 {four} =5 {five} =6 {six} =7 {seven} =8 {eight} =9 {nine} =10 {ten} other {#}}"
 msgstr "{count, plural, =1 {unu} =2 {doi} =3 {trei} =4 {patru} =5 {cinci} =6 {șase} =7 {șapte} =8 {opt} =9 {nouă} =10 {zece} few {#} other {#}}"
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} =6 {Six} =7 {Seven} =8 {Eight} =9 {Nine} =10 {Ten} other {#}}"
-msgstr "{count, plural, =1 {Unul} =2 {Doi} =3 {Trei} =4 {Patru} =5 {Cinci} =6 {Șase} =7 {Șapte} =8 {Opt} =9 {Nouă} =10 {Zece} few {#} other {#}}"
 
 #: src/features/applications/components/list-view.tsx
 msgid "{count, plural, one {# application closed} other {# applications closed}}"
@@ -2189,16 +2175,6 @@ msgstr "{good} la nivelul scorului dvs. minim sau peste"
 #: src/features/runs/build-steps.tsx
 msgid "{hours} h {rest} min"
 msgstr "{hours} h {rest} min"
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
-msgstr "{independent, plural, one {{Independent} din {reviews} evaluatori este independent. Runda de evaluare are loc totuși, iar cealaltă evaluare este etichetată.} few {{Independent} din {reviews} evaluatori sunt independenți. Runda de evaluare are loc totuși, iar cealaltă evaluare este etichetată.} other {{Independent} din {reviews} evaluatori sunt independenți. Runda de evaluare are loc totuși, iar cealaltă evaluare este etichetată.}}"
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the others labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the others labelled.}}"
-msgstr "{independent, plural, one {{Independent} din {reviews} evaluatori este independent. Runda de evaluare are loc totuși, iar celelalte evaluări sunt etichetate.} few {{Independent} din {reviews} evaluatori sunt independenți. Runda de evaluare are loc totuși, iar celelalte evaluări sunt etichetate.} other {{Independent} din {reviews} evaluatori sunt independenți. Runda de evaluare are loc totuși, iar celelalte evaluări sunt etichetate.}}"
 
 # machine-translated
 #: src/features/career/today-brief.ts
@@ -2890,11 +2866,6 @@ msgstr "{total} companii"
 msgid "{total} contacts"
 msgstr "{total} contacte"
 
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{Total} reviews. No reviewer shares a model with the writer or with another reviewer."
-msgstr "{Total} evaluatori. Niciunul nu folosește același model ca redactorul sau ca alt evaluator."
-
 #. A resume section's entries: how many there are, and how many of them print
 #. placeholder {0}: i18n.number(printed)
 #: src/features/resume/editor/write/section-view.tsx
@@ -3547,11 +3518,6 @@ msgstr "O programare nu trece niciodată singură la altă conexiune."
 msgid "A search service gives more reliable results."
 msgstr "Un serviciu de căutare oferă rezultate mai fiabile."
 
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A second look by the same model, not an independent review. It carries this label on every build."
-msgstr "O a doua privire a aceluiași model, nu o evaluare independentă. Fiecare generare poartă această etichetă."
-
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "O a doua opinie despre formularea dvs"
@@ -3813,16 +3779,6 @@ msgstr "Adăugați {suggestion}"
 #: src/features/settings/ai/providers.tsx
 msgid "Add a connection"
 msgstr "Adăugați o conexiune"
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on a fourth model to get a third review."
-msgstr "Adăugați o conexiune cu un al patrulea model pentru a primi o a treia evaluare."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
-msgstr "Adăugați o conexiune cu alt model, iar {ASSISTANT_NAME} o folosește pentru o evaluare independentă."
 
 #: src/features/career/workspace/overview.tsx
 msgid "Add a contact"
@@ -4854,11 +4810,6 @@ msgstr "Un alt CV folosește această adresă."
 msgid "Another resume already uses this address. Choose a different one."
 msgstr "Alt CV folosește deja această adresă. Alege alta."
 
-# machine-translated
-#: src/features/career/workspace/interview-review.tsx
-msgid "Another reviewer uses it too"
-msgstr "Îl folosește și alt evaluator"
-
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/homepage/remember.tsx
@@ -5374,10 +5325,9 @@ msgstr "Aranjați secțiunile…"
 msgid "Arrange sections"
 msgstr "Aranjați secțiunile"
 
-# machine-translated
 #: src/features/settings/ai/resume-builds.tsx
-msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not an earlier reviewer's."
-msgstr "Oricâți doriți, cel puțin unul. Fiecare evaluează ciorna fără să vadă celelalte evaluări. O evaluare este independentă când modelul ei nu este nici al redactorului, nici al unui evaluator anterior."
+msgid "As many as you like, from one up."
+msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
 msgid "As written on the page"
@@ -10663,6 +10613,10 @@ msgstr "Fiecare cerință, cu dovezile pentru ea"
 msgid "Each reviewer adds one request per review round, so a long list costs more."
 msgstr "Fiecare evaluator adaugă o cerere la fiecare rundă de evaluare, așa că o listă lungă costă mai mult."
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each reviewer sees only the posting and the finished resume, never the writer's notes or the other reviews."
+msgstr ""
+
 # machine-translated
 #: src/features/dorel/conversation-list.tsx
 msgid "Earlier conversations"
@@ -13397,11 +13351,6 @@ msgstr "Copiile identice sunt omise. Editați textul importat pentru a păstra u
 
 # machine-translated
 #: src/features/settings/ai/resume-builds.tsx
-msgid "If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once it is back."
-msgstr "Dacă {writer} și-a atins limita, scrie {next} în locul său, fără să își evalueze propria ciornă. {writer} o evaluează când revine."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
 msgid "If {writer} is at its limit, {next} writes instead, then {then}."
 msgstr "Dacă {writer} și-a atins limita, scrie {next} în locul său, apoi {then}."
 
@@ -13801,11 +13750,6 @@ msgstr "Măriți spațierea între rânduri, astfel încât două rânduri să n
 msgid "Indent"
 msgstr "Mărire indentare"
 
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Independent review"
-msgstr "Evaluare independentă"
-
 #: src/libs/locale.ts
 msgid "Indonesian"
 msgstr "Indoneziană"
@@ -14061,11 +14005,6 @@ msgstr "Problemele și potrivirea jobului încă funcționează fără AI."
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Issues and Job match work without it."
 msgstr "Probleme și Potrivire cu jobul funcționează fără el."
-
-# machine-translated
-#: src/features/career/workspace/interview-review.tsx
-msgid "It also writes your resumes"
-msgstr "Vă scrie și CV-urile"
 
 # machine-translated
 #: src/features/career/workspace/reach-out.tsx
@@ -17871,11 +17810,6 @@ msgctxt "Entry header accent"
 msgid "None"
 msgstr "Fără"
 
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "None of the {reviews} reviews is independent. They still run, each labelled."
-msgstr "Niciunul dintre cei {reviews} evaluatori nu este independent. Evaluările se fac totuși, etichetate ca neindependente."
-
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "None selected"
@@ -18053,14 +17987,6 @@ msgstr "Nu este în CV-ul dvs."
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not in your resume · add only if true"
 msgstr "Nu în CV-ul dvs. · adăugați numai dacă este adevărat"
-
-# machine-translated
-#: src/features/applications/components/detail/assessments.tsx
-#: src/features/career/workspace/interview-review.tsx
-#: src/features/runs/switch-model.tsx
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Not independent"
-msgstr "Nu este independentă"
 
 #: src/features/documents/document-card.tsx
 msgid "Not linked"
@@ -18774,11 +18700,6 @@ msgstr "câte unul pe rând · editați liber"
 #: src/features/documents/import/import-page.tsx
 msgid "One request to your AI connection. The file was sent to it."
 msgstr "O cerere către conexiunea AI. Fișierul i-a fost trimis."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "One review. No reviewer shares a model with the writer."
-msgstr "O evaluare. Niciun evaluator nu folosește același model ca redactorul."
 
 # machine-translated
 #: src/features/settings/ai/web-access.tsx
@@ -23117,16 +23038,6 @@ msgid "Same length"
 msgstr "Aceeași lungime"
 
 # machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Same model as reviewer {letter}"
-msgstr "Același model ca evaluatorul {letter}"
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Same model as the writer"
-msgstr "Același model ca redactorul"
-
-# machine-translated
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Same text"
 msgstr "Text identic"
@@ -24649,11 +24560,6 @@ msgstr "Distribuie prin..."
 #: src/features/documents/document-actions.tsx
 msgid "Share…"
 msgstr "Distribuiți…"
-
-# machine-translated
-#: src/features/runs/words.ts
-msgid "Shares a model with another contributor."
-msgstr "Folosește același model ca alt participant."
 
 #: src/features/documents/documents-page.tsx
 #: src/libs/resume/section.tsx
@@ -27265,11 +27171,6 @@ msgstr "Oferta menționează acțiuni fără valoare."
 msgid "The offers you chose to compare, with their terms"
 msgstr "Ofertele pe care ați ales să le comparați, cu condițiile lor"
 
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "The one review is not independent. It still runs, labelled."
-msgstr "Singura evaluare nu este independentă. Se face totuși, etichetată ca neindependentă."
-
 #: src/features/documents/import/import-page.tsx
 msgid "The open format other resume builders export. Comes in exactly as it is."
 msgstr "Formatul deschis exportat de alte instrumente de creare a CV-urilor. Este importat exact așa cum este."
@@ -28861,10 +28762,9 @@ msgstr "Triere"
 msgid "Triage's reply couldn't be read. Retry to ask for a new triage reply."
 msgstr "Răspunsul de la triere nu a putut fi citit. Reîncercați pentru a cere unul nou."
 
-# machine-translated
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
-msgstr "Se încearcă în această ordine când redactorul și-a atins limita. Când scrie o rezervă, o evaluare făcută cu modelul ei este etichetată ca neindependentă."
+msgid "Tried in this order when the writer is at its limit. The reviewers stay the same."
+msgstr ""
 
 #: src/features/career/shared.tsx
 msgid "Trimming words"
@@ -30703,46 +30603,6 @@ msgstr "Ce merge"
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "When {ASSISTANT_NAME} uses one of these, it doesn't change the words."
 msgstr ""
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
-msgstr "Când scrie {wrote}, ciorna este evaluată de {reviewers}, unele evaluări fiind etichetate ca neindependente."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} review it."
-msgstr "Când scrie {wrote}, ciorna este evaluată de {reviewers}."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} reviews it, labelled not independent."
-msgstr "Când scrie {wrote}, ciorna este evaluată de {reviewers}, iar evaluarea este etichetată ca neindependentă."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} reviews it."
-msgstr "Când scrie {wrote}, ciorna este evaluată de {reviewers}."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
-msgstr "Când scrie {wrote}, nu își evaluează propria ciornă: generarea așteaptă ca {first} să revină și să o evalueze."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent."
-msgstr "Când scrie {wrote}, își evaluează propria ciornă ca evaluator cu același model, iar evaluarea este etichetată ca neindependentă."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."
-msgstr "Când scrie o rezervă, propria ei evaluare este omisă din acea rulare, iar cealaltă se face în continuare."
-
-# machine-translated
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When a fallback writes, its own review is left out of that run and the others still review."
-msgstr "Când scrie o rezervă, propria ei evaluare este omisă din acea rulare, iar celelalte se fac în continuare."
 
 # machine-translated
 #: src/features/career/workspace/questions.tsx

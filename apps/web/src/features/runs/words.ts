@@ -144,6 +144,9 @@ export function stepSummary({ summary, summaryCode: did }: Pick<Step["display"],
 			return did.changed ? t`Revised the draft.` : t`No changes to the draft.`;
 		case "reviewers": {
 			const { answered, total } = did;
+			// One connection gives one reviewer, so there is nothing to count it against.
+			if (total === 1)
+				return plural(answered, { one: `${answered} reviewer answered.`, other: `${answered} reviewers answered.` });
 			return t`${answered} of ${total} recorded reviewers answered.`;
 		}
 		case "answers": {
@@ -265,7 +268,7 @@ export function stepSummary({ summary, summaryCode: did }: Pick<Step["display"],
 	}
 }
 
-/** Why a reviewer has no answer, or that its review isn't independent. */
+/** Why a reviewer has no answer. */
 export function reviewerNote({ note, noteCode }: Pick<Step["display"]["members"][number], "note" | "noteCode">) {
 	switch (noteCode) {
 		case "waiting":
@@ -274,8 +277,6 @@ export function reviewerNote({ note, noteCode }: Pick<Step["display"]["members"]
 			return t`The provider limit prevented a review.`;
 		case "no-review":
 			return t`No review was recorded.`;
-		case "shared-model":
-			return t`Shares a model with another contributor.`;
 		default:
 			return note;
 	}

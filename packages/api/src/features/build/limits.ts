@@ -80,8 +80,8 @@ export const NOTE_FACTS_UNEXPLAINED = 20;
 /** Findings the editor reports, highest rated first, as Dorel's editor prompt caps them. */
 export const EDITOR_FINDINGS_MAX = 12;
 
-/** Different models that must raise a finding for triage's edit to count as shared: two or more (Dorel's rule). */
-export const SHARED_FINDING_MODELS = 2;
+/** Reviewers that must raise a finding for triage's edit to count as shared: two or more (Dorel's rule). */
+export const SHARED_FINDING_REVIEWERS = 2;
 
 /** How far after an entry's title a "continued" mark still makes it a label, as in "Acme, Platform team (continued):". */
 export const TITLE_LABEL_CHARS = 40;

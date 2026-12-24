@@ -3,12 +3,11 @@ import type { SetupOutput } from "./draft";
 import type { WrittenBy } from "./model";
 import type { BuildConnection } from "@reactive-resume/ai/build-models";
 import type { RunUsage } from "@reactive-resume/schema/runs";
-import { runReviewers } from "@reactive-resume/ai/build-models";
+import { modelKey, runReviewers } from "@reactive-resume/ai/build-models";
 import { buildSupportSystemPrompt } from "@reactive-resume/ai/prompts";
 import { buildSupportReplySchema } from "@reactive-resume/schema/build";
 import { SUPPORT_FORMAT_RETRIES } from "./limits";
 import { addUsage, CallTimedOut, callJson, callWriter } from "./model";
-import { reviewModels } from "./review-models";
 import { WRITING_CALL_FAILED, WRITING_LIMITED, WRITING_TIMED_OUT } from "./writing";
 
 /**
@@ -39,8 +38,6 @@ export type Support = {
 	/** Sentences the step saved unread, because the check of them couldn't run. */
 	unchecked: number;
 	checkedBy: WrittenBy[];
-	/** Whether every check that ran was done by another model than the step's writer. */
-	independent: boolean;
 	/** Sentences of the draft its writer wrote again, and the facts then supported. */
 	rewritten: (Unsupported & { was: string })[];
 	/** Bullets taken off the draft. */
@@ -57,7 +54,6 @@ export type SupportCheck = {
 	/** Why each unsupported sentence is, by its id. */
 	unsupported: Map<string, string>;
 	checkedBy: WrittenBy | null;
-	independent: boolean;
 	error: string | null;
 	usage: RunUsage;
 };
@@ -102,8 +98,8 @@ function checkers(
 	wrote: BuildConnection,
 	run: Pick<StepContext["run"], "modelOverrides">,
 ) {
-	const { reviewers } = runReviewers(lineup, wrote, run.modelOverrides);
-	const own = (reviewer: (typeof reviewers)[number]) => reviewer.sameModelAs?.role === "writer";
+	const { reviewers } = runReviewers(lineup, run.modelOverrides);
+	const own = ({ connection }: (typeof reviewers)[number]) => modelKey(connection) === modelKey(wrote);
 	const order = [...reviewers.filter((reviewer) => !own(reviewer)), ...reviewers.filter(own)];
 	return [
 		...new Map([...order.map((reviewer) => reviewer.connection), wrote].map((entry) => [entry.id, entry])).values(),
@@ -166,7 +162,7 @@ export async function supportCheck({
 	run: Pick<StepContext["run"], "userId" | "modelOverrides">;
 	signal: AbortSignal;
 }): Promise<SupportCheck> {
-	const check: SupportCheck = { unsupported: new Map(), checkedBy: null, independent: true, error: null, usage: {} };
+	const check: SupportCheck = { unsupported: new Map(), checkedBy: null, error: null, usage: {} };
 	if (!sentences.length) return check;
 	try {
 		const [writer = writtenBy.connection, ...fallbacks] = checkers(setup.lineup, writtenBy.connection, run);
@@ -192,12 +188,7 @@ export async function supportCheck({
 			check.usage = addUsage(check.usage, reply.usage);
 			const unsupported = readReply(reply.text, sentences, sentIds);
 			if (!unsupported) continue;
-			const { connection, answeredModel } = reply;
-			const models = reviewModels(
-				[{ letter: "A", status: "ran", model: connection.model, answeredModel }],
-				[writtenBy],
-			);
-			return { ...check, unsupported, checkedBy: reply.writtenBy, independent: !models.sameModelAs("A") };
+			return { ...check, unsupported, checkedBy: reply.writtenBy };
 		}
 		return { ...check, error: SUPPORT_UNREADABLE };
 	} catch (error) {
@@ -210,7 +201,6 @@ const NO_CHECK: Support = {
 	checked: 0,
 	unchecked: 0,
 	checkedBy: [],
-	independent: true,
 	rewritten: [],
 	leftOff: [],
 	dropped: [],
@@ -223,7 +213,6 @@ export const withCheck = (count: number, check: SupportCheck, before: Support = 
 	checked: before.checked + (check.error ? 0 : count),
 	unchecked: before.unchecked + (check.error ? count : 0),
 	checkedBy: check.checkedBy ? [...before.checkedBy, check.checkedBy] : before.checkedBy,
-	independent: before.independent && check.independent,
 	error: check.error ?? before.error,
 });
 

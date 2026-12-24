@@ -275,8 +275,7 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 			mode: "manual",
 			writer: connection("w"),
 			fallbacks: [],
-			reviewers: [{ letter: "A", connection: connection("a"), sameModelAs: null }],
-			independent: true,
+			reviewers: [{ letter: "A", connection: connection("a") }],
 			quorum: 1,
 		};
 		const pauseReason = {
@@ -345,7 +344,6 @@ describe.skipIf(!databaseUrl)("an outside agent's runs through MCP", () => {
 		expect((await read("limited")).display.switch).toEqual({
 			role: "reviewer",
 			letters: [{ letter: "A", current: connection("a") }],
-			usedModels: ["made-up-w"],
 		});
 		expect((await read("stopped")).display.switch).toEqual({ role: "writer", current: connection("w") });
 

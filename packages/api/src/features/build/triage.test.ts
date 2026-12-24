@@ -82,7 +82,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 
 const { renderCopy } = await import("./reviewed-copy");
 const { rasterizePages } = await import("../resume/page-images");
-const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, modelsRaising, STRETCH, TITLE_IN_BULLET } =
+const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, STRETCH, TITLE_IN_BULLET } =
 	await import("./triage");
 
 const answer = (value: unknown) => () => ({
@@ -109,7 +109,6 @@ const reviewer = (letter: string, model: string, values: Partial<ReviewerResult>
 	model,
 	answeredModel: model,
 	independent: true,
-	sameModelAs: null,
 	status: "ran",
 	fit: 70,
 	verdict: "yes",
@@ -122,7 +121,6 @@ const round = (reviewers: ReviewerResult[]): ReviewOutput => ({
 	visibleBulletIds: build.draft.experience.flatMap((item) => item.bullets.map((bullet) => bullet.id)),
 	sha256: "a".repeat(64),
 	quorum: reviewers.length,
-	independent: true,
 	reviewers,
 });
 
@@ -385,7 +383,7 @@ describe("the triage step", () => {
 		},
 	);
 
-	it("drops an edit for a finding one reviewer raised when the round had more models, and the finding says why", async () => {
+	it("drops an edit for a finding one reviewer raised when more answered, and the finding says why", async () => {
 		writer.next = [answer({ findings: [finding("f1", ["A"], "one-reviewer")], edits: [rewrite("f1")] })];
 
 		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "model-b")]));
@@ -394,23 +392,23 @@ describe("the triage step", () => {
 		expect(output.draft).toEqual(build.draft);
 		expect(output.edits).toEqual([]);
 		expect(output.dropped).toEqual([
-			expect.objectContaining({ finding: "f1", reason: "raised on one model only, and not a rule break" }),
+			expect.objectContaining({ finding: "f1", reason: "raised by one reviewer only, and not a rule break" }),
 		]);
 		expect(output.findings[0]).toMatchObject({
 			done: "one-reviewer",
-			why: "No edit: raised on one model only, and not a rule break.",
+			why: "No edit: raised by one reviewer only, and not a rule break.",
 		});
 	});
 
-	it("counts one model once: two reviewer rows on the same model don't make a finding shared, whatever the reply calls it", async () => {
+	it("applies an edit for a finding two reviewers on the same model raised", async () => {
 		writer.next = [answer({ findings: [finding("f1", ["A", "B"])], edits: [rewrite("f1")] })];
 
 		const output = await run(round([reviewer("A", "model-a"), reviewer("B", "vendor/MODEL-A")]));
 
-		expect(output.changed).toBe(false);
-		expect(output.dropped).toEqual([
-			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
-		]);
+		expect(output.changed).toBe(true);
+		expect(bulletText(output.draft, target?.id)).toBe(`${target?.text} Shipped on time.`);
+		expect(output.findings[0]).toMatchObject({ id: "f1", done: "fixed" });
+		expect(output.dropped).toEqual([]);
 	});
 
 	it("with one reviewer, drops an edit for its finding and keeps an edit for a typo flagged as a rule break", async () => {
@@ -437,7 +435,10 @@ describe("the triage step", () => {
 		expect(bulletText(output.draft, target?.id)).toBe(target?.text);
 		expect(output.edits.map((edit) => edit.finding)).toEqual(["f2"]);
 		expect(output.dropped).toEqual([
-			expect.objectContaining({ finding: "f1", reason: "one reviewer's model in the round, and not a rule break" }),
+			expect.objectContaining({
+				finding: "f1",
+				reason: "only one reviewer answered in the round, and not a rule break",
+			}),
 		]);
 	});
 
@@ -597,7 +598,7 @@ describe("the triage step", () => {
 		}));
 		writer.next = [answer({ findings: [finding("f", ["A", "B"])], edits: [rewrite("f")] })];
 		const output = await run(round([reviewer("A", "a"), reviewer("B", "b")]));
-		expect(output.edits).toEqual([]);
+		expect(output.edits).toHaveLength(1);
 		expect(asked()[0]?.message.reviews).toMatchObject([{ model: "alias-A" }, { model: "alias-B" }]);
 	});
 
@@ -900,7 +901,7 @@ describe("the triage step's support check", () => {
 	});
 });
 
-describe("modelsRaising and sortEdits", () => {
+describe("sortEdits", () => {
 	const reviewers = [
 		reviewer("A", "model-a"),
 		reviewer("B", "other/model-a"),
@@ -909,56 +910,19 @@ describe("modelsRaising and sortEdits", () => {
 		reviewer("E", "model-e", { status: "failed", answeredModel: null }),
 	];
 
-	it("count a model once across connections and the model a reviewer answered as, and only reviewers that ran", () => {
-		expect(modelsRaising(["A", "B", "C"], reviewers)).toBe(1);
-		expect(modelsRaising(["A", "D"], reviewers)).toBe(2);
-		expect(modelsRaising(["A", "E"], reviewers)).toBe(1);
-		expect(modelsRaising(["Z"], reviewers)).toBe(0);
-	});
-
-	it("counts overlapping requested and answered names once, in any order", () => {
-		const a = reviewer("A", "fictional", { answeredModel: "vendor/fictional-v1" });
-		const b = reviewer("B", "fictional-v1", { answeredModel: "FICTIONAL-20261201" });
-		const c = reviewer("C", "fictional-20261201");
-		const limited = reviewer("D", "unavailable", { status: "limited", answeredModel: null });
-		for (const rows of [
-			[a, b, c],
-			[a, c, b],
-			[c, b, a],
-		]) {
-			expect(modelsRaising(["A", "B", "C", "D"], [...rows, limited])).toBe(1);
-			expect(modelsRaising(["A", "C"], [...rows, reviewer("E", "different")])).toBe(1);
-		}
-	});
-
-	it("links reviewer aliases through a contributing writer but never through a nonanswer", () => {
-		const pair = [
-			reviewer("A", "alpha", { answeredModel: "alias-a" }),
-			reviewer("B", "beta", { answeredModel: "alias-b" }),
-		];
-		const bridge = reviewer("C", "alias-a", { answeredModel: "beta" });
-		for (const status of ["failed", "limited"] as const) {
-			expect(modelsRaising(["A", "B"], [{ ...bridge, status }, ...pair])).toBe(2);
-		}
-		expect(modelsRaising(["A", "B"], [...pair, bridge])).toBe(1);
-		expect(modelsRaising(["A", "B"], pair, [{ connection: bridge.connection, model: "beta", fellBackFrom: [] }])).toBe(
-			1,
-		);
-	});
-
-	it("keep a rule break raised by no one and a finding on two models, and drop the rest with the reason", () => {
+	it("keeps a rule break raised by no one and a finding two reviewers raised, whatever models they run, and drops the rest", () => {
 		const sorted = sortEdits(
 			[
 				{ ...finding("f1", [], "rule-break"), kind: "rule-break", done: "fixed" },
-				{ ...finding("f2", ["A", "D"]), kind: "shared", done: "fixed" },
-				{ ...finding("f3", ["A", "B", "C"]), kind: "shared", done: "fixed" },
+				{ ...finding("f2", ["A", "B"]), kind: "shared", done: "fixed" },
+				{ ...finding("f3", ["A", "E", "Z", "A"]), kind: "shared", done: "fixed" },
 			],
 			[rewrite("f1", typo, typo?.text), rewrite("f2"), rewrite("f3", build.long[1], build.long[1]?.text)],
 			reviewers,
 		);
 		expect(sorted.kept.map((edit) => edit.finding)).toEqual(["f1", "f2"]);
 		expect(sorted.dropped.map((edit) => [edit.finding, edit.reason])).toEqual([
-			["f3", "raised on one model only, and not a rule break"],
+			["f3", "raised by one reviewer only, and not a rule break"],
 		]);
 		expect(sorted.refusals).toEqual([]);
 	});

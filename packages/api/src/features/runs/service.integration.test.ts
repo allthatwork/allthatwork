@@ -2372,9 +2372,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			reviewers: ["a", "b", "c"].map((id) => ({
 				letter: id.toUpperCase(),
 				connection: connection(id),
-				sameModelAs: null,
 			})),
-			independent: true,
 			quorum: 2,
 		};
 		const KEYS =
@@ -2576,7 +2574,6 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					{ letter: "B", current: connection("b") },
 					{ letter: "C", current: connection("c") },
 				],
-				usedModels: ["made-up-w", "made-up-a"],
 			});
 
 			await service.resumeRun("alice", id, undefined, undefined, {
@@ -2653,7 +2650,6 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 					{ letter: "B", current: connection("b") },
 					{ letter: "C", current: connection("c") },
 				],
-				usedModels: ["made-up-w", "made-up-a", "made-up-router"],
 			});
 			const before = await reviewsOf(id);
 			await service.retryRun("alice", id, registry, {
@@ -3353,6 +3349,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 
 			const round = [
 				review("A", "ran", { independent: true }),
+				// Saved when a review by the writer's model was marked.
 				review("B", "ran", { independent: false }),
 				review("C", "limited"),
 				review("D", "failed"),
@@ -3364,7 +3361,7 @@ describe.skipIf(!databaseUrl)("step runner", () => {
 			]);
 			expect(steps[0]?.display.members.map(({ letter, noteCode, note }) => [letter, noteCode, note])).toEqual([
 				["A", null, null],
-				["B", "shared-model", "Shares a model with another contributor."],
+				["B", null, null],
 				["C", "provider-limit", "The provider limit prevented a review."],
 				["D", "no-review", "No review was recorded."],
 				["E", null, null],

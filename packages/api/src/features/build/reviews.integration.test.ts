@@ -1,4 +1,4 @@
-import type { StepContext } from "../runs/procedure";
+import type { StepContext, StepResult } from "../runs/procedure";
 import type { ProcedureRegistry } from "../runs/procedures";
 import type { SetupOutput } from "./draft";
 import type { WrittenBy } from "./model";
@@ -227,13 +227,19 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 
 	/**
 	 * The build with setup as it is, a draft written by `writtenBy` (the lineup's writer unless given), a fit that
-	 * measured the copy as it is (or the PDF `sha256` names), and the real review round.
+	 * measured the copy as it is (or the PDF `sha256` names), and the real review round, or `review` in its place.
 	 */
 	function registry(
-		options: { writtenBy?: (setup: SetupOutput) => WrittenBy; sha256?: string; before?: () => Promise<unknown> } = {},
+		options: {
+			writtenBy?: (setup: SetupOutput) => WrittenBy;
+			sha256?: string;
+			before?: () => Promise<unknown>;
+			review?: () => Promise<StepResult>;
+		} = {},
 	) {
 		const [setup] = build.resumePackage.steps;
-		const review = build.resumePackage.steps.find((step) => step.key === "review_1");
+		const real = build.resumePackage.steps.find((step) => step.key === "review_1");
+		const review = real && options.review ? { ...real, run: options.review } : real;
 		if (!setup || !review) throw new Error("The build changed");
 		return {
 			[build.RESUME_PACKAGE]: {
@@ -351,7 +357,7 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 
 		expect(run).toMatchObject({ status: "completed", error: null });
 		const output = (await reviewStep(id)).output as ReviewOutput;
-		expect(output).toMatchObject({ round: 1, reviewOnly: false, quorum: 2, independent: true });
+		expect(output).toMatchObject({ round: 1, reviewOnly: false, quorum: 2 });
 		expect(output.reviewers.map(({ letter, status, fit, verdict }) => ({ letter, status, fit, verdict }))).toEqual([
 			{ letter: "A", status: "ran", fit: 72, verdict: "yes" },
 			{ letter: "B", status: "failed", fit: null, verdict: null },
@@ -719,40 +725,13 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 			expect([asks("made-up-a"), asks("made-up-b"), asks("made-up-n")]).toEqual([1, 2, 1]);
 		}, 120_000);
 
-		it("has it review for the first writer instead of waiting for its limit", async () => {
-			await connect(["w", "f"]);
-			models.behave.set("made-up-n", [scored(61, "yes")]);
-			const until = new Date(Date.now() + 3_600_000).toISOString();
-			const using = registry({
-				writtenBy: (setup) => ({
-					connection: setup.lineup.fallbacks[0] ?? setup.lineup.writer,
-					model: "made-up-f",
-					fellBackFrom: [{ connection: setup.lineup.writer, reason: "provider-limit", until }],
-				}),
-			});
-			const { id } = await start(using);
-			expect((await drive(id, using)).status).toBe("paused");
-			// Added after the run started, so setup's lineup never had it.
-			await connect(["n"]);
-			expect((await runs.getRun("alice", id)).display.switch).toMatchObject({
-				role: "reviewer",
-				letters: [{ letter: "A", current: connection("w") }],
-				usedModels: ["made-up-f"],
-			});
-			expect((await change(id, using, "A", "n")).status).toBe("completed");
-			expect([asks("made-up-w"), asks("made-up-f"), asks("made-up-n")]).toEqual([0, 0, 1]);
-			expect((await outputOf(id)).reviewers).toEqual([
-				expect.objectContaining({ letter: "A", status: "ran", model: "made-up-n", independent: true }),
-			]);
-		}, 120_000);
-
 		it.each([
-			["the writer's model", "w", false, [true, false]],
-			["another reviewer's model", "a", false, [true, false]],
-			["a model no one used", "n", true, [true, true]],
+			["the writer's model", "w"],
+			["another reviewer's model", "a"],
+			["a model no one used", "n"],
 		] as const)(
-			"on %s says whether the review is independent",
-			async (_name, to, independent, marks) => {
+			"counts its review on %s",
+			async (_name, to) => {
 				await connect(["w", "a", "b", "n"], ["a", "b"]);
 				models.behave.set("made-up-a", [scored(70, "yes")]);
 				models.behave.set("made-up-b", [limit(3_600)]);
@@ -761,8 +740,8 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 				const { id } = await start(using);
 				await drive(id, using);
 				expect((await change(id, using, "B", to)).status).toBe("completed");
-				expect(await outputOf(id)).toMatchObject({ independent, quorum: 2 });
-				expect((await rowsOf(id)).map((row) => row.independent)).toEqual(marks);
+				expect(await outputOf(id)).toMatchObject({ quorum: 2, reviewers: [{ status: "ran" }, { status: "ran" }] });
+				expect((await rowsOf(id)).map((row) => row.independent)).toEqual([true, true]);
 			},
 			120_000,
 		);
@@ -1129,7 +1108,7 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		120_000,
 	);
 
-	it("runs one review by the writer's own model with one connection, and marks it not independent", async () => {
+	it("runs one blind review by the writer's own model with one connection", async () => {
 		await connect(["w"]);
 		models.behave.set("made-up-w", [scored(66, "maybe")]);
 		const using = registry();
@@ -1137,39 +1116,16 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect((await drive(id, using)).status).toBe("completed");
 
 		const output = (await reviewStep(id)).output as ReviewOutput;
-		expect(output).toMatchObject({ quorum: 1, independent: false });
+		expect(output).toMatchObject({ quorum: 1 });
 		expect(output.reviewers).toEqual([
 			expect.objectContaining({
 				letter: "A",
 				connection: expect.objectContaining({ id: "w" }),
 				status: "ran",
-				independent: false,
-				sameModelAs: { role: "writer" },
+				independent: true,
 			}),
 		]);
-		expect((await rowsOf(id))[0]?.independent).toBe(false);
-	}, 120_000);
-
-	it("marks a reviewer not independent when it answered as the writer's model or an earlier reviewer's", async () => {
-		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
-		// A gateway answered A as the writer's model, under a vendor prefix; C answered as B's model.
-		models.behave.set("made-up-a", [answer("FIT: 70%\nINTERVIEW: yes", "vendor/MADE-UP-W")]);
-		models.behave.set("made-up-b", [scored(60, "no")]);
-		models.behave.set("made-up-c", [answer("FIT: 65%\nINTERVIEW: maybe", "made-up-b")]);
-		const using = registry();
-		const { id } = await start(using);
-		expect((await drive(id, using)).status).toBe("completed");
-
-		const output = (await reviewStep(id)).output as ReviewOutput;
-		expect(output.independent).toBe(false);
-		expect(
-			output.reviewers.map(({ answeredModel, independent, sameModelAs }) => [answeredModel, independent, sameModelAs]),
-		).toEqual([
-			["vendor/MADE-UP-W", false, { role: "writer" }],
-			["made-up-b", true, null],
-			["made-up-b", false, { role: "reviewer", letter: "B" }],
-		]);
-		expect((await rowsOf(id)).map((row) => row.independent)).toEqual([false, true, false]);
+		expect((await rowsOf(id))[0]?.independent).toBe(true);
 	}, 120_000);
 
 	it("asks an answer without the format lines once more, and fails a reviewer that gives no fit or verdict", async () => {
@@ -1306,55 +1262,6 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		120_000,
 	);
 
-	it.each(["bridge", "writer", "failed"])(
-		"groups retained aliases across a late %s row and replay",
-		async (mode) => {
-			await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
-			const using = registry({
-				before: async () => {
-					for (const [id, model] of [
-						["a", "alpha"],
-						["b", "beta"],
-						["c", "alias-a"],
-					] as const)
-						await db().update(tables.aiProvider).set({ model }).where(eq(tables.aiProvider.id, id));
-				},
-				writtenBy: (setup) => ({
-					connection: setup.lineup.writer,
-					model: mode === "writer" ? "alias-b" : "made-up-w",
-					fellBackFrom: [],
-				}),
-			});
-			const { id } = await start(using);
-			const scoredText = "FIT: 72%\nINTERVIEW: yes";
-			models.behave.set("alpha", [answer(scoredText, "vendor/ALIAS-A")]);
-			models.behave.set("beta", [answer(scoredText, "alias-b")]);
-			const stop = new AbortController();
-			models.behave.set("alias-a", [
-				async () => {
-					await vi.waitFor(async () => expect(await rowsOf(id)).toHaveLength(2), { timeout: 5000 });
-					stop.abort();
-					throw new Error("Stopped");
-				},
-				answer(mode === "failed" ? "No score" : scoredText, "beta"),
-			]);
-			await drive(id, using, stop.signal);
-			await db().update(tables.aiProvider).set({ model: "new" }).where(eq(tables.aiProvider.id, "a"));
-			expect(await drive(id, using)).toMatchObject({ status: "completed" });
-			const output = (await reviewStep(id)).output as ReviewOutput;
-			expect(output.quorum).toBe(2);
-			expect(output.reviewers.map((r) => r.letter)).toEqual(["A", "B", "C"]);
-			const writer = { role: "writer" };
-			const first = { role: "reviewer", letter: "A" };
-			const expected =
-				mode === "failed" ? [null, null, null] : mode === "writer" ? [writer, writer, writer] : [null, first, first];
-			expect(output.reviewers.map((r) => r.sameModelAs)).toEqual(expected);
-			expect((await rowsOf(id)).map((r) => r.independent)).toEqual(expected.map((value) => !value));
-			expect([asks("alpha"), asks("beta"), asks("new")]).toEqual([1, 1, 0]);
-		},
-		120_000,
-	);
-
 	it("recovers just the missing row when the worker stopped after quorum", async () => {
 		await connect(["w", "a", "b", "c"], ["a", "b", "c"]);
 		const stop = new AbortController();
@@ -1454,34 +1361,90 @@ describe.skipIf(!databaseUrl)("the blind review round", () => {
 		expect(await rowsOf(id)).toEqual([]);
 	}, 120_000);
 
-	it("waits for the first writer when it is the only reviewer left, then has it review", async () => {
-		// Auto with two models: the fallback wrote, so only the first writer can review, once its limit passes.
+	/** The first fallback wrote the draft, with the writer at its limit until `until`. */
+	const fallbackWrote =
+		(until: string) =>
+		(setup: SetupOutput): WrittenBy => ({
+			connection: setup.lineup.fallbacks[0] ?? setup.lineup.writer,
+			model: "made-up-f",
+			fellBackFrom: [{ connection: setup.lineup.writer, reason: "provider-limit", until }],
+		});
+	const hourAhead = () => new Date(Date.now() + 3_600_000).toISOString();
+	const reviewed = async (id: string) =>
+		((await reviewStep(id)).output as ReviewOutput).reviewers.map(({ letter, connection, status, independent }) => [
+			letter,
+			connection.id,
+			status,
+			independent,
+		]);
+
+	it("keeps every reviewer when a fallback wrote, its own review included, and doesn't wait for the first writer", async () => {
 		await connect(["w", "f"]);
 		models.behave.set("made-up-w", [scored(61, "yes")]);
-		const until = new Date(Date.now() + 5_000).toISOString();
-		const using = registry({
-			writtenBy: (setup) => ({
-				connection: setup.lineup.fallbacks[0] ?? setup.lineup.writer,
-				model: "made-up-f",
-				fellBackFrom: [{ connection: setup.lineup.writer, reason: "provider-limit", until }],
+		models.behave.set("made-up-f", [scored(58, "maybe")]);
+		// The first writer's limit is an hour off, but nothing asked it to review yet: it is asked now, like any reviewer.
+		const using = registry({ writtenBy: fallbackWrote(hourAhead()) });
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect(await reviewed(id)).toEqual([
+			["A", "w", "ran", true],
+			["B", "f", "ran", true],
+		]);
+		expect([asks("made-up-w"), asks("made-up-f")]).toEqual([1, 1]);
+	}, 120_000);
+
+	it("counts three reviewers without the first writer, still at its limit, when a fallback wrote", async () => {
+		await connect(["w", "f", "g"]);
+		models.behave.set("made-up-w", [failing(429, { "retry-after": "3600" })]);
+		models.behave.set("made-up-f", [scored(58, "maybe")]);
+		models.behave.set("made-up-g", [scored(70, "yes")]);
+		const using = registry({ writtenBy: fallbackWrote(hourAhead()) });
+		const { id } = await start(using);
+		expect((await drive(id, using)).status).toBe("completed");
+		expect(await reviewed(id)).toEqual([
+			["A", "w", "limited", true],
+			["B", "f", "ran", true],
+			["C", "g", "ran", true],
+		]);
+	}, 120_000);
+
+	it("resumes and finishes a build that was waiting for its first writer to review, as saved before", async () => {
+		await connect(["w", "f"]);
+		models.behave.set("made-up-f", [scored(58, "maybe")]);
+		const until = new Date(Date.now() + 60_000).toISOString();
+		const writtenBy = fallbackWrote(until);
+		// What the round did then: no one asked, the run paused until the first writer's limit passed.
+		const before = registry({
+			writtenBy,
+			review: async () => ({
+				pause: { kind: "provider-limit", until: new Date(until), detail: { limited: [{ reason: "provider-limit" }] } },
 			}),
 		});
-		const { id } = await start(using);
-		const paused = await drive(id, using);
-		expect(paused.status).toBe("paused");
-		expect(paused.pauseReason).toMatchObject({ kind: "provider-limit", until, step: "review_1" });
-		expect(models.asked).toEqual([]);
+		const { id } = await start(before);
+		expect(await drive(id, before)).toMatchObject({ status: "paused", pauseReason: { until, step: "review_1" } });
+		// And the lineup as setup saved it then: the other model alone reviews.
+		const step = tables.careerRunStep;
+		const { lineup, ...setup } = (await stepOf(id, "setup")).output as SetupOutput;
+		const saved = {
+			...lineup,
+			reviewers: [{ connection: lineup.fallbacks[0], letter: "A", sameModelAs: null }],
+			independent: true,
+			quorum: 1,
+			fallbackSkipsOwnReview: true,
+		};
+		await db()
+			.update(step)
+			.set({ output: { ...setup, lineup: saved } })
+			.where(and(eq(step.runId, id), eq(step.key, "setup")));
+		expect((await runs.getRun("alice", id)).display.switch).toMatchObject({
+			role: "reviewer",
+			letters: [{ letter: "A", current: { id: "f" } }],
+		});
 
-		// Resumed by hand it keeps waiting: no one else can review.
-		await runs.resumeRun("alice", id);
-		expect(await drive(id, using)).toMatchObject({ status: "paused", pauseReason: { until, step: "review_1" } });
-		expect(models.asked).toEqual([]);
-
-		await new Promise((resolve) => setTimeout(resolve, Date.parse(until) - Date.now() + 50));
 		await waitOut(id);
-		expect((await drive(id, using)).status).toBe("completed");
-		expect(asks("made-up-w")).toBe(1);
-		const output = (await reviewStep(id)).output as ReviewOutput;
-		expect(output.reviewers).toEqual([expect.objectContaining({ letter: "A", status: "ran", independent: true })]);
+		const after = registry({ writtenBy });
+		expect(await drive(id, after)).toMatchObject({ status: "completed", error: null });
+		expect(await reviewed(id)).toEqual([["A", "f", "ran", true]]);
+		expect([asks("made-up-w"), asks("made-up-f")]).toEqual([0, 1]);
 	}, 120_000);
 });

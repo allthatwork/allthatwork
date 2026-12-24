@@ -329,8 +329,11 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 			lineup: {
 				writer: { id: "second" },
 				fallbacks: [{ id: "first" }],
-				reviewers: [expect.objectContaining({ letter: "A" })],
-				quorum: 1,
+				reviewers: [
+					{ letter: "A", connection: { id: "second" } },
+					{ letter: "B", connection: { id: "first" } },
+				],
+				quorum: 2,
 			},
 			card: {
 				foundBy: "Imaginary search",
@@ -1611,7 +1614,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { id } = await start("app", procedures);
 				const run = await drive(id, procedures);
 				expect(run).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 1, triage: 1, answers: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 1, editor: 1, review: 2, triage: 1, answers: 0 });
 
 				const steps = new Map((await stepsOf(id)).map((step) => [step.key, step]));
 				expect([...steps.values()].every((step) => step.status === "done")).toBe(true);
@@ -1644,10 +1647,10 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				);
 				expect(note).toContain("## Editor pass");
 				expect(note).toContain("**The pages were read as text.** Result: pass.");
-				// The one reviewer read the PDF fit_editor measured.
+				// Both reviewers read the PDF fit_editor measured.
 				const review = steps.get("review_1")?.output as { sha256: string; reviewers: { fit: number }[] };
 				expect(review.sha256).toBe((fitEditor as unknown as { sha256: string }).sha256);
-				expect(review.reviewers.map((reviewer) => reviewer.fit)).toEqual([70]);
+				expect(review.reviewers.map((reviewer) => reviewer.fit)).toEqual([70, 70]);
 				expect(note).toContain("## Reviews (round 1)");
 			} finally {
 				stand.close();
@@ -1957,7 +1960,7 @@ describe.skipIf(!databaseUrl)("resume package setup", () => {
 				const { procedures } = await import("../runs/procedures");
 				const { id } = await start("app", procedures);
 				expect(await drive(id, procedures)).toMatchObject({ status: "completed", error: null });
-				expect(stand.asks).toEqual({ draft: 1, fit: 2, editor: 1, review: 1, triage: 1, answers: 0 });
+				expect(stand.asks).toEqual({ draft: 1, fit: 2, editor: 1, review: 2, triage: 1, answers: 0 });
 				const finish = (await stepsOf(id)).find((step) => step.key === "finish")?.output;
 				expect((finish as { targetingNotes: string }).targetingNotes).toMatch(
 					/^- \*\*Short of its length:\*\* 2 pages for a target of 2, the last page \d+% full\. /m,

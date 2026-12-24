@@ -1265,10 +1265,9 @@ const [work, home] = connections.map(({ id, label, model }) => ({ id, label, mod
 ];
 type Switch = NonNullable<Build["display"]["switch"]>;
 const writerSwitch: Switch = { role: "writer", current: work };
-const reviewerSwitch = (letters = ["C"], usedModels = ["writer-2"]): Switch => ({
+const reviewerSwitch = (letters = ["C"]): Switch => ({
 	role: "reviewer",
 	letters: letters.map((letter) => ({ letter, current: work })),
-	usedModels,
 });
 /** A build that failed, or waits for a limit, where `at` can take another model. */
 function switchable(status: "failed" | "paused", at: Build["display"]["switch"]) {
@@ -1306,7 +1305,6 @@ describe("Switch model", () => {
 			expect(rows()).toEqual(["Homevendor/Writer-2", "Sparereviewer-3"]);
 			expect(menu).toHaveTextContent("For this run only.");
 			expect(menu).not.toHaveTextContent("Reviewer");
-			expect(menu).not.toHaveTextContent("Not independent");
 		},
 	);
 
@@ -1340,8 +1338,7 @@ describe("Switch model", () => {
 		expect(box).toHaveTextContent("when the limit resets. To go on sooner, give reviewer C another model.");
 		fireEvent.click(trigger);
 		expect(await screen.findByRole("group", { name: "Reviewer C" })).toBeVisible();
-		// The vendor prefix and the letter case don't hide that Home runs a writer's model.
-		expect(rows()).toEqual(["Homevendor/Writer-2· Not independent", "Sparereviewer-3"]);
+		expect(rows()).toEqual(["Homevendor/Writer-2", "Sparereviewer-3"]);
 		fireEvent.click(screen.getByRole("menuitem", { name: /Home/ }));
 		await waitFor(() =>
 			expect(api.resume).toHaveBeenCalledWith(
@@ -1352,14 +1349,13 @@ describe("Switch model", () => {
 		expect(api.retry).not.toHaveBeenCalled();
 	});
 
-	it("gives each of several waiting reviewers its own list, and marks a model another of them uses", async () => {
+	it("gives each of several waiting reviewers its own list, a model another of them uses included", async () => {
 		const at: Switch = {
 			role: "reviewer",
 			letters: [
 				{ letter: "B", current: work },
 				{ letter: "C", current: home },
 			],
-			usedModels: ["another"],
 		};
 		const trigger = await mountSwitch(switchable("paused", at));
 		expect(document.body).toHaveTextContent("To go on sooner, switch the model.");
@@ -1368,8 +1364,8 @@ describe("Switch model", () => {
 			within(await screen.findByRole("group", { name: `Reviewer ${letter}` }))
 				.getAllByRole("menuitem")
 				.map((row) => row.textContent);
-		expect(await list("B")).toEqual(["Homevendor/Writer-2· Not independent", "Sparereviewer-3"]);
-		expect(await list("C")).toEqual(["Workwriter-1· Not independent", "Sparereviewer-3"]);
+		expect(await list("B")).toEqual(["Homevendor/Writer-2", "Sparereviewer-3"]);
+		expect(await list("C")).toEqual(["Workwriter-1", "Sparereviewer-3"]);
 	});
 
 	it("says to switch the model at a writer's limit", async () => {
@@ -1506,12 +1502,12 @@ describe("with German active", () => {
 					members:
 						key !== "review_1" || position >= done
 							? []
-							: (["shared-model", "no-review", "provider-limit"] as const).map((noteCode, index) => ({
+							: ([null, "no-review", "provider-limit"] as const).map((noteCode, index) => ({
 									letter: "ABC"[index] ?? "",
 									model: "qwen",
 									score: index ? null : 88,
 									verdict: index ? null : "yes",
-									note: NOTES[noteCode],
+									note: noteCode && NOTES[noteCode],
 									noteCode,
 									status: (["ran", "failed", "limited"] as const)[index] ?? "ran",
 								})),
@@ -1566,7 +1562,7 @@ describe("with German active", () => {
 		mount(run);
 		expect(await screen.findByText(expected, { exact: false })).toBeVisible();
 		for (const toggle of screen.queryAllByRole("button", { expanded: false })) fireEvent.click(toggle);
-		if (status === "completed") expect(document.body).toHaveTextContent("Nutzt dasselbe Modell wie ein anderer");
+		if (status === "completed") expect(document.body).toHaveTextContent("Es wurde keine Prüfung erfasst.");
 		for (const text of english) expect(everything()).not.toContain(text);
 	});
 	it("names the only step kept and the only one not started", async () => {

@@ -164,7 +164,6 @@ const setupOutput = (values: Partial<SetupOutput> = {}): SetupOutput => ({
 		writer: { id: "w", label: "Connection w", model: "model-w" },
 		fallbacks: [],
 		reviewers: [],
-		independent: true,
 		quorum: 0,
 	} as unknown as SetupOutput["lineup"],
 	...values,
@@ -678,7 +677,12 @@ describe("the draft step's AI-writing pass", () => {
 
 	it("asks the fallback that wrote the draft, not the first writer", async () => {
 		const setup = setupOutput();
-		setup.lineup.fallbacks = [{ id: "f", label: "Connection f", model: "model-f" }];
+		const fallback = { id: "f", label: "Connection f", model: "model-f" };
+		setup.lineup.fallbacks = [fallback];
+		setup.lineup.reviewers = [setup.lineup.writer, fallback].map((connection, i) => ({
+			connection,
+			letter: "AB".charAt(i),
+		}));
 		writer.next = [failing(429), answer(stock), failing(429)];
 		const { getModel } = await import("../ai/service");
 		vi.mocked(getModel).mockClear();
@@ -1202,7 +1206,6 @@ describe("the draft step's support check", () => {
 		expect(note).toContain(
 			"## Support check\n\n- Draft: the sentences were not checked against their facts (the checker's reply couldn't be read).\n",
 		);
-		expect(note).not.toContain("not independent");
 	});
 
 	it("saves a rewrite the second check couldn't read and says so, but not a sentence sent back as it was", async () => {
@@ -1219,11 +1222,11 @@ describe("the draft step's support check", () => {
 		);
 	});
 
-	it("says in the note that the only model checked its own draft", async () => {
+	it("has the only model check its own draft, and the note credits it without a warning", async () => {
 		writer.next = [answer(two())];
 		const { output } = await run();
-		expect(output.support?.independent).toBe(false);
-		expect(noteOf(output)).toContain("The support check was not independent: the writer's own model did it.");
+		expect(output.support?.checkedBy).toMatchObject([{ model: "model-w" }]);
+		expect(noteOf(output)).not.toMatch(/independent/i);
 	});
 
 	it("never saves a sentence whose last reading was unsupported, nor one it didn't read, whatever the answers", async () => {

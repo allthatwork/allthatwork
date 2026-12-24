@@ -183,11 +183,6 @@ msgstr "{0, plural, =1 {திருத்தம் பயன்படுத்�
 msgid "{0, plural, =1 {Fit to one page} other {Fit to # pages}}"
 msgstr "{0, plural, =1 {ஒரு பக்கத்திற்குள் பொருத்து} other {# பக்கங்களுக்குள் பொருத்து}}"
 
-#. placeholder {0}: reviewers.length
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{0, plural, =1 {One review. {ASSISTANT_NAME} never runs two reviews on the same model, so two models give one.} =2 {Two reviews. {ASSISTANT_NAME} never runs two reviews on the same model, so three models give two.} =3 {Three reviews. No reviewer shares a model with the writer or with another reviewer.} other {# reviews. No reviewer shares a model with the writer or with another reviewer.}}"
-msgstr ""
-
 #. placeholder {0}: documents.length
 #: src/features/documents/document-actions.tsx
 msgid "{0, plural, =2 {These are the tags both share. A tag you add goes on both; a tag you remove comes off both. Locked documents are left as they are.} other {These are the tags they all share. A tag you add goes on every one; a tag you remove comes off every one. Locked documents are left as they are.}}"
@@ -1396,15 +1391,11 @@ msgid "{0}× budget"
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{a} and {b} each review the draft blind, one review for each of your other models."
+msgid "{a} and {b} each review the draft blind, one review for each of your models."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "{a} reviews the draft blind. It is your only other model, so there is one review."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{a}, {b} and {c} each review the draft blind, one review for each of your other models."
+msgid "{a}, {b} and {c} each review the draft blind, one review for each of your models."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
@@ -1472,6 +1463,10 @@ msgstr "{answerCount, plural, one {# எழுதிய பதில்} other {
 #: src/features/career/workspace/apply.tsx
 msgid "{answerCount} of {0} written"
 msgstr "{0}-இல் {answerCount} எழுதப்பட்டன"
+
+#: src/features/runs/words.ts
+msgid "{answered, plural, one {{answered} reviewer answered.} other {{answered} reviewers answered.}}"
+msgstr ""
 
 #: src/features/runs/words.ts
 msgid "{answered} of {total} recorded reviewers answered."
@@ -1709,10 +1704,6 @@ msgstr "{count, plural, =0 {நீக்க இன்னும் எதுவ�
 
 #: src/features/settings/ai/resume-builds.tsx
 msgid "{count, plural, =1 {one} =2 {two} =3 {three} =4 {four} =5 {five} =6 {six} =7 {seven} =8 {eight} =9 {nine} =10 {ten} other {#}}"
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{count, plural, =1 {One} =2 {Two} =3 {Three} =4 {Four} =5 {Five} =6 {Six} =7 {Seven} =8 {Eight} =9 {Nine} =10 {Ten} other {#}}"
 msgstr ""
 
 #: src/features/applications/components/list-view.tsx
@@ -2068,14 +2059,6 @@ msgstr ""
 
 #: src/features/runs/build-steps.tsx
 msgid "{hours} h {rest} min"
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the other one labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the other one labelled.}}"
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{independent, plural, one {{Independent} of {reviews} reviews is independent. The review still runs, with the others labelled.} other {{Independent} of {reviews} reviews are independent. The review still runs, with the others labelled.}}"
 msgstr ""
 
 #: src/features/career/today-brief.ts
@@ -2717,10 +2700,6 @@ msgstr ""
 msgid "{total} contacts"
 msgstr ""
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "{Total} reviews. No reviewer shares a model with the writer or with another reviewer."
-msgstr ""
-
 #. A resume section's entries: how many there are, and how many of them print
 #. placeholder {0}: i18n.number(printed)
 #: src/features/resume/editor/write/section-view.tsx
@@ -3329,10 +3308,6 @@ msgstr "ஒரு அட்டவணை தானாகவே வேறு இ�
 msgid "A search service gives more reliable results."
 msgstr ""
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "A second look by the same model, not an independent review. It carries this label on every build."
-msgstr ""
-
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "A second opinion on your wording"
 msgstr "உங்கள் வார்த்தைகளில் இரண்டாவது கருத்து"
@@ -3585,14 +3560,6 @@ msgstr "{suggestion} சேர்"
 #: src/features/settings/ai/providers.tsx
 msgid "Add a connection"
 msgstr "இணைப்பைச் சேர்"
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on a fourth model to get a third review."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Add a connection on another model and {ASSISTANT_NAME} uses it for an independent review."
-msgstr ""
 
 #: src/features/career/workspace/overview.tsx
 msgid "Add a contact"
@@ -4572,10 +4539,6 @@ msgstr "உங்களின் மற்றொரு ரெஸ்யூம் 
 msgid "Another resume already uses this address. Choose a different one."
 msgstr "மற்றொரு ரெஸ்யூம் ஏற்கனவே இந்த முகவரியைப் பயன்படுத்துகிறது. வேறொன்றைத் தேர்வுசெய்யவும்."
 
-#: src/features/career/workspace/interview-review.tsx
-msgid "Another reviewer uses it too"
-msgstr ""
-
 #: src/features/career/workspace/answer-library.tsx
 #: src/features/career/workspace/apply.tsx
 #: src/features/homepage/remember.tsx
@@ -5070,7 +5033,7 @@ msgid "Arrange sections"
 msgstr "பகுதிகளை ஒழுங்குபடுத்து"
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "As many as you like, from one up. Each scores the draft blind. A review is independent when its model is not the writer's and not an earlier reviewer's."
+msgid "As many as you like, from one up."
 msgstr ""
 
 #: src/routes/builder/letter/-components/write-panel.tsx
@@ -10147,6 +10110,10 @@ msgstr "ஒவ்வொரு தேவையும், அதற்கான �
 msgid "Each reviewer adds one request per review round, so a long list costs more."
 msgstr ""
 
+#: src/features/settings/ai/resume-builds.tsx
+msgid "Each reviewer sees only the posting and the finished resume, never the writer's notes or the other reviews."
+msgstr ""
+
 #: src/features/dorel/conversation-list.tsx
 msgid "Earlier conversations"
 msgstr ""
@@ -12753,10 +12720,6 @@ msgid "Identical copies are skipped. Edit the imported text to keep a distinct f
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "If {writer} is at its limit, {next} writes instead and does not review its own draft. {writer} reviews it once it is back."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
 msgid "If {writer} is at its limit, {next} writes instead, then {then}."
 msgstr ""
 
@@ -13124,10 +13087,6 @@ msgstr "இரண்டு வரிகள் ஒன்றாக இணையா
 msgid "Indent"
 msgstr "உள்தள்ளலை அதிகரி"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Independent review"
-msgstr ""
-
 #: src/libs/locale.ts
 msgid "Indonesian"
 msgstr "இந்தோனேஷியன்"
@@ -13373,10 +13332,6 @@ msgstr "சிக்கல்கள் மற்றும் வேலை பொ
 #: src/features/resume/editor/check/writing-tab.tsx
 msgid "Issues and Job match work without it."
 msgstr "சிக்கல்களும் வேலைப் பொருத்தமும் அது இல்லாமலே வேலை செய்யும்."
-
-#: src/features/career/workspace/interview-review.tsx
-msgid "It also writes your resumes"
-msgstr ""
 
 #: src/features/career/workspace/reach-out.tsx
 msgid "It becomes this job's next step."
@@ -16984,10 +16939,6 @@ msgctxt "Entry header accent"
 msgid "None"
 msgstr "ஏதுமில்லை"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "None of the {reviews} reviews is independent. They still run, each labelled."
-msgstr ""
-
 #: src/features/career/workspace/apply.tsx
 #: src/features/career/workspace/preparation.tsx
 msgid "None selected"
@@ -17156,13 +17107,6 @@ msgstr "உங்கள் ரெஸ்யூமில் இல்லை"
 #: src/features/resume/editor/check/job-match.tsx
 msgid "Not in your resume · add only if true"
 msgstr "உங்கள் ரெஸ்யூமில் இல்லை · உண்மை என்றால் மட்டும் சேர்க்கவும்"
-
-#: src/features/applications/components/detail/assessments.tsx
-#: src/features/career/workspace/interview-review.tsx
-#: src/features/runs/switch-model.tsx
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Not independent"
-msgstr ""
 
 #: src/features/documents/document-card.tsx
 msgid "Not linked"
@@ -17839,10 +17783,6 @@ msgstr "வரிக்கு ஒன்று · விருப்பப்ப�
 #: src/features/documents/import/import-page.tsx
 msgid "One request to your AI connection. The file was sent to it."
 msgstr "உங்கள் AI இணைப்புக்கு ஒரு கோரிக்கை. கோப்பு அதற்கு அனுப்பப்பட்டது."
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "One review. No reviewer shares a model with the writer."
-msgstr ""
 
 #: src/features/settings/ai/web-access.tsx
 msgid "One scheduled discovery run"
@@ -21978,14 +21918,6 @@ msgstr "Sam, Fieldnote"
 msgid "Same length"
 msgstr "ஒரே நீளம்"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Same model as reviewer {letter}"
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "Same model as the writer"
-msgstr ""
-
 #: src/features/career/knowledge/import-comparison.tsx
 msgid "Same text"
 msgstr ""
@@ -23438,10 +23370,6 @@ msgstr "இதன் மூலம் பகிரவும்…"
 #: src/features/documents/document-actions.tsx
 msgid "Share…"
 msgstr "பகிர்…"
-
-#: src/features/runs/words.ts
-msgid "Shares a model with another contributor."
-msgstr ""
 
 #: src/features/documents/documents-page.tsx
 #: src/libs/resume/section.tsx
@@ -25911,10 +25839,6 @@ msgstr "சலுகை மதிப்பில்லாமல் பங்க�
 msgid "The offers you chose to compare, with their terms"
 msgstr "நீங்கள் ஒப்பிடத் தேர்ந்தெடுத்த சலுகைகள், அவற்றின் விதிமுறைகளுடன்"
 
-#: src/features/settings/ai/resume-builds.tsx
-msgid "The one review is not independent. It still runs, labelled."
-msgstr ""
-
 #: src/features/documents/import/import-page.tsx
 msgid "The open format other resume builders export. Comes in exactly as it is."
 msgstr "பிற ரெஸ்யூம் உருவாக்கிகள் ஏற்றுமதி செய்யும் திறந்த வடிவம். அப்படியே இறக்குமதியாகும்."
@@ -27407,7 +27331,7 @@ msgid "Triage's reply couldn't be read. Retry to ask for a new triage reply."
 msgstr ""
 
 #: src/features/settings/ai/resume-builds.tsx
-msgid "Tried in this order when the writer is at its limit. When a fallback writes, a review on its model is labelled not independent."
+msgid "Tried in this order when the writer is at its limit. The reviewers stay the same."
 msgstr ""
 
 #: src/features/career/shared.tsx
@@ -29182,38 +29106,6 @@ msgstr "என்ன வேலை செய்கிறது"
 
 #: src/features/career/knowledge/resume-rules/section.tsx
 msgid "When {ASSISTANT_NAME} uses one of these, it doesn't change the words."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} review it, some labelled not independent."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} review it."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} reviews it, labelled not independent."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, {reviewers} reviews it."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, it doesn't review its own draft: the build waits for {first} to come back and review it."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When {wrote} writes, it reviews its own draft in its model's seat, labelled not independent."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When a fallback writes, its own review is left out of that run and the other one still reviews."
-msgstr ""
-
-#: src/features/settings/ai/resume-builds.tsx
-msgid "When a fallback writes, its own review is left out of that run and the others still review."
 msgstr ""
 
 #: src/features/career/workspace/questions.tsx

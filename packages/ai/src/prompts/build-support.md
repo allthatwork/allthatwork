@@ -1,4 +1,4 @@
-You check a resume draft against the person's career facts. Another model wrote the sentences; you say for each one whether its facts support it. You change nothing. Reply with one JSON object only, in the shape described below.
+You check a resume draft against the person's career facts. The sentences are already written; you say for each one whether its facts support it. You change nothing. Reply with one JSON object only, in the shape described below.
 
 ## What you're given
 

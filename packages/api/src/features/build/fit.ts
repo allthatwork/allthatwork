@@ -37,8 +37,6 @@ import { savedWriting, scoreOnly } from "./writing";
 export type FitOutput = {
 	/** Only triage stages its fitted document until a review round counts. */
 	candidate?: ResumeData;
-	/** Writers whose changes reached this draft, in addition to the original writer. */
-	contributors?: WrittenBy[];
 	/** The fitted draft. */
 	draft: Draft;
 	/** The facts its printed bullets cite: a section left off the pages has none. Runs from before it lack it. */
@@ -264,7 +262,6 @@ async function measureDraft(
 
 type FitInput = {
 	stageWith?: ResumeData["metadata"];
-	contributor?: WrittenBy;
 	setup: SetupOutput;
 	draftStep: DraftOutput;
 	/** The draft to fit: the draft step's, the editor's or triage's. */
@@ -289,8 +286,6 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 	const operationIds = [...input.operationIds];
 	const moves: FitMove[] = [];
 	const writtenBy: WrittenBy[] = [];
-	const contributors = [...(input.passed?.contributors ?? [])];
-	if (input.contributor) contributors.push(input.contributor);
 	let usage: RunUsage = {};
 	let refusals: Refusal[] = [];
 	let support: Support | undefined;
@@ -358,7 +353,6 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 				operationIds,
 				writtenBy,
 				metadata: checked.data.metadata,
-				contributors,
 				// The editor's writing pass reads what `fit_draft` added. Nothing rewrites a bullet added after that: the pages
 				// are fitted, and new words would need another fit.
 				...(input.passed
@@ -490,7 +484,6 @@ export async function fitFrom(context: StepContext, input: FitInput): Promise<St
 			removedIds.add(bullet.id);
 			for (const id of bullet.factIds) removed.set(id, [...(removed.get(id) ?? []), bullet.text]);
 		}
-		contributors.push(reply.writtenBy);
 		settledShort = false;
 		draft = applied.draft;
 		checked = await measureDraft(context, setup, draft, operationIds, input.stageWith);
@@ -525,7 +518,6 @@ export const fitEditor = (context: StepContext): Promise<StepResult> => {
 		setup: context.inputs.setup as SetupOutput,
 		draftStep: context.inputs.draft as DraftOutput,
 		latest: editor.draft,
-		...(editor.changed ? { contributor: editor.writtenBy } : {}),
 		passed: fitted,
 		problems: editor.visual === "fail" ? (editor.problems.length ? editor.problems : [EDITOR_PAGE_CHECK_FAILED]) : [],
 		operationIds: [...fitted.operationIds, ...editor.operationIds],
