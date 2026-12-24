@@ -196,7 +196,11 @@ export async function fetchPatiently(input: RequestInfo | URL, init?: RequestIni
 }
 const REDIRECTS: readonly number[] = [301, 302, 303, 307, 308];
 
-/** One request over `agent`'s sockets, with no redirect followed. `limit` wraps the body as it's read. */
+/**
+ * One request over `agent`'s sockets, with no redirect followed. `limit` wraps the body as it's read. Once the caller's
+ * signal aborts, the request and its body fail with the signal's own reason, as `fetch`'s do: Node's sockets say only
+ * "aborted", which reads as a network fault instead of a time limit or a stop.
+ */
 async function overSocket(
 	request: Request,
 	agent: HttpAgent | HttpsAgent,
@@ -207,9 +211,11 @@ async function overSocket(
 	const headers = Object.fromEntries(request.headers);
 	if (body) headers["content-length"] = String(body.byteLength);
 	const send = url.protocol === "https:" ? httpsRequest : httpRequest;
+	const { signal } = request;
 	return new Promise((resolve, reject) => {
-		const outgoing = send(url, { method: request.method, headers, agent, signal: request.signal }, (incoming) => {
+		const outgoing = send(url, { method: request.method, headers, agent, signal }, (incoming) => {
 			try {
+				signal.throwIfAborted();
 				const status = incoming.statusCode ?? 0;
 				// Response accepts 200-599 only; anything else would throw outside this promise.
 				if (status < 200 || status > 599) throw new Error(`Invalid response status ${status}`);
@@ -231,6 +237,10 @@ async function overSocket(
 					responseHeaders.delete("content-length");
 				}
 				if (empty) incoming.resume();
+				// Runs before the socket's own error arrives.
+				const stop = () => stream.destroy(signal.reason);
+				signal.addEventListener("abort", stop, { once: true });
+				stream.once("close", () => signal.removeEventListener("abort", stop));
 				resolve(
 					new Response(empty ? null : limit(Readable.toWeb(stream) as ReadableStream<Uint8Array>), {
 						status,
@@ -243,7 +253,10 @@ async function overSocket(
 				reject(error);
 			}
 		});
-		outgoing.on("error", (error) => reject(error.cause === "unsafe-url" ? unsafeUrl() : error));
+		outgoing.on("error", (error) => {
+			if (signal.aborted) reject(signal.reason);
+			else reject(error.cause === "unsafe-url" ? unsafeUrl() : error);
+		});
 		outgoing.end(body ?? undefined);
 	});
 }
