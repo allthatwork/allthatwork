@@ -13,7 +13,6 @@ import { documentsService } from "../documents/service";
 import { sameOutput } from "../runs/procedure";
 import { composeTargetingNote, readable } from "./note";
 import { isSkipped } from "./reviewed-data";
-import { unchanged } from "./triage";
 
 const targetingSchema = applicationDto.getById.output.pick({
 	targetingReviews: true,
@@ -26,15 +25,9 @@ type History = Pick<typeof application.$inferSelect, "targetingReviews" | "targe
 function prepare(outputs: NoteOutputs, after = 0) {
 	const { draft, review_1: first, review_2: second } = outputs;
 	if (!first || !second) throw new Error("The build has no final review.");
-	// An outside write can add rounds while the models work. Number both the tables and the rows from the live history.
+	// An outside write can add rounds while the models work: the rows go on from the live history. The note counts its own.
 	const round = Math.max(first.round, after + 1);
-	const review_1 = { ...first, round };
-	const review_2 = !isSkipped(second)
-		? { ...second, round: round + 1 }
-		: second.skipped === unchanged(first.round)
-			? { skipped: unchanged(round) }
-			: second;
-	const rounds = isSkipped(review_2) ? [review_1] : [review_1, review_2];
+	const rounds = [{ ...first, round }, ...(isSkipped(second) ? [] : [{ ...second, round: round + 1 }])];
 	const targetingReviews = rounds.flatMap((review) =>
 		review.reviewers.map((row): TargetingReview => ({
 			round: review.round,
@@ -49,7 +42,7 @@ function prepare(outputs: NoteOutputs, after = 0) {
 	);
 	return {
 		targetingReviews,
-		targetingNotes: composeTargetingNote({ ...outputs, review_1, review_2 }),
+		targetingNotes: composeTargetingNote(outputs),
 		targetingPrimaryLane: draft.targeting.primaryLane,
 		targetingSecondaryLane: draft.targeting.secondaryLane,
 	};
@@ -103,7 +96,9 @@ export function deliveryError(saved: ReadonlyMap<string, unknown>, job: History)
 		!outputs.setup.projectOrder ||
 		!Array.isArray(outputs.draft.targeting.leftOff) ||
 		"fallbackSkipsOwnReview" in outputs.setup.lineup;
-	if (oldWording && result) again.targetingNotes = result.targetingNotes;
+	// And one finished before the note counted its own rounds has the saved rows' numbers in it.
+	const oldRounds = result?.targetingNotes === composeTargetingNote(outputs, outputs.review_1?.round);
+	if ((oldWording || oldRounds) && result) again.targetingNotes = result.targetingNotes;
 	if (!sameOutput(result, again)) return "The saved package no longer matches its reviews.";
 	if (!targetingSchema.safeParse(merged(saved, job)).success)
 		return "The package and earlier results do not fit on this application. Check the targeting note and reviews.";

@@ -342,8 +342,8 @@ export function pauseInfo(pause: RunPause, build: boolean) {
 	};
 }
 
-// Publication can renumber the review rounds if another review arrived during this build.
-// Ignore only those counters, and require the rest of this run's note to still be on the application.
+// A note from before notes counted their own rounds has the application's numbers, which publication could change when
+// another review arrived during the build. Ignore only those counters, and require the rest of this run's note to still be on the application.
 function hasNote(history: string | null | undefined, savedNote: string | undefined) {
 	if (!history || !savedNote) return false;
 	const withoutCounters = (text: string) =>

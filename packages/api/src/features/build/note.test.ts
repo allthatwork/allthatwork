@@ -878,6 +878,15 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 			);
 		});
 
+		it("says after the headline that the summary is the base resume's, on one line and why", () => {
+			const summary = { was: "Runs\n\na studio. ", why: "No role\nsays that." };
+			const headline = { was: "Studio head", why: "No such role", now: "Engineer", from: "base" };
+			const line = `- Summary replaced: the base resume's. The draft's, "Runs a studio.", was refused: No role says that.`;
+			expect(noteOf({ draft: draftWith({ summary }) })).toContain(`0 left off.\n${line}\n`);
+			expect(noteOf({ draft: draftWith({ headline, summary }) })).toContain(`was refused: No such role.\n${line}\n`);
+			expect(noteOf({ draft: draftWith({}) })).not.toContain("Summary replaced");
+		});
+
 		it("lists the left off bullets under Gaps when the draft named no gap", () => {
 			const targeting = { ...outputs.draft.targeting, gaps: [] };
 			expect(noteOf({ draft: { ...draftWith({ leftOff: [lost] }), targeting } })).toContain(
@@ -981,10 +990,10 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				],
 			},
 		} as unknown as NoteOutputs);
-		expect(note).toMatch(/## Gaps\n\n- Rust isn't in Knowledge\.\n\n## Reviews \(round 2\)\n/);
+		expect(note).toMatch(/## Gaps\n\n- Rust isn't in Knowledge\.\n\n## Reviews \(round 1\)\n/);
 		expect(note).toContain(
 			[
-				"## Reviews (round 2)",
+				"## Reviews (round 1)",
 				"",
 				"| Reviewer | Model | Fit | Interview |",
 				"| --- | --- | --- | --- |",
@@ -1211,6 +1220,15 @@ Left out by the AI limits, as the least related to the posting: facts 4, stories
 				"**Changed after review:** nothing.\n\n**Why the reviews stopped:** round 1's triage changed nothing.\n",
 			);
 			expect(note).not.toContain("## Reviews (round 2)");
+		});
+
+		it("counts this build's rounds from 1, whatever the saved rows' numbers are", () => {
+			const noteOf = (first: number, second: unknown) =>
+				composeTargetingNote({ ...outputs, review_1: round(first, false), review_2: second } as unknown as NoteOutputs);
+			expect(noteOf(5, round(6, true))).toBe(noteOf(1, round(2, true)));
+			const unchanged = (n: number) => ({ skipped: `round ${n}'s triage changed nothing` });
+			expect(noteOf(5, unchanged(5))).toBe(noteOf(1, unchanged(1)));
+			expect(noteOf(5, unchanged(5))).toContain("**Why the reviews stopped:** round 1's triage changed nothing.");
 		});
 
 		it("says a stretch had one review round and nothing changed", () => {

@@ -5,7 +5,7 @@ import type { FitOutput } from "./fit";
 import type { MechanicalOutput } from "./mechanical";
 import type { WrittenBy } from "./model";
 import type { ReviewOutput } from "./reviews";
-import type { HeadlineReplaced, Support } from "./support";
+import type { HeadlineReplaced, SummaryReplaced, Support } from "./support";
 import type { Skipped, TriagedFinding, TriageOutput } from "./triage";
 import type { Writing } from "./writing";
 import { markdownText } from "@reactive-resume/resume/markdown";
@@ -13,7 +13,7 @@ import { dayKey } from "@reactive-resume/schema/applications/recorded-day";
 import { escapeRegex } from "@reactive-resume/utils/string";
 import { cutText } from "../ai/tolerant";
 import { sameOutput } from "../runs/procedure";
-import { percent } from "./errors";
+import { percent, unchanged } from "./errors";
 import { NOTE_FACT_CHARS, NOTE_FACT_WORDS, NOTE_FACTS_UNEXPLAINED, NOTE_QUESTION_CHARS } from "./limits";
 import { citedFacts } from "./moves";
 
@@ -261,11 +261,16 @@ const HEADLINE_FROM: Record<HeadlineReplaced["from"], string> = {
 	title: "the build uses a job title from the base resume",
 	none: "it is empty, because the build can't use a headline or a job title of the base resume",
 };
+/** The draft's own text that the build replaced, and why. */
+const refusedText = ({ was, why }: { was: string; why: string }) =>
+	`${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
 /** The line for a headline the build replaced, and why. */
-const headlineLine = ({ was, why, now, from }: HeadlineReplaced) =>
-	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${was.trim() ? `The draft's, "${was.replace(/\s+/g, " ").trim()}", was refused: ` : ""}${sentence(why)}`;
+const headlineLine = ({ now, from, ...refused }: HeadlineReplaced) =>
+	`- Headline replaced: ${HEADLINE_FROM[from]}${now && `, "${now}"`}. ${refusedText(refused)}`;
+/** The same for a summary, which only the base resume's own ever replaces. */
+const summaryLine = (refused: SummaryReplaced) => `- Summary replaced: the base resume's. ${refusedText(refused)}`;
 
-/** The support check: one line per step, and a replaced headline. */
+/** The support check: one line per step, and a replaced headline and summary. */
 function supportSection(outputs: NoteOutputs) {
 	const steps = supportSteps(outputs);
 	if (!steps.length) return null;
@@ -283,19 +288,20 @@ function supportSection(outputs: NoteOutputs) {
 				: "";
 		return `- ${step}: ${count(support.checked, "sentence", "sentences")} checked, ${did}.${unread}`;
 	});
-	const headline = outputs.draft.support?.headline;
+	const { headline, summary } = outputs.draft.support ?? {};
 	if (headline) lines.push(headlineLine(headline));
+	if (summary) lines.push(summaryLine(summary));
 	return ["## Support check", lines.join("\n")];
 }
 
-/** The blind review round: one row per reviewer. */
-function reviewsSection(review: ReviewOutput) {
+/** The blind review round, by its number in the note: one row per reviewer. */
+function reviewsSection(review: ReviewOutput, round: number) {
 	// No column when no images were sent, as in every build before they were.
 	const images = review.reviewers.some((reviewer) => reviewer.seenImages !== undefined);
 	const seen = (reviewer: ReviewOutput["reviewers"][number]) =>
 		images ? [reviewer.seenImages ? "seen as images" : "read as text"] : [];
 	return [
-		`## Reviews (round ${review.round})`,
+		`## Reviews (round ${round})`,
 		review.reviewOnly ? "Review only: nothing triages this round." : "",
 		table(
 			["Reviewer", "Model", "Fit", "Interview", ...(images ? ["Pages"] : [])],
@@ -452,8 +458,11 @@ function factLists(outputs: NoteOutputs) {
 	];
 }
 
-/** Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. */
-export function composeTargetingNote(outputs: NoteOutputs) {
+/**
+ * Lead with the delivery summary once the review is in. Keep the evidence, checks and editor's findings below. The
+ * build's review rounds count from `firstRound`, whatever numbers their saved rows have among the application's.
+ */
+export function composeTargetingNote(outputs: NoteOutputs, firstRound = 1) {
 	const { setup, draft, editor } = outputs;
 	const { targeting, leftOut } = draft;
 	// The editor's look at the page updates the requirement table's "on the page" column.
@@ -569,14 +578,16 @@ export function composeTargetingNote(outputs: NoteOutputs) {
 	if (first) {
 		const second = outputs.review_2;
 		const triage = outputs.triage_1;
-		const rounds = [[...reviewsSection(first), ...(triage ? triageBlocks(triage) : [])]];
+		const rounds = [[...reviewsSection(first, firstRound), ...(triage ? triageBlocks(triage) : [])]];
 		const reviewed = ran(second);
-		if (reviewed) rounds.push(reviewsSection(reviewed));
+		if (reviewed) rounds.push(reviewsSection(reviewed, firstRound + 1));
 		// Why the reviews stopped, once the last review step ran: by the condition met, never a rule's name.
 		const stopped = reviewed
-			? `round ${reviewed.round} reviewed the changed resume`
+			? `round ${firstRound + 1} reviewed the changed resume`
 			: second && "skipped" in second
-				? second.skipped
+				? second.skipped === unchanged(first.round)
+					? unchanged(firstRound)
+					: second.skipped
 				: null;
 		if (stopped) rounds.at(-1)?.push(`**Why the reviews stopped:** ${stopped}.`);
 		(second ? summary : sections).push(...rounds);

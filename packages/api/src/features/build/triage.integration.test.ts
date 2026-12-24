@@ -1307,19 +1307,40 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 		);
 	}, 120_000);
 
-	it("fails the run with the reason when the summary is unsupported twice, with no second try of the step", async () => {
+	/** A build whose summary the check refuses at every reading, on a base resume with this summary. */
+	async function refusedSummary(content: string) {
+		const data = { ...made.base, summary: { ...made.base.summary, content } };
+		await db().update(tables.resume).set({ data }).where(eq(tables.resume.id, "base"));
 		await connect(["a", "b"]);
-		write([]);
+		write([change()]);
 		const text = "Studio head of a made-up studio.";
 		models.writer.rewrite = [reply({ sentences: [{ id: "summary", text, factIds: [] }] })];
-		checker.next = [unsupported({ summary: "No" }), unsupported({ summary: "No fact names that role" })];
+		checker.next = ["No", "Still no", "No fact names that role"].map((why) => unsupported({ summary: why }));
 		const { id } = await start();
+		return { id, text, run: await drive(id) };
+	}
 
-		expect(await drive(id)).toMatchObject({
+	it("fails the run with the reason when no summary can be used, with no second try of the step", async () => {
+		const { run, text } = await refusedSummary("");
+		expect(run).toMatchObject({
 			status: "failed",
 			error: `The support check refused the draft twice: The facts don't support the summary: No fact names that role ("${text}")`,
 		});
 		expect(asks("draft")).toBe(1);
+		expect(asks("rewrite")).toBe(2);
+	}, 120_000);
+
+	it("finishes on the base resume's summary when the draft's is refused every time, and the note says so", async () => {
+		const { id, run, text } = await refusedSummary("<p>Developer with <strong>77+</strong> made-up years.</p>");
+		expect(run).toMatchObject({ status: "completed", error: null });
+		expect(asks("draft")).toBe(1);
+		expect(asks("rewrite")).toBe(2);
+		// No fact states its number: the editor and triage ran the claim gate on it too, and triage's edit went in.
+		expect((await linked(id)).data.summary.content).toBe("<p>Developer with 77+ made-up years.</p>");
+		expect(await copyText(id)).toContain(REWRITE);
+		expect(await note(id)).toContain(
+			`- Summary replaced: the base resume's. The draft's, "${text}", was refused: No fact names that role.`,
+		);
 	}, 120_000);
 
 	it("finishes on triage's own edit when the pass hits the provider's limit", async () => {
@@ -1706,9 +1727,9 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				"Mechanical checks",
 				"Page check",
 				"Editor pass",
-				"Reviews (round 5)",
+				"Reviews (round 1)",
 				"Changed after review",
-				"Reviews (round 6)",
+				"Reviews (round 2)",
 				"Written by",
 				"Draft: made-up-w",
 				"Editor: made-up-w",
@@ -1716,6 +1737,8 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 				"Earlier note",
 			])
 				expect(built?.targetingNotes).toContain(name);
+			expect(built?.targetingNotes).toContain("**Why the reviews stopped:** round 2 reviewed the changed resume.");
+			expect(built?.targetingNotes).not.toMatch(/round [3-9]/);
 			expect(await linked(id)).toMatchObject({ isLocked: true, applicationId: "app", id: built?.resumeId });
 			expect(await reports()).toEqual([
 				expect.stringContaining("The package for Fictional Arcade is built: a resume and the targeting note."),

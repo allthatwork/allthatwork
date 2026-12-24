@@ -1,5 +1,7 @@
 import type { Draft, DraftBullet } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
+import { parseDocument } from "htmlparser2";
+import { assertRichTextComplexity } from "@reactive-resume/schema/resume/limits";
 import { escapeHtml, stableId } from "@reactive-resume/utils/string";
 import { htmlToMarkdown, markdownText } from "./markdown";
 
@@ -14,6 +16,48 @@ const paragraphs = (text: string) =>
 		.filter(Boolean)
 		.map((part) => `<p>${escapeHtml(part)}</p>`)
 		.join("");
+
+/** The tags that part words where they start and end. Every other one, such as bold or a link, stands inside a word. */
+const PARTS_WORDS = new Set(
+	"address article aside blockquote br dd div dl dt figcaption figure footer h1 h2 h3 h4 h5 h6 header hr li ol p pre section table tbody td tfoot th thead tr ul".split(
+		" ",
+	),
+);
+/** Text that ends a sentence or a clause, with what closes after it. */
+const ENDED = /[\p{Terminal_Punctuation}\u2026][\p{Pe}\p{Pf}"']*$/u;
+
+/**
+ * The resume's summary as one line of plain text, as the claim gate wants a draft's: the words of its HTML without the
+ * formatting, hidden characters left out, and a full stop after a list item that has no end of its own. A draft with
+ * this summary has the person's own, whose numbers the claim gate takes as they are.
+ */
+export function summaryText({ summary }: Pick<ResumeData, "summary">) {
+	assertRichTextComplexity(summary.content);
+	let text = "";
+	/** Where the open list item's words start, or null outside one. */
+	let item: number | null = null;
+	const endItem = () => {
+		if (item !== null && text.slice(item).trim() && !ENDED.test(text.trimEnd())) text = `${text.trimEnd()}.`;
+	};
+	const read = (nodes: ReturnType<typeof parseDocument>["children"]) => {
+		for (const node of nodes) {
+			if (node.type === "text") text += node.data.replace(/\p{Cf}/gu, "").replace(/[\s\p{Cc}]+/gu, " ");
+			if (!("name" in node) || !("children" in node) || node.type !== "tag") continue;
+			// A list inside an item ends the item's own sentence, and the item goes on after it.
+			const list = node.name === "ul" || node.name === "ol";
+			const outer = item;
+			if (list) endItem();
+			if (PARTS_WORDS.has(node.name)) text += " ";
+			if (node.name === "li") item = text.length;
+			read(node.children);
+			if (node.name === "li") endItem();
+			if (PARTS_WORDS.has(node.name)) text += " ";
+			if (list || node.name === "li") item = outer === null ? null : text.length;
+		}
+	};
+	read(parseDocument(summary.content).children);
+	return text.replace(/ +/g, " ").trim();
+}
 
 const skillKey = (name: string) => name.trim().toLowerCase();
 

@@ -38,6 +38,9 @@ export type HeadlineReplaced = {
 	from: "rules" | "base" | "title" | "none";
 };
 
+/** The summary the build put the base resume's in place of, as the check or the claim gate last refused it. */
+export type SummaryReplaced = { was: string; why: string };
+
 /** What a step saves of its checks, for the note. */
 export type Support = {
 	/** Sentences read against their facts. */
@@ -51,6 +54,8 @@ export type Support = {
 	leftOff: Unsupported[];
 	/** Left out when the draft kept its headline, and in runs from before a headline could be replaced. */
 	headline?: HeadlineReplaced;
+	/** Left out when the draft kept a summary of its own, and in runs from before a summary could be replaced. */
+	summary?: SummaryReplaced;
 	/** Changes to the draft that weren't made: an editor's or triage's rewrite, a swapped-in project or a fit's bullet. */
 	dropped: Unsupported[];
 	/** Why a check couldn't run. */

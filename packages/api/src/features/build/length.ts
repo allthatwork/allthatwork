@@ -10,7 +10,13 @@ import { templateLayouts } from "@reactive-resume/schema/templates";
 import { measureRenderedResume } from "../resume/measure";
 import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { pageCount, percent } from "./errors";
-import { BUDGET_BASE_WORDS_MIN, BUDGET_LAST_PAGE_AIM, BUDGET_WORDS_MIN, BUDGET_WORDS_STEP } from "./limits";
+import {
+	BUDGET_BASE_WORDS_MIN,
+	BUDGET_FULL_PAGE_FILL,
+	BUDGET_LAST_PAGE_AIM,
+	BUDGET_WORDS_MIN,
+	BUDGET_WORDS_STEP,
+} from "./limits";
 import { bulletLists } from "./moves";
 import { fittedData } from "./reviewed-data";
 
@@ -34,14 +40,22 @@ export function smallestDraft({ base, resumeRules }: Pick<SetupOutput, "base" | 
 	return { headline: "Headline", summary: "Summary", experience: [...experience.values()], projects: [], skills: [] };
 }
 
-const filled = ({ fills }: Length) => fills.reduce((sum, fill) => sum + fill, 0);
+const total = (fills: readonly number[]) => fills.reduce((sum, fill) => sum + fill, 0);
+const filled = ({ fills }: Length) => total(fills);
+
+/** How full a page before the last one comes out: as full as the base's own are, or a constant when it has one page. */
+function fullPageFill({ fills }: Length) {
+	const before = fills.slice(0, -1);
+	return before.length ? total(before) / before.length : BUDGET_FULL_PAGE_FILL;
+}
 
 /**
  * How many words the summary, the bullets and the skills may hold for the pages to come out full, or null when it can't
  * be worked out. The base says how many words a page of this template holds: its own words over what they fill, its
- * render less the smallest draft's. The room is what the smallest draft leaves up to the middle of the last page's
- * allowed range. Null in two columns, where a page is as full as its longer column and that says nothing about the room
- * in the other, for a base with too few words to tell, and when the room is too small for a draft to have bullets.
+ * render less the smallest draft's. The room is what the smallest draft leaves of the pages before the last, each as
+ * full as the base's own are (`fullPageFill`), and of the last up to the middle of its allowed range. Null in two
+ * columns, where a page is as full as its longer column and that says nothing about the room in the other, for a base
+ * with too few words to tell, and when the room is too small for a draft to have bullets.
  */
 export function wordBudget(base: ResumeData, whole: Length, smallest: Length) {
 	const { template, layout } = base.metadata;
@@ -53,7 +67,7 @@ export function wordBudget(base: ResumeData, whole: Length, smallest: Length) {
 	if (words === null || words < BUDGET_BASE_WORDS_MIN || written <= 0) return null;
 	const { targetPages, minLastPageFill } = smallest;
 	const lastPage = minLastPageFill + (1 - minLastPageFill) * BUDGET_LAST_PAGE_AIM;
-	const room = targetPages - 1 + lastPage - taken;
+	const room = (targetPages - 1) * fullPageFill(whole) + lastPage - taken;
 	const budget = Math.round((room * words) / written / BUDGET_WORDS_STEP) * BUDGET_WORDS_STEP;
 	return budget >= BUDGET_WORDS_MIN ? budget : null;
 }

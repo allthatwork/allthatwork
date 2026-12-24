@@ -1,7 +1,7 @@
 import type { StepContext, StepResult } from "../runs/procedure";
 import type { WrittenBy } from "./model";
 import type { setup } from "./setup";
-import type { HeadlineReplaced, Support, SupportFact, SupportSentence } from "./support";
+import type { HeadlineReplaced, SummaryReplaced, Support, SupportCheck, SupportFact, SupportSentence } from "./support";
 import type { ClaimGateInput, Refusal } from "@reactive-resume/resume/claim-gate";
 import type { Draft } from "@reactive-resume/schema/build";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
@@ -9,6 +9,7 @@ import type { RunUsage } from "@reactive-resume/schema/runs";
 import z from "zod";
 import { runWriters } from "@reactive-resume/ai/build-models";
 import { buildDraftSystemPrompt, buildSupportFixSystemPrompt } from "@reactive-resume/ai/prompts";
+import { summaryText } from "@reactive-resume/resume/build-draft";
 import { claimGate, fixedHeadline } from "@reactive-resume/resume/claim-gate";
 import { htmlToMarkdown, sectionMarkdown } from "@reactive-resume/resume/markdown";
 import { sortSectionItemsByPeriod } from "@reactive-resume/resume/section-sort";
@@ -283,11 +284,62 @@ async function rewritesOf(
 }
 
 /**
+ * The draft with another summary than the one the check refused last (`refused`). When that was a rewrite
+ * (`rewritten`), the connection that wrote the draft writes it once more and it is read once more. Still refused, or
+ * with no reading or no rewrite to go by, it is the base resume's own, which is the person's text: it isn't read, and
+ * may state a number of its own. The run fails only when the base has none, or the claim gate refuses that one too. It
+ * never pauses the step.
+ */
+async function withOtherSummary(
+	context: StepContext,
+	{
+		draft,
+		refused,
+		rewritten,
+		read,
+		...input
+	}: {
+		setup: SetupOutput;
+		draft: Draft;
+		refused: Flagged;
+		rewritten: boolean;
+		facts: SupportFact[];
+		gate: ClaimGateInput;
+		writtenBy: WrittenBy;
+		read: (sentences: SupportSentence[]) => Promise<SupportCheck>;
+	},
+) {
+	const { gate, setup } = input;
+	const put = (summary: string) => {
+		const next = { ...draft, summary };
+		// A headline that lost its fact with a bullet is replaced after this, so it doesn't count against the summary.
+		return claimGate(fixedHeadline(gate) ? next : { ...next, headline: "" }, gate).length ? null : next;
+	};
+	const fix = rewritten ? await rewritesOf(context, { ...input, flagged: [refused] }) : null;
+	const { rewrites, operationIds, usage } =
+		fix && !("pause" in fix) ? fix : { rewrites: [], operationIds: [], usage: {} };
+	const text = rewrites[0]?.text ?? "";
+	const again = text ? put(text) : null;
+	const check = again && (await read([{ id: refused.id, kind: "summary", text, factIds: [] }]));
+	const asked = { check, operationIds, usage: addUsage(usage, check?.usage ?? {}) };
+	const why = check?.unsupported.get(refused.id);
+	if (check && !check.error && why === undefined) return { ...asked, draft: again, replaced: undefined };
+	const replaced = why === undefined ? { was: refused.text, why: refused.why } : { was: text, why };
+	const own = put(summaryText(setup.base));
+	if (own) return { ...asked, draft: own, replaced };
+	throw new StepFailed(
+		listFailure(SUPPORT_REFUSED, [`The facts don't support the summary: ${replaced.why} ("${replaced.was}")`]),
+	);
+}
+
+/**
  * The draft with only what its facts support, as far as a check could tell: the headline (unless the rules fix it or the
  * build already replaced it), the summary and every bullet are read against the facts the writer was sent. The
  * unsupported ones go back once to the connection that wrote the draft, and the rewrites the claim gate passes are read
  * again. A bullet still unsupported comes off, with a project it leaves empty; a headline still unsupported is replaced
- * (`withOtherHeadline`); a summary still unsupported fails the run.
+ * (`withOtherHeadline`); a summary still unsupported is written once more or replaced (`withOtherSummary`), and fails the
+ * run only when the base resume's can't be used either. That one also replaces a summary that lost the fact behind its
+ * number with a bullet.
  */
 async function supportedDraft(
 	context: StepContext,
@@ -349,7 +401,7 @@ async function supportedDraft(
 	const keptIds = new Set(placed.kept.map((rewrite) => rewrite.id));
 	const again = sentencesOf(placed.draft).filter((sentence) => keptIds.has(sentence.id));
 	const second = await read(again);
-	const rewritten: Support["rewritten"] = [];
+	let rewritten: Support["rewritten"] = [];
 	for (const sentence of again) {
 		const before = failing.get(sentence.id);
 		if (!before) continue;
@@ -363,12 +415,6 @@ async function supportedDraft(
 		}
 	}
 
-	const summary = failing.get(summaryId);
-	if (summary)
-		throw new StepFailed(
-			listFailure(SUPPORT_REFUSED, [`The facts don't support the summary: ${summary.why} ("${summary.text}")`]),
-		);
-
 	let result = structuredClone(placed.draft);
 	const emptied = new Set<string>();
 	for (const list of bulletLists(result)) {
@@ -379,6 +425,31 @@ async function supportedDraft(
 	const nameOf = (id: string) => setupOutput.base.sections.projects.items.find((item) => item.id === id)?.name;
 	const offPage = result.projects.flatMap((item) => (emptied.has(item.id) ? [item.name ?? nameOf(item.id) ?? ""] : []));
 	result.projects = result.projects.filter((item) => !emptied.has(item.id));
+
+	let saved = withCheck(0, second, support);
+	const operationIds = [...fix.operationIds];
+	let usage = addUsage(addUsage(first.usage, fix.usage), second.usage);
+	let summary: SummaryReplaced | undefined;
+	const refused = failing.get(summaryId);
+	if (refused) {
+		const other = await withOtherSummary(context, {
+			setup: setupOutput,
+			draft: result,
+			refused,
+			rewritten: second.unsupported.has(summaryId),
+			facts,
+			gate,
+			writtenBy,
+			read,
+		});
+		summary = other.replaced;
+		result = other.draft;
+		if (other.check) saved = withCheck(0, other.check, saved);
+		operationIds.push(...other.operationIds);
+		usage = addUsage(usage, other.usage);
+		const why = first.unsupported.get(summaryId) ?? refused.why;
+		if (!summary && result.summary !== draft.summary) rewritten.push({ was: draft.summary, text: result.summary, why });
+	}
 	let headline: HeadlineReplaced | undefined;
 	if (failing.size) {
 		// Without a bullet, a headline can also have lost the fact behind its number.
@@ -386,11 +457,25 @@ async function supportedDraft(
 		const unsupported = failing.get(headlineId);
 		if (unsupported || refusals.length) {
 			const read = unsupported ? [draft.headline, unsupported.text] : [];
-			const other = withOtherHeadline(result, gate, unsupported?.why ?? rulesBroken(refusals), read);
-			if (!other) throw new StepFailed(gateFailure(refusals));
+			const usable = (on: Draft, broken: readonly Refusal[]) =>
+				unsupported || broken.length
+					? withOtherHeadline(on, gate, unsupported?.why ?? rulesBroken(broken), read)
+					: { draft: on, headline: undefined };
+			let other = usable(result, refusals);
+			if (!other) {
+				// Whatever the headline is, the gate refuses it: a bullet can also have held the fact behind a number in the
+				// summary, and the base resume's own needs none.
+				const own = { ...result, summary: summaryText(setupOutput.base) };
+				other = usable(own, claimGate(own, gate));
+				if (!other) throw new StepFailed(gateFailure(refusals));
+				const was = result.summary;
+				summary = { was, why: rulesBroken(refusals.filter((refusal) => refusal.text === was)) };
+				rewritten = rewritten.filter((entry) => entry.text !== was);
+			}
 			result = other.draft;
 			// Replaced once already: the note names the draft's own headline and what was wrong with it.
-			headline = replaced ? { ...other.headline, was: replaced.was, why: replaced.why } : other.headline;
+			if (other.headline)
+				headline = replaced ? { ...other.headline, was: replaced.was, why: replaced.why } : other.headline;
 		}
 	}
 	// A rewrite the second check couldn't read is saved unread.
@@ -398,17 +483,18 @@ async function supportedDraft(
 	return {
 		draft: result,
 		support: {
-			...withCheck(0, second, support),
+			...saved,
 			checked: support.checked - unchecked,
 			unchecked,
 			rewritten,
 			leftOff: [...failing.values()].flatMap(({ kind, text, why }) => (kind === "bullet" ? [{ text, why }] : [])),
 			...(headline ? { headline } : {}),
+			...(summary ? { summary } : {}),
 		},
 		/** The projects taken off with their last bullet, by name. */
 		offPage,
-		operationIds: fix.operationIds,
-		usage: addUsage(addUsage(first.usage, fix.usage), second.usage),
+		operationIds,
+		usage,
 	};
 }
 

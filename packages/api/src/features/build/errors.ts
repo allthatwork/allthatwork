@@ -20,6 +20,9 @@ export const CONNECTION_UNAVAILABLE =
 export const CALL_TIMEOUT_PREFIX = "The AI didn't finish within the ";
 export const REVIEW_TIMEOUT = "still at the provider limit after 24 hours of waiting";
 
+/** Why a build has no second review round when the first one's triage had nothing to change. */
+export const unchanged = (round: number) => `round ${round}'s triage changed nothing`;
+
 /** Whose length the build read: the resume's own, or the account's. */
 export type LengthFrom = "resume" | "account";
 /** What a length message says: page counts and whose length it is, so no name or model text can be in one. */
