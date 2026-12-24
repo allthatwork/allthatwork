@@ -83,6 +83,8 @@ describe("buildTriageSystemPrompt", () => {
 			"keeps every fact the bullet stated and cites every one of them",
 			"a unique, nonempty id",
 			"Send an edit only for a finding marked `fixed`, and only if the bullet text changes.",
+			"Neither is an entry whose bullets go on on the next page",
+			"Never put the entry's employer, title or dates, or a label such as \"(continued)\", before a bullet's text.",
 			"Reply with the JSON object and nothing else.",
 			"Never quote an id in a finding's `finding` or `why`, or in an edit's `change`: name the fact by its words.",
 		])

@@ -82,7 +82,7 @@ vi.mock("@reactive-resume/db/client", () => ({
 
 const { renderCopy } = await import("./reviewed-copy");
 const { rasterizePages } = await import("../resume/page-images");
-const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, modelsRaising, STRETCH } =
+const { triage, fitTriage, mechanicalTriage, reviewSecond, sortEdits, modelsRaising, STRETCH, TITLE_IN_BULLET } =
 	await import("./triage");
 
 const answer = (value: unknown) => () => ({
@@ -961,5 +961,67 @@ describe("modelsRaising and sortEdits", () => {
 			["f3", "raised on one model only, and not a rule break"],
 		]);
 		expect(sorted.refusals).toEqual([]);
+	});
+
+	// A local model's real reply, about a made-up resume: it took an entry that goes on on page 2 for a layout defect.
+	it("drops an edit that puts the entry's own title before the bullet, and keeps the bullet", async () => {
+		const [company, position] = ["Tidewell Payments", "Senior Site Reliability Engineer"];
+		const text =
+			"Built the canary release process for the authorization service, which sent 1 percent of card traffic to a new version before anyone else got it.";
+		const bullet = { id: "tidewell-canary-releases", text, factIds: ["f1"], titles: [company, position] };
+		const sort = (edited: string, original = bullet) =>
+			sortEdits(
+				[
+					{
+						id: "f1",
+						finding:
+							"Page 1 ends after the first Tidewell Payments bullet, and page 2 continues the role without repeating the employer or position.",
+						letters: ["A"],
+						kind: "rule-break",
+						done: "fixed",
+						why: "The rendered pages confirm the continuation layout defect.",
+					},
+				],
+				[
+					{
+						finding: "f1",
+						bulletId: bullet.id,
+						text: edited,
+						factIds: ["f1"],
+						change:
+							"Added a continued employer label to the first Tidewell bullet on page 2 to fix the confirmed page-break layout defect.",
+					},
+				],
+				[reviewer("A", "model-a")],
+				new Map([[bullet.id, original]]),
+			);
+		for (const label of [`${company} (continued): `, `${company}: `, `${position} at Tidewell, continued: `]) {
+			const { kept, dropped } = sort(label + text);
+			expect(kept).toEqual([]);
+			expect(dropped.map((edit) => edit.reason)).toEqual([TITLE_IN_BULLET]);
+		}
+		// Naming the employer in a sentence is no label, nor is a label the bullet had already.
+		for (const edited of [
+			`${company} sent 1 percent of card traffic to a new version first, with the canary release process built for it.`,
+			`${company}'s canary release process, built from nothing: 1 percent of card traffic got a new version first.`,
+		])
+			expect(sort(edited).kept).toHaveLength(1);
+		expect(sort(`${company}: canary releases.`, { ...bullet, text: `${company}: ${text}` }).kept).toHaveLength(1);
+	});
+
+	it("knows the titles of a bullet's own entry, so the build drops such an edit and the finding says why", async () => {
+		const { company } = build.base.sections.experience.items[0] ?? {};
+		writer.next = [
+			answer({
+				findings: [finding("f1", [], "rule-break")],
+				edits: [rewrite("f1", target, `${company} (continued): ${target?.text}`)],
+			}),
+		];
+
+		const output = await run(round([reviewer("A", "model-a")]));
+
+		expect(output.changed).toBe(false);
+		expect(output.dropped[0]).toMatchObject({ reason: TITLE_IN_BULLET });
+		expect(output.findings[0]).toMatchObject({ done: "no-edit", why: `No edit: ${TITLE_IN_BULLET}.` });
 	});
 });

@@ -66,26 +66,25 @@ export function reviewBullets(
 	);
 	const { experience, projects } = data.sections;
 	const jobs = new Map(filterItems(experience.items, "experience").map((item) => [item.id, item]));
-	const visibleProjects = new Set(filterItems(projects.items, "projects").map((item) => item.id));
+	const shownProjects = new Map(filterItems(projects.items, "projects").map((item) => [item.id, item]));
 	const text = compact(pages.join(""));
 	const result = new Map<string, LocatedBullet>();
 	for (const list of bulletLists(draft)) {
 		const job = jobs.get(list.itemId);
+		const project = shownProjects.get(list.itemId) ?? shownProjects.get(stableId(`build-project:${list.itemId}`));
+		const role = job?.roles.find(({ id }) => id === list.roleId);
+		const titles = list.kind === "project" ? [project?.name] : [job?.company, role?.position, job?.position];
 		const shown =
 			list.kind === "project"
-				? layout.has("projects") &&
-					!projects.hidden &&
-					(visibleProjects.has(list.itemId) || visibleProjects.has(stableId(`build-project:${list.itemId}`)))
-				: layout.has("experience") &&
-					!experience.hidden &&
-					!!job &&
-					(list.roleId === null || job.roles.some((role) => role.id === list.roleId));
+				? layout.has("projects") && !projects.hidden && !!project
+				: layout.has("experience") && !experience.hidden && !!job && (list.roleId === null || !!role);
 		for (const bullet of list.bullets) {
 			const words = compact(bullet.text);
 			if (result.has(bullet.id)) throw new StepFailed(UNSEEN);
 			result.set(bullet.id, {
 				...bullet,
 				place: list,
+				titles: titles.flatMap((title) => title?.trim() || []),
 				visible: seen.has(bullet.id) && shown && !!words && text.includes(words),
 			});
 		}
@@ -93,7 +92,8 @@ export function reviewBullets(
 	return result;
 }
 
-type LocatedBullet = DraftBullet & { place: ListPlace; visible: boolean };
+/** `titles`: the employer and the job titles, or the project's name, on the bullet's own entry. */
+type LocatedBullet = DraftBullet & { place: ListPlace; titles: string[]; visible: boolean };
 
 function samePlace(a: ListPlace, b: ListPlace) {
 	return a.kind === b.kind && a.itemId === b.itemId && a.roleId === b.roleId;
