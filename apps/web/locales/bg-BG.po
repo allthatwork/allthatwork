@@ -24027,6 +24027,10 @@ msgstr "Някои системи за кандидатстване за раб�
 msgid "Some bullets run long."
 msgstr "Някои точки са прекалено дълги."
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "Някои знаци се извеждат като въпросителни."
@@ -26209,6 +26213,14 @@ msgstr "Резултатът е ограничен поради блокиращ
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "Услугата не е достъпна. Проверете адреса и връзката и опитайте отново."
@@ -26902,6 +26914,10 @@ msgstr "Тази запазена версия не можа да се заре�
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "Тази запазена версия вече не е налична."
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "Какво можете да импортирате"
 msgid "What you can target"
 msgstr "Какво можете да насочите"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "Какво сте направили и какво се е променило благодарение на това."
@@ -30029,6 +30049,10 @@ msgstr "Диктовката на браузъра ви спря. Опитайт
 msgid "Your bullets are drawn with unusual characters."
 msgstr "Вашите точки са изписани с необичайни знаци."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "Автобиографията ви беше дублирана."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "Автобиографията ви беше обновена."
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

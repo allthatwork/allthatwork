@@ -24027,6 +24027,10 @@ msgstr "አንዳንድ የሥራ ማመልከቻ ሥርዓቶች ከማመል�
 msgid "Some bullets run long."
 msgstr "አንዳንድ ነጥቦች ረዥም ናቸው።"
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "አንዳንድ ፊደላት እንደ ጥያቄ ምልክቶች ይወጣሉ።"
@@ -26209,6 +26213,14 @@ msgstr "ውጤቱ በእንቅፋት ችግር ምክንያት ገደብ ተደ�
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "አገልግሎቱን ማግኘት አልተቻለም። አድራሻውን እና ግንኙነቱን ያረጋግጡ፣ ከዚያ እንደገና ይሞክሩ።"
@@ -26902,6 +26914,10 @@ msgstr "ይህን የተቀመጠ ስሪት መጫን አልተቻለም።"
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "ይህ የተቀመጠ ስሪት ከአሁን በኋላ አይገኝም።"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "ሊያስመጡት የሚችሉት"
 msgid "What you can target"
 msgstr "ሊያነጣጥሩት የሚችሉት"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "የሠሩት፣ እና በዚህ ምክንያት የተለወጠው።"
@@ -30029,6 +30049,10 @@ msgstr "የአሳሽዎ የድምፅ ጽሕፈት ቆሟል። እንደገና �
 msgid "Your bullets are drawn with unusual characters."
 msgstr "ነጥቦችዎ ባልተለመዱ ፊደላት ተስለዋል።"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "የስራ ልምድ ማስረጃዎ ተባዝቷል።"
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "የስራ ልምድ ማስረጃዎ ተዘምኗል።"
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

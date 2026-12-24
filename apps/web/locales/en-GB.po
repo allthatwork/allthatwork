@@ -24027,6 +24027,10 @@ msgstr "Some application systems ask for one before you can apply."
 msgid "Some bullets run long."
 msgstr "Some bullets run long."
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr "Some changes to your resume rules aren't saved."
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "Some characters come out as question marks."
@@ -26209,6 +26213,14 @@ msgstr "The score is capped because of a blocking problem: {0}"
 msgid "the search's read of the posting"
 msgstr "the search's read of the posting"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr "The server didn't take this list."
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr "The server didn't take this value."
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "The service couldn't be reached. Check the address and connection, then try again."
@@ -26902,6 +26914,10 @@ msgstr "This saved version couldn't be loaded."
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "This saved version is no longer available."
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr "This section already has a limit. Choose another one."
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29101,6 +29117,10 @@ msgstr "What you can import"
 msgid "What you can target"
 msgstr "What you can target"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "What you did, and what changed because of it."
@@ -30028,6 +30048,10 @@ msgstr "Your browser's dictation stopped. Try again, or type your answer."
 msgid "Your bullets are drawn with unusual characters."
 msgstr "Your bullets are drawn with unusual characters."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr "Your change isn't saved"
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30290,10 +30314,6 @@ msgstr "Your resume has been duplicated."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "Your resume has been updated."
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr "Your resume rules changed somewhere else, so your last change isn't saved."
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

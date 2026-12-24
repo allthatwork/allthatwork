@@ -24027,6 +24027,10 @@ msgstr "कुछ नौकरी आवेदन प्रणालियाँ
 msgid "Some bullets run long."
 msgstr "कुछ बुलेट बहुत लंबे हैं।"
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "कुछ अक्षर प्रश्न चिह्न के रूप में दिखते हैं।"
@@ -26209,6 +26213,14 @@ msgstr "एक अवरोधक समस्या के कारण स्�
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "सेवा से संपर्क नहीं हो सका। पता और कनेक्शन जाँचें, फिर कोशिश करें।"
@@ -26902,6 +26914,10 @@ msgstr "यह सहेजा गया संस्करण लोड नह�
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "यह सहेजा गया संस्करण अब उपलब्ध नहीं है।"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "आप क्या आयात कर सकते हैं"
 msgid "What you can target"
 msgstr "आप किसे लक्षित कर सकते हैं"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "आपने क्या किया, और उससे क्या बदला।"
@@ -30029,6 +30049,10 @@ msgstr "आपके ब्राउज़र का डिक्टेशन �
 msgid "Your bullets are drawn with unusual characters."
 msgstr "आपके बुलेट असामान्य अक्षरों से बनाए गए हैं।"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "आपके रेज़्यूमे की प्रतिलिप
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "आपका रेज़्यूमे अपडेट कर दिया गया है।"
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

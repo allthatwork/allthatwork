@@ -24027,6 +24027,10 @@ msgstr "ระบบการสมัครงานบางระบบจะ
 msgid "Some bullets run long."
 msgstr "หัวข้อย่อยบางรายการยาวเกินไป"
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "ตัวอักษรบางตัวออกมาเป็นเครื่องหมายคำถาม"
@@ -26209,6 +26213,14 @@ msgstr "คะแนนถูกจำกัดเนื่องจากปั
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "ติดต่อบริการไม่ได้ ตรวจสอบที่อยู่และการเชื่อมต่อ แล้วลองอีกครั้ง"
@@ -26902,6 +26914,10 @@ msgstr "โหลดเวอร์ชันที่บันทึกไว้
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "เวอร์ชันที่บันทึกไว้นี้ไม่มีแล้ว"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "สิ่งที่คุณนำเข้าได้"
 msgid "What you can target"
 msgstr "สิ่งที่คุณกำหนดเป้าหมายได้"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "สิ่งที่คุณทำ และสิ่งที่เปลี่ยนไปเพราะสิ่งนั้น"
@@ -30029,6 +30049,10 @@ msgstr "การพิมพ์ด้วยเสียงของเบรา
 msgid "Your bullets are drawn with unusual characters."
 msgstr "หัวข้อย่อยของคุณใช้อักขระที่ไม่ปกติ"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "ทำสำเนาเรซูเม่ของคุณแล้ว
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "อัปเดตเรซูเม่ของคุณแล้ว"
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

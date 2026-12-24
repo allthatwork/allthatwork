@@ -24027,6 +24027,10 @@ msgstr "Nogle jobansøgningssystemer beder om et, før du kan ansøge."
 msgid "Some bullets run long."
 msgstr "Nogle punkter er lange."
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "Nogle tegn kommer ud som spørgsmålstegn."
@@ -26209,6 +26213,14 @@ msgstr "Scoren er begrænset på grund af et blokerende problem: {0}"
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "Tjenesten kunne ikke nås. Tjek adressen og forbindelsen, og prøv igen."
@@ -26902,6 +26914,10 @@ msgstr "Denne gemte version kunne ikke indlæses."
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "Denne gemte version er ikke længere tilgængelig."
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "Hvad du kan importere"
 msgid "What you can target"
 msgstr "Hvad du kan målrette"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "Hvad du gjorde, og hvad der ændrede sig på grund af det."
@@ -30029,6 +30049,10 @@ msgstr "Din browsers diktering stoppede. Prøv igen, eller skriv dit svar."
 msgid "Your bullets are drawn with unusual characters."
 msgstr "Dine punkter er tegnet med usædvanlige tegn."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "Dit CV er blevet duplikeret."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "Dit CV er blevet opdateret."
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

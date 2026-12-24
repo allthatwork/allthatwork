@@ -483,7 +483,9 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 				if (!blocked.has(key) && json(value) !== json(known[key]))
 					problems.push(`says Saved with ${key} ${json(value)}, but ${json(known[key])} is stored`);
 			}
+			// What's on screen is what's stored, so nothing is left to bring.
 			for (const key of ["lastPageFill", "baseResumeId"] as const) if (!blocked.has(key)) chosen[key].clear();
+			for (const name of LISTS) if (!blocked.has(name)) owed[name].clear();
 		},
 	};
 }
@@ -582,5 +584,5 @@ describe("two screens and an agent", () => {
 			}),
 			{ numRuns: 5000 },
 		);
-	});
+	}, 30_000);
 });

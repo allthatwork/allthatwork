@@ -24027,6 +24027,10 @@ msgstr "일부 지원 시스템은 지원하기 전에 전화번호를 요구합
 msgid "Some bullets run long."
 msgstr "일부 항목이 너무 깁니다."
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "일부 문자가 물음표로 나타납니다."
@@ -26209,6 +26213,14 @@ msgstr "차단 문제로 인해 점수가 제한됩니다: {0}"
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "서비스에 연결할 수 없습니다. 주소와 연결을 확인한 후 다시 시도하세요."
@@ -26902,6 +26914,10 @@ msgstr "이 저장된 버전을 불러올 수 없습니다."
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "이 저장된 버전은 더 이상 사용할 수 없습니다."
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "가져올 수 있는 것"
 msgid "What you can target"
 msgstr "대상으로 지정할 수 있는 것"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "한 일과 그로 인해 달라진 점."
@@ -30029,6 +30049,10 @@ msgstr "브라우저 받아쓰기가 중지되었습니다. 다시 시도하거�
 msgid "Your bullets are drawn with unusual characters."
 msgstr "항목이 특이한 문자로 표시되어 있습니다."
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "이력서가 복제되었습니다."
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "이력서가 업데이트되었습니다."
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."

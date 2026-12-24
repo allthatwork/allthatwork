@@ -24027,6 +24027,10 @@ msgstr "有些職缺應徵系統會要求先填寫電話號碼才能申請。"
 msgid "Some bullets run long."
 msgstr "有些重點寫得太長。"
 
+#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
+msgid "Some changes to your resume rules aren't saved."
+msgstr ""
+
 #: src/features/ats-checker/messages.ts
 msgid "Some characters come out as question marks."
 msgstr "有些字元會變成問號。"
@@ -26209,6 +26213,14 @@ msgstr "由於一個阻斷性問題，分數被封頂：{0}"
 msgid "the search's read of the posting"
 msgstr ""
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "The server didn't take this list."
+msgstr ""
+
+#: src/features/career/knowledge/resume-rules/field.tsx
+msgid "The server didn't take this value."
+msgstr ""
+
 #: src/features/settings/ai/test-error.ts
 msgid "The service couldn't be reached. Check the address and connection, then try again."
 msgstr "無法連線到服務。請檢查位址和網路連線，然後再試一次。"
@@ -26902,6 +26914,10 @@ msgstr "無法載入此已儲存版本。"
 #: src/features/career/workspace/shell.tsx
 msgid "This saved version is no longer available."
 msgstr "此已儲存版本已無法使用。"
+
+#: src/features/career/knowledge/resume-rules/lists.tsx
+msgid "This section already has a limit. Choose another one."
+msgstr ""
 
 #: src/features/auth/pages/forgot-password.tsx
 msgid "This server can't send email, so it can't send you a reset link."
@@ -29102,6 +29118,10 @@ msgstr "可匯入的內容"
 msgid "What you can target"
 msgstr "可設定的對象"
 
+#: src/features/career/knowledge/resume-rules/rule-sheet.tsx
+msgid "What you changed here isn't saved. {refusal} Change it, or load the saved list."
+msgstr ""
+
 #: src/features/resume/editor/write/entries.tsx
 msgid "What you did, and what changed because of it."
 msgstr "你做了什麼，以及因此帶來了什麼改變。"
@@ -30029,6 +30049,10 @@ msgstr "瀏覽器聽寫已停止。請重試，或輸入您的回答。"
 msgid "Your bullets are drawn with unusual characters."
 msgstr "您的項目符號使用了不常見的字元。"
 
+#: src/features/career/knowledge/resume-rules/section.tsx
+msgid "Your change isn't saved"
+msgstr ""
+
 #: src/routes/builder/$resumeId/-components/use-editor-hotkeys.ts
 #: src/routes/builder/letter/-components/letter-shell.tsx
 msgid "Your changes are saved automatically."
@@ -30291,10 +30315,6 @@ msgstr "已複製您的履歷。"
 #: src/dialogs/resume/index.tsx
 msgid "Your resume has been updated."
 msgstr "已更新您的履歷。"
-
-#: src/features/career/knowledge/resume-rules/use-resume-rules.ts
-msgid "Your resume rules changed somewhere else, so your last change isn't saved."
-msgstr ""
 
 #: src/features/ats-checker/messages.ts
 msgid "Your resume uses \"I\" and \"my\"."
