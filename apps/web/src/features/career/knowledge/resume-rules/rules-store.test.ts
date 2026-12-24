@@ -453,6 +453,10 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 				store.remove(name, id);
 			}
 		},
+		/** Once the user's own edits make a list read as stored, nothing is left to bring, and an Undo after that is new. */
+		even: (name: List) => {
+			if (json(screen.values(name)) === json(known[name])) owed[name].clear();
+		},
 		choose: <K extends "lastPageFill" | "baseResumeId">(key: K, value: ResumeRules[K]) => {
 			const from = store.get().shown?.[key] as unknown as ResumeRules[K];
 			chosen[key].delete(json(value));
@@ -477,6 +481,9 @@ function createUser(server: Server, problems: string[], onChange: () => void) {
 		/** When nothing is on its way and nothing failed, all that isn't reported as not saved must be stored. */
 		check: () => {
 			const { saving, failed, blocked, shown } = store.get();
+			for (const name of LISTS)
+				if (owed[name].size > 0 && json(screen.values(name)) === json(known[name]))
+					problems.push(`dropped an edit of ${name}`);
 			if (saving || failed || !shown) return;
 			for (const key of KEYS) {
 				const value = isList(key) || Array.isArray(shown[key]) ? screen.values(key as RuleList) : shown[key];
@@ -552,7 +559,10 @@ async function run(steps: Step[]) {
 			else if (one.does === "load saved") user.loadSaved();
 			else if (one.does === "fill") user.choose("lastPageFill", FILLS[one.at] as number);
 			else if (one.does === "base") user.choose("baseResumeId", RESUMES[one.at] ?? null);
-			else user.edit(one.does, one.list, one.at, create(one.list) as never);
+			else {
+				user.edit(one.does, one.list, one.at, create(one.list) as never);
+				user.even(one.list);
+			}
 			await settle(25);
 			for (const each of users) each.check();
 		}
@@ -585,4 +595,29 @@ describe("two screens and an agent", () => {
 			{ numRuns: 10000 },
 		);
 	}, 30_000);
+
+	it("takes an Undo as a new edit once the screen reads as stored again", async () => {
+		const letGo: Step = { does: "let go", at: 0 };
+		const steps: Step[] = [
+			{ who: 1, does: "add", list: "headlines", at: 0 },
+			letGo,
+			{ who: 0, does: "add", list: "notes", at: 0 },
+			letGo,
+			letGo,
+			letGo,
+			{ does: "network", fate: "answer lost" },
+			letGo,
+			letGo,
+			letGo,
+			{ who: "agent", does: "remove", list: "notes", at: 0 },
+			letGo,
+			{ who: 0, does: "fill", at: 0 },
+			letGo,
+			letGo,
+			{ who: 0, does: "remove", list: "notes", at: 0 },
+			{ who: 0, does: "undo", list: "notes", at: 0 },
+			{ who: 0, does: "add", list: "notes", at: 0 },
+		];
+		expect(await run(steps)).toEqual([]);
+	});
 });
