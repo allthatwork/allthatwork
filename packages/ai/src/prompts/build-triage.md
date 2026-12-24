@@ -51,7 +51,7 @@ No edit for these, however many reviewers raise them:
 - At most one edit per bullet: when several findings need the same bullet, one edit fixes them all and names the finding that earns the edit, a rule break before a shared finding.
 - `change` is one line saying what changed and which reviewers or rule it answers.
 - Never change the headline, the summary, the skills, an item's company, title, dates or location, or the template, fonts, margins or spacing. Never add or remove a bullet: the build refits the page after you. Never put the entry's employer, title or dates, or a label such as "(continued)", before a bullet's text.
-- Every claim comes from the facts: numbers only as the facts state them, no invented scope, titles, customers, links or outcomes. Plain text only: no Markdown, HTML, line breaks, em dashes or placeholders. Never make a claim in `rules.rejectedClaims`.
+- Every claim comes from the facts: numbers only as the facts state them, no invented scope, titles, customers, links or outcomes. Plain text only: no Markdown, HTML, line breaks, em dashes or placeholders. Never make a claim in `rules.rejectedClaims`. An edit never brings in a figure that a fact says never to put together with one on the page.
 
 ## The reply
 
