@@ -12,11 +12,11 @@ import { client, orpc } from "@/libs/orpc/client";
 
 /** Saves run one after another, also when the page was left and opened again. */
 let queue: Promise<unknown> = Promise.resolve();
-const inTurn = <T>(task: () => Promise<T>) => {
+function inTurn<T>(task: () => Promise<T>) {
 	const turn = queue.then(task);
 	queue = turn.catch(() => undefined);
 	return turn;
-};
+}
 
 export type ResumeRules = ReturnType<typeof useResumeRules>;
 
@@ -30,12 +30,12 @@ export function useResumeRules() {
 		// The page belongs to the account it rendered for, also after an Undo pressed on another page.
 		const generation = getAccountGeneration();
 		const options = { context: session ? { accountId: session.user.id } : {} };
-		const forOwner = async <T>(task: () => Promise<T>) => {
+		async function forOwner<T>(task: () => Promise<T>) {
 			if (generation !== getAccountGeneration()) throw new Error("Account changed");
 			const result = await task();
 			if (generation !== getAccountGeneration()) throw new Error("Account changed");
 			return result;
-		};
+		}
 		const queryKey = orpc.career.resumeRules.queryKey();
 		const store = createRulesStore({
 			read: () => forOwner(() => client.career.resumeRules(undefined, options)),
