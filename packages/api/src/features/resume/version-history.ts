@@ -39,6 +39,20 @@ export const writeVersion = (
 		sessionId: input.sessionId,
 	});
 
+/** A build's write, kept with it: the version holds what the build last wrote, dated as the resume it left. */
+export const writeBuildVersion = (
+	client: DbOrTx,
+	input: Owned & { data: ResumeData; aiOperationIds: string[]; sessionId: string; savedAt: Date },
+) =>
+	history.writeSession(client, {
+		documentId: input.resumeId,
+		userId: input.userId,
+		data: input.data,
+		aiOperationIds: input.aiOperationIds,
+		sessionId: input.sessionId,
+		savedAt: input.savedAt,
+	});
+
 export const saveSessionVersion = (input: Owned & { data: ResumeData; aiOperationIds: string[]; sessionId?: string }) =>
 	history.saveSession({
 		...ids(input),

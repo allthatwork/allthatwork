@@ -384,7 +384,7 @@ describe.skipIf(!databaseUrl)("triage and round 2", () => {
 			const completed = await detail();
 			const review = completed.steps.find((step) => step.key === "review_1");
 			expect(review?.display.members.map((member) => member.letter)).toEqual(letters);
-			expect(review?.display.summary).toBe("27 of 27 recorded reviewers answered.");
+			expect(review?.display.summary).toBe("27 of 27 reviewers answered.");
 			expect(completed.display.delivered.resumeId).toBe((await linked(id)).id);
 
 			const original = (await outputs(id)).get("review_1") as ReviewOutput;

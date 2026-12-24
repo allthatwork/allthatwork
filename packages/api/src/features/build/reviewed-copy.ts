@@ -7,7 +7,7 @@ import { env } from "@reactive-resume/env/server";
 import { measureRenderedResume } from "../resume/measure";
 import { resumeService } from "../resume/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
-import { lockCopy } from "./copy-link";
+import { buildSession, lockCopy } from "./copy-link";
 import { PDF_CHANGED } from "./errors";
 import { COPY_LOCKED } from "./fit";
 import { COPY_GONE, COPY_PUBLIC } from "./procedure";
@@ -102,7 +102,7 @@ export async function publishReviewedCopy(
 				expectedContent: { data: copy.data, aiOperationIds: copy.aiOperationIds, applicationId: copy.applicationId },
 				aiOperationIds: [...new Set([...copy.aiOperationIds, ...fit.operationIds])],
 				proposalSafety: "v1",
-				sessionId: `build-${context.run.id}`,
+				sessionId: buildSession(context.run.id),
 			})
 			.catch(copyError);
 	}

@@ -1530,8 +1530,8 @@ msgstr ""
 
 # machine-translated
 #: src/features/runs/words.ts
-msgid "{answered} of {total} recorded reviewers answered."
-msgstr "Au răspuns {answered} din {total} evaluatori înregistrați."
+msgid "{answered} of {total} reviewers answered."
+msgstr "Au răspuns {answered} din {total} evaluatori."
 
 # machine-translated
 #: src/features/settings/root.tsx
@@ -22728,6 +22728,7 @@ msgid "Reviewer {letter}: {reason}"
 msgstr "Evaluatorul {letter}: {reason}"
 
 # machine-translated
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr "Evaluatori"

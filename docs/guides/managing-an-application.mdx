@@ -201,7 +201,7 @@ When the application's link points to a Greenhouse or Ashby posting whose form t
 
 If the build fails, **Failed** appears with **Retry build**. The note starts with the reason. The resume copy, if created, stays unlocked with the last attempt and may still need review. **Retry build** continues the same run from where it stopped, with the resume, length, facts and models it read at the start. It replaces the failure message from that run and keeps earlier notes and any edits you made. To go on with another model instead, choose **Switch model** in [Build](#build).
 
-If you changed something to fix the failure, such as the resume length, the base resume or your facts, choose **Start over** in [Build](#build) on the same page instead. It starts a new run that reads everything again. The failed attempt's copy stays in **Documents**, and you can delete it there.
+If you changed something to fix the failure, such as the resume length, the base resume or your facts, choose **Start over** in [Build](#build) on the same page instead. It starts a new run that reads everything again, on the failed attempt's copy unless you [changed or shared it](#build).
 
 If the resume can't reach its length, the build stops and says which length to set, where to set it, or what to shorten. It never changes the length itself, and it only removes bullets from experience and projects: education, custom sections and the sidebar stay as your base resume has them. A base resume that is too long whatever the build leaves out stops the build before it uses any AI.
 
@@ -246,7 +246,7 @@ Type in **Add a tag** and press <kbd>Enter</kbd> to add a tag. Select **×** on 
 
 ## Build
 
-Once Dorel starts a resume package, look below Targeting in Split view or on the workspace overview. **Build** shows the latest package, how long each step took and the model where recorded. Open a review round to see individual results. A pause or failure explains [how to continue](/guides/using-the-assistant#following-a-build).
+Once Dorel starts a resume package, look below Targeting in Split view or on the workspace overview. **Build** shows the latest package, how long each step took and the model where recorded. Open a review round to see individual results. **Targeting** numbers the round as the build does. For reviews another agent saved, it shows the number they were saved with. A pause or failure explains [how to continue](/guides/using-the-assistant#following-a-build).
 
 A failed build has these choices:
 
@@ -254,7 +254,7 @@ A failed build has these choices:
 - **Switch model** does the same with another of your connections, [for this run only](/guides/using-the-assistant#following-a-build). It appears when a step that writes or reviews failed and you have another tested connection that is on. A build waiting for a provider's limit has it too.
 - **Start over** starts a new build that reads your resume, length and facts again. Choose it after changing any of them. It appears when built-in builds are on and a tested connection is available.
 
-Starting over makes a new copy of your base resume, or reuses the copy from the last build of this job that finished. The failed build and its report stay. A copy the failed attempt made stays in **Documents**, and you can delete it there.
+Starting over reuses the copy from the last build of this job that finished. Without one, it takes the copy a failed or canceled build left and starts it again from your base resume, so **Documents** keeps one resume for the job. What was on that copy stays in its history. A copy you edited, renamed, locked, shared, moved to Trash or linked to an application you sent is left as it is, and the build makes a new one. Copies left by builds from older versions stay too. The failed build and its report stay.
 
 After delivery, choose **Open resume** or **Read the targeting note** for results still available on this application, and **Read the answers** when the build drafted answers for the form. **Rebuild** queues a fresh package when built-in builds are on and a tested connection is available. It asks first, because the new build writes over the resume of the last one, with any edits you made to it. The version you had stays in the resume's history. If the build changed in another window, check the latest run before choosing **Rebuild** or **Start over** again.
 

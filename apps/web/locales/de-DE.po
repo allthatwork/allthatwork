@@ -1471,8 +1471,8 @@ msgstr "{answered, plural, one {{answered} Prüfer hat geantwortet.} other {{ans
 
 # machine-translated
 #: src/features/runs/words.ts
-msgid "{answered} of {total} recorded reviewers answered."
-msgstr "{answered} von {total} erfassten Prüfern haben geantwortet."
+msgid "{answered} of {total} reviewers answered."
+msgstr "{answered} von {total} Prüfern haben geantwortet."
 
 #: src/features/settings/root.tsx
 #: src/routes/dashboard/settings/route.tsx
@@ -21769,6 +21769,7 @@ msgstr "Prüfer {letter}"
 msgid "Reviewer {letter}: {reason}"
 msgstr ""
 
+#: src/features/applications/components/detail/assessments.tsx
 #: src/features/settings/ai/resume-builds.tsx
 msgid "Reviewers"
 msgstr ""

@@ -113,6 +113,13 @@ export async function recordCreateRequest(tx: DbOrTx, { id, userId, request }: O
 	if (!receipt) throw idInUse();
 }
 
+/** The row under this ID now stands for another request, such as a build's copy started again from another resume. */
+export const replaceCreateRequest = (tx: DbOrTx, { id, userId, request }: Omit<CreatedRow, "table">) =>
+	tx
+		.update(schema.createRequest)
+		.set({ fingerprint: fingerprintOf(request) })
+		.where(and(eq(schema.createRequest.id, id), eq(schema.createRequest.userId, userId)));
+
 /** Revalidate a document already selected for sharing, using the caller's owner-locked transaction. */
 export async function assertDocumentVersion(
 	reader: DbOrTx,

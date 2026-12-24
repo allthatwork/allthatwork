@@ -280,7 +280,7 @@ export function summaryText(summary: RunSummary): string {
 			// One connection gives one reviewer, so there is nothing to count it against.
 			if (summary.total === 1)
 				return `${summary.answered} ${summary.answered === 1 ? "reviewer" : "reviewers"} answered.`;
-			return `${summary.answered} of ${summary.total} recorded reviewers answered.`;
+			return `${summary.answered} of ${summary.total} reviewers answered.`;
 		case "answers":
 			return summary.drafted
 				? `${summary.drafted} ${summary.drafted === 1 ? "answer" : "answers"} drafted.`

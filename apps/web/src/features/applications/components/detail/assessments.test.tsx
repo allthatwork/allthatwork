@@ -1,17 +1,25 @@
 // @vitest-environment happy-dom
 import type { Application } from "../../types";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { setAccountScope } from "@/libs/auth/account-scope";
 
-const api = vi.hoisted(() => ({ update: vi.fn(), confirm: vi.fn(), builtIn: true as boolean | undefined }));
+const api = vi.hoisted(() => ({
+	update: vi.fn(),
+	confirm: vi.fn(),
+	builtIn: true as boolean | undefined,
+	list: vi.fn(),
+	get: vi.fn(),
+}));
 vi.mock("@tanstack/react-router", () => ({
 	Link: () => null,
 	useRouteContext: () => ({ session: { user: { timezone: "Pacific/Kiritimati" } } }),
 }));
 vi.mock("@/libs/orpc/client", () => ({
+	client: { runs: { forApplication: api.list, get: api.get } },
 	orpc: { applications: { update: { mutationOptions: () => ({ mutationFn: api.update }) } } },
 }));
 vi.mock("../../use-application-actions", () => ({ useInvalidateApplications: () => vi.fn() }));
@@ -29,6 +37,8 @@ i18n.loadAndActivate({ locale: "en", messages: {} });
 beforeEach(() => {
 	vi.clearAllMocks();
 	api.builtIn = true;
+	api.list.mockResolvedValue([]);
+	setAccountScope("alice");
 });
 afterEach(cleanup);
 
@@ -161,4 +171,70 @@ it("queues an outside agent's rebuild without the built-in build's question", as
 	await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Rebuild" })));
 	expect(api.confirm).not.toHaveBeenCalled();
 	expect(api.update).toHaveBeenCalledTimes(1);
+});
+
+describe("the round in the reviewers' heading", () => {
+	const round = (number: number, fit: number) =>
+		["A", "B"].map((reviewer) => ({ ...review, round: number, reviewer, fit }));
+	const run = (id: string, status: string, procedure = "resume-package") => ({ id, status, procedure });
+	/** The finished build's own reviews, as its last step saved them. */
+	const saves = (targetingReviews: unknown[]) =>
+		api.get.mockResolvedValue({ steps: [{ key: "finish", status: "done", output: { targetingReviews } }] });
+	const show = (targetingReviews: unknown[]) =>
+		render(
+			<QueryClientProvider client={new QueryClient()}>
+				<I18nProvider i18n={i18n}>
+					<TargetingSection
+						application={{ id: "application", targetingReviews } as unknown as Application}
+						targetingNotes={null}
+						lanes={[]}
+					/>
+				</I18nProvider>
+			</QueryClientProvider>,
+		);
+	const twoBuilds = [...round(1, 60), ...round(2, 65), ...round(3, 70), ...round(4, 80)];
+
+	it("is the finished build's own, as its steps say, and is left out while that is read", async () => {
+		api.list.mockResolvedValue([
+			run("review", "completed", "interview-prep"),
+			run("second", "completed"),
+			run("first", "completed"),
+		]);
+		saves([...round(3, 70), ...round(4, 80)]);
+		show(twoBuilds);
+		expect(screen.getByText("Reviewers")).toBeVisible();
+		expect(await screen.findByText("Reviewers · round 2")).toBeVisible();
+		expect(api.get).toHaveBeenCalledWith({ id: "second" }, expect.anything());
+	});
+
+	it("is 1 for a build that stopped after its first round", async () => {
+		api.list.mockResolvedValue([run("second", "completed")]);
+		saves(round(3, 70));
+		show([...round(1, 60), ...round(2, 65), ...round(3, 70)]);
+		expect(await screen.findByText("Reviewers · round 1")).toBeVisible();
+	});
+
+	it("is still the finished build's when delivery moved its numbers on, and while a newer build runs", async () => {
+		api.list.mockResolvedValue([run("third", "running"), run("failed", "failed"), run("second", "completed")]);
+		saves([...round(2, 70), ...round(3, 80)]);
+		show(twoBuilds);
+		expect(await screen.findByText("Reviewers · round 2")).toBeVisible();
+		expect(api.get).toHaveBeenCalledWith({ id: "second" }, expect.anything());
+	});
+
+	it.each<[string, () => void]>([
+		["another agent's, with no build here", () => {}],
+		[
+			"another agent's, saved after a build here",
+			() => {
+				api.list.mockResolvedValue([run("first", "completed")]);
+				saves([...round(1, 60), ...round(2, 65)]);
+			},
+		],
+		["unknown because the runs can't be read", () => void api.list.mockRejectedValue(new Error("offline"))],
+	])("is the saved number when the reviews are %s", async (_name, given) => {
+		given();
+		show(twoBuilds);
+		expect(await screen.findByText("Reviewers · round 4")).toBeVisible();
+	});
 });

@@ -7,14 +7,17 @@ import { ORPCError } from "@orpc/client";
 import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { db } from "@reactive-resume/db/client";
 import * as schema from "@reactive-resume/db/schema";
+import { detachEmbeddedLetters } from "@reactive-resume/resume/cover-letter";
 import { activeApplications } from "../applications/access";
 import { applicationService, insertApplication } from "../applications/service";
 import { coverLetterService } from "../cover-letters/service";
+import { parseWritableResumeData } from "../resume/resume-data-validation";
 import { notifyResumeUpdated, resumeService, writeResumeFields } from "../resume/service";
 import { followNameWithSlug } from "../resume/slugs";
+import { writeBuildVersion } from "../resume/version-history";
 import { listDocumentPage, listDocuments } from "./listing";
 import { isLive } from "./live";
-import { isRetriedCreate, lockUser, receiptOf, recordCreateRequest } from "./ownership";
+import { isRetriedCreate, lockUser, receiptOf, recordCreateRequest, replaceCreateRequest } from "./ownership";
 
 type DocumentType = DocumentSummary["type"];
 type DocumentRef = { userId: string; type: DocumentType; id: string };
@@ -589,12 +592,68 @@ export const documentsService = {
 				await recordCreateRequest(tx, { id: copyId, userId, request });
 				const [linked] = await tx
 					.update(schema.resume)
-					.set({ applicationId })
+					// The revision stays the one it was made with, so an equal pair says nothing has changed the copy since.
+					.set({ applicationId, updatedAt: sql`${schema.resume.createdAt}` })
 					.where(and(eq(schema.resume.id, copyId), eq(schema.resume.userId, userId)))
 					.returning({ id: schema.resume.id });
 				if (!linked) throw new ORPCError("NOT_FOUND");
 				await applicationService.selectBuildCopy(tx, userId, applicationId, copyId);
 			},
+		});
+	},
+
+	/**
+	 * Starts the copy an unfinished build left again from `resumeId`, as `createBuildCopy` would make a new one: what
+	 * the person changed in that resume since (its design, its length) counts. `lockRun` proves, once everything is
+	 * locked, that the copy is still that build's own. Its history already holds the state this replaces.
+	 */
+	restartBuildCopy: async (input: {
+		userId: string;
+		applicationId: string;
+		resumeId: string;
+		copyId: string;
+		sessionId: string;
+		lockRun: LockRun;
+	}) => {
+		const { userId, applicationId, resumeId, copyId, sessionId, lockRun } = input;
+		const job = await assertOwnedApplication(userId, applicationId);
+		const source = await resumeService.getById({ id: resumeId, userId });
+		const data = parseWritableResumeData(structuredClone(source.data));
+		// The letters in an older resume were saved as documents when the copy was made.
+		detachEmbeddedLetters(data);
+		const restarted = await db.transaction(async (tx) => {
+			const checkRun = await lockRun(tx, userId);
+			const [copy] = await tx
+				.update(schema.resume)
+				.set({
+					name: suggestCopyName(source.name, job.company),
+					tags: source.tags,
+					data,
+					aiOperationIds: source.aiOperationIds,
+					resumePages: source.resumePages,
+				})
+				.where(and(eq(schema.resume.id, copyId), eq(schema.resume.userId, userId), isLive(schema.resume)))
+				.returning({ updatedAt: schema.resume.updatedAt });
+			if (!copy) throw new ORPCError("NOT_FOUND");
+			await writeBuildVersion(tx, {
+				resumeId: copyId,
+				userId,
+				data,
+				aiOperationIds: source.aiOperationIds,
+				sessionId,
+				savedAt: copy.updatedAt,
+			});
+			await replaceCreateRequest(tx, { id: copyId, userId, request: copyRequest({ resumeId, applicationId }) });
+			await applicationService.selectBuildCopy(tx, userId, applicationId, copyId);
+			await checkRun();
+			return copy;
+		});
+		await notifyResumeUpdated({
+			type: "resume.updated",
+			resumeId: copyId,
+			userId,
+			updatedAt: restarted.updatedAt.toISOString(),
+			mutation: "update",
 		});
 	},
 
