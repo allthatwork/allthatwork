@@ -906,10 +906,69 @@ describe("the draft step's support check", () => {
 		);
 	});
 
-	it("fails the run with the gate's reason when the draft can't do without the bullet", async () => {
-		checker.next = [unsupported({ b2: "No" })];
-		writer.next = [answer(two({ summary: "Engineer who cut iteration time by 40%." })), answer("Not JSON.")];
-		await expect(draft(context())).rejects.toThrow(`${GATE_REFUSED_TWICE} A number its facts don't state: 40%`);
+	describe("a supported summary whose number lost its fact with a bullet", () => {
+		const cut = "Engineer who cut iteration time by 40%.";
+		const lost = "A number its facts don't state: 40%. Use numbers only as the facts state them.";
+		const own = "Engineer with 9+ years.";
+		const setupWith = (summary: string) => {
+			const setup = setupOutput();
+			setup.base.summary.content = `<p>${summary}</p>`;
+			return setup;
+		};
+
+		it("is replaced by the base resume's, and the note says so and why", async () => {
+			checker.next = [unsupported({ b2: "No" })];
+			writer.next = [answer(two({ summary: cut })), answer("Not JSON.")];
+			const { output } = await run(setupWith(own));
+			expect(output.draft).toMatchObject({ headline: "Gameplay engineer", summary: own });
+			expect(bulletsOf(output)).toEqual([combat]);
+			expect(output.support).not.toHaveProperty("headline");
+			expect(noteOf(output)).toContain(
+				[
+					"- Draft: 4 sentences checked, 0 rewritten, 1 left off.",
+					`- Summary replaced: the base resume's. The draft's, "${cut}", was refused: ${lost}`,
+					"",
+				].join("\n"),
+			);
+		});
+
+		it.each([
+			["lost its number too", {}, lost],
+			["is refused by the check", { headline: "No such role" }, "No such role"],
+		])("goes with a headline that %s, each with its own reason", async (_name, whys, why) => {
+			checker.next = [unsupported({ b2: "No", ...whys })];
+			writer.next = [answer(two({ headline: "Engineer, 40% faster", summary: cut })), answer("Not JSON.")];
+			const { output } = await run(setupWith(own));
+			expect(output.draft).toMatchObject({ headline: sampleResumeData.basics.headline, summary: own });
+			expect(output.support).toMatchObject({ headline: { why }, summary: { was: cut, why: lost } });
+		});
+
+		it.each([
+			["the second check read", unsupported({ b2: "No" })],
+			["the second check couldn't read", () => "?"],
+		])("isn't counted as rewritten when it is a rewrite that %s", async (_name, reading) => {
+			checker.next = [unsupported({ summary: "No", b2: "No" }), reading, reading];
+			writer.next = [answer(two()), again({ summary: { text: cut } })];
+			const { output } = await run(setupWith(own));
+			expect(output.draft.summary).toBe(own);
+			expect(output.support).toMatchObject({
+				checked: 4,
+				unchecked: 0,
+				rewritten: [],
+				summary: { was: cut, why: lost },
+			});
+		});
+
+		it.each([
+			["has no summary", ""],
+			["has one with a rejected claim", "Game director."],
+		])("fails the run with the gate's reason when the base %s", async (_name, content) => {
+			checker.next = [unsupported({ b2: "No" })];
+			writer.next = [answer(two({ summary: cut })), answer("Not JSON.")];
+			await expect(draft(context(setupWith(content)))).rejects.toThrow(
+				`${GATE_REFUSED_TWICE} A number its facts don't state: 40%`,
+			);
+		});
 	});
 
 	describe("a summary refused after its rewrite", () => {
@@ -984,6 +1043,16 @@ describe("the draft step's support check", () => {
 					"",
 				].join("\n"),
 			);
+		});
+
+		it.each([
+			"<p><strong>Engineer </strong>with 9+ years who builds games.</p>",
+			"<p><u>Engineer</u> with 9+ years who <s>builds </s>games.</p>",
+			"<p>Engineer with 9+ years</p><p>who <em>builds </em>ga\u00admes.</p>",
+		])("uses a base summary with the editor's formatting in it: %s", async (content) => {
+			checker.next = refusedTwice();
+			writer.next = [...rewrittenOnce(), answer("Sorry.")];
+			expect((await run(setupWith(content))).output.draft.summary).toBe(own);
 		});
 
 		it.each([

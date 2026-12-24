@@ -38,7 +38,7 @@ export type HeadlineReplaced = {
 	from: "rules" | "base" | "title" | "none";
 };
 
-/** The summary the build put the base resume's in place of, as the check last refused it. */
+/** The summary the build put the base resume's in place of, as the check or the claim gate last refused it. */
 export type SummaryReplaced = { was: string; why: string };
 
 /** What a step saves of its checks, for the note. */

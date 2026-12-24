@@ -338,7 +338,8 @@ async function withOtherSummary(
  * unsupported ones go back once to the connection that wrote the draft, and the rewrites the claim gate passes are read
  * again. A bullet still unsupported comes off, with a project it leaves empty; a headline still unsupported is replaced
  * (`withOtherHeadline`); a summary still unsupported is written once more or replaced (`withOtherSummary`), and fails the
- * run only when the base resume's can't be used either.
+ * run only when the base resume's can't be used either. That one also replaces a summary that lost the fact behind its
+ * number with a bullet.
  */
 async function supportedDraft(
 	context: StepContext,
@@ -400,7 +401,7 @@ async function supportedDraft(
 	const keptIds = new Set(placed.kept.map((rewrite) => rewrite.id));
 	const again = sentencesOf(placed.draft).filter((sentence) => keptIds.has(sentence.id));
 	const second = await read(again);
-	const rewritten: Support["rewritten"] = [];
+	let rewritten: Support["rewritten"] = [];
 	for (const sentence of again) {
 		const before = failing.get(sentence.id);
 		if (!before) continue;
@@ -413,9 +414,6 @@ async function supportedDraft(
 			if (!same) rewritten.push({ was: before.text, text: sentence.text, why: before.why });
 		}
 	}
-
-	// A rewrite the second check couldn't read is saved unread.
-	const unchecked = second.error ? rewritten.length : 0;
 
 	let result = structuredClone(placed.draft);
 	const emptied = new Set<string>();
@@ -459,13 +457,29 @@ async function supportedDraft(
 		const unsupported = failing.get(headlineId);
 		if (unsupported || refusals.length) {
 			const read = unsupported ? [draft.headline, unsupported.text] : [];
-			const other = withOtherHeadline(result, gate, unsupported?.why ?? rulesBroken(refusals), read);
-			if (!other) throw new StepFailed(gateFailure(refusals));
+			const usable = (on: Draft, broken: readonly Refusal[]) =>
+				unsupported || broken.length
+					? withOtherHeadline(on, gate, unsupported?.why ?? rulesBroken(broken), read)
+					: { draft: on, headline: undefined };
+			let other = usable(result, refusals);
+			if (!other) {
+				// Whatever the headline is, the gate refuses it: a bullet can also have held the fact behind a number in the
+				// summary, and the base resume's own needs none.
+				const own = { ...result, summary: summaryText(setupOutput.base) };
+				other = usable(own, claimGate(own, gate));
+				if (!other) throw new StepFailed(gateFailure(refusals));
+				const was = result.summary;
+				summary = { was, why: rulesBroken(refusals.filter((refusal) => refusal.text === was)) };
+				rewritten = rewritten.filter((entry) => entry.text !== was);
+			}
 			result = other.draft;
 			// Replaced once already: the note names the draft's own headline and what was wrong with it.
-			headline = replaced ? { ...other.headline, was: replaced.was, why: replaced.why } : other.headline;
+			if (other.headline)
+				headline = replaced ? { ...other.headline, was: replaced.was, why: replaced.why } : other.headline;
 		}
 	}
+	// A rewrite the second check couldn't read is saved unread.
+	const unchecked = second.error ? rewritten.length : 0;
 	return {
 		draft: result,
 		support: {
