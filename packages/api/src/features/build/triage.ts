@@ -15,6 +15,7 @@ import { db } from "@reactive-resume/db/client";
 import * as tables from "@reactive-resume/db/schema";
 import { claimGate } from "@reactive-resume/resume/claim-gate";
 import { buildTriageReplySchema, DRAFT_TEXT_MAX, triageEditSchema } from "@reactive-resume/schema/build";
+import { escapeRegex } from "@reactive-resume/utils/string";
 import { parseJsonReply } from "../ai/generate-json";
 import { careerService } from "../career/service";
 import { sameOutput, StepFailed } from "../runs/procedure";
@@ -82,12 +83,21 @@ export const TITLE_IN_BULLET = "it puts the entry's own title before the bullet"
 export const SAME_BULLET = "another edit already rewrites this bullet";
 export const NO_EDIT = "No edit: the reply named none for it.";
 
-/** Whether a text opens with one of the entry's titles as a label: the title, a few words at most, then a colon. */
-const opensWithTitle = (text: string, titles: readonly string[]) =>
-	titles.some((title) => {
-		const [start, rest] = [text.slice(0, title.length), text.slice(title.length, title.length + TITLE_LABEL_CHARS)];
-		return start.toLowerCase() === title.toLowerCase() && /^(?!\p{L})[^:.;]*:/u.test(rest);
-	});
+/** What may stand between an entry's titles in a label. */
+const TITLE_GAP = "(?:[\\s,()|/·–—-]|\\bat\\b)*";
+const CONTINUED = "cont(?:inued|['’]?d|\\.)?";
+
+/**
+ * Whether a text opens with one of the entry's titles as a label: its titles in any order and then a colon, or a title
+ * and, within a few words, a "continued" mark. A sentence that begins with the employer's name is no label.
+ */
+function opensWithTitle(text: string, titles: readonly string[]) {
+	if (!titles.length) return false;
+	const title = `(?:${titles.map(escapeRegex).join("|")})(?!\\p{L})`;
+	const mark = `\\(\\s*${CONTINUED}\\s*\\)|[,–—-]\\s*${CONTINUED}\\s*[:–—-]`;
+	const label = `${TITLE_GAP}(?:${CONTINUED})?\\s*:|[^:.;]{0,${TITLE_LABEL_CHARS}}?(?:${mark})`;
+	return new RegExp(`^${title}(?:${TITLE_GAP}${title})*(?:${label})`, "iu").test(text.trim());
+}
 
 /**
  * How many different models raised a finding, among the reviewers that ran: a reviewer's connection model and the

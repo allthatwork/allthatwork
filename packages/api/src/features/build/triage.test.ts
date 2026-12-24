@@ -995,7 +995,19 @@ describe("modelsRaising and sortEdits", () => {
 				[reviewer("A", "model-a")],
 				new Map([[bullet.id, original]]),
 			);
-		for (const label of [`${company} (continued): `, `${company}: `, `${position} at Tidewell, continued: `]) {
+		for (const label of [
+			`${company} (continued): `,
+			`${company}: `,
+			`${position} at Tidewell, continued: `,
+			`${company}, ${position} (continued): `,
+			`${position}, ${company} (continued): `,
+			`${position} at ${company} (cont.): `,
+			`${company} (${position}), cont.: `,
+			`${company} (cont.): `,
+			`${company} continued: `,
+			`${company} (continued) - `,
+			`${company.toUpperCase()} | ${position}: `,
+		]) {
 			const { kept, dropped } = sort(label + text);
 			expect(kept).toEqual([]);
 			expect(dropped.map((edit) => edit.reason)).toEqual([TITLE_IN_BULLET]);
@@ -1004,6 +1016,10 @@ describe("modelsRaising and sortEdits", () => {
 		for (const edited of [
 			`${company} sent 1 percent of card traffic to a new version first, with the canary release process built for it.`,
 			`${company}'s canary release process, built from nothing: 1 percent of card traffic got a new version first.`,
+			`${company} wanted safer releases: built a canary process that sent 1 percent of card traffic to a new version.`,
+			`${company} continued to grow, so built a canary process that sent 1 percent of card traffic to a new version.`,
+			`${company}'s releases: sent 1 percent of card traffic to a new version before anyone else got it.`,
+			`Built the canary release process at ${company}: 1 percent of card traffic got a new version first.`,
 		])
 			expect(sort(edited).kept).toHaveLength(1);
 		expect(sort(`${company}: canary releases.`, { ...bullet, text: `${company}: ${text}` }).kept).toHaveLength(1);
