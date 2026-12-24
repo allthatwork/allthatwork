@@ -80,6 +80,8 @@ describe("buildTriageSystemPrompt", () => {
 			"**A claim that reads too strong but is true:**",
 			"**Drop silently:** findings that come from not knowing today's date",
 			"**Undersold work:**",
+			// A real local model called "doesn't show how time loss was measured" wrong, because of service level objectives.
+			"Related work on the page doesn't make the reviewers wrong.",
 			"keeps every fact the bullet stated and cites every one of them",
 			"a unique, nonempty id",
 			"Send an edit only for a finding marked `fixed`, and only if the bullet text changes.",

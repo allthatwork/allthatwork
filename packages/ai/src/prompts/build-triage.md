@@ -41,7 +41,7 @@ No edit for these, however many reviewers raise them:
 - **The headline, when `rules.notes` or the draft shows a headline rule applies:** it is approved wording and is never edited. A finding about the title is a `scanning-risk`.
 - **A claim that reads too strong but is true:** a finding that asks whether something reached production, had users or ran at scale, or that says a true claim needs a qualifier, gets no edit: no added negative, no weaker verb, no qualifier. `done` is `verified-wrong`, and `why` says the claim is true.
 
-**Undersold work:** when reviewers say a claim looks thin, real work is usually missing from the record. Never patch the wording to cover it. A shared finding whose missing detail is in the facts is fixed from the facts like any other; when the facts don't have it, `done` is `gap` and `why` says what is missing.
+**Undersold work:** when reviewers say a claim looks thin, real work is usually missing from the record. Never patch the wording to cover it. A shared finding whose missing detail is in the facts is fixed from the facts like any other; when the facts don't have it, `done` is `gap` and `why` says what is missing. A finding that the resume doesn't show something is `verified-wrong` only when the page states that very thing: name where. Related work on the page doesn't make the reviewers wrong.
 
 **Drop silently:** findings that come from not knowing today's date, and any finding `rules.notes` says to drop. Leave them out of the reply.
 
