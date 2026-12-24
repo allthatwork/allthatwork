@@ -199,6 +199,11 @@ export function RuleSheet<K extends RuleList>({
 				/>
 			</div>,
 		);
+	const listRows = (
+		<List tight role="list" aria-label={title}>
+			{listed}
+		</List>
+	);
 
 	return (
 		<Sheet
@@ -248,24 +253,22 @@ export function RuleSheet<K extends RuleList>({
 							</Button>
 						</div>
 					)}
-					{listed.length > 0 && (
-						<List tight role="list" aria-label={title}>
-							{ordered ? (
-								<DndContext
-									{...dndContextProps(false)}
-									sensors={sensors}
-									collisionDetection={closestCenter}
-									onDragEnd={({ active, over }) => move(String(active.id), over ? String(over.id) : undefined)}
-								>
-									<SortableContext items={rows.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-										{listed}
-									</SortableContext>
-								</DndContext>
-							) : (
-								listed
-							)}
-						</List>
-					)}
+					{listed.length > 0 &&
+						(ordered ? (
+							// Around the list, not in it: drag and drop adds elements of its own after the rows.
+							<DndContext
+								{...dndContextProps(false)}
+								sensors={sensors}
+								collisionDetection={closestCenter}
+								onDragEnd={({ active, over }) => move(String(active.id), over ? String(over.id) : undefined)}
+							>
+								<SortableContext items={rows.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+									{listRows}
+								</SortableContext>
+							</DndContext>
+						) : (
+							listRows
+						))}
 					{listed.length === 0 && (
 						<p className="t-small text-ink-3">
 							<Trans>None yet.</Trans>

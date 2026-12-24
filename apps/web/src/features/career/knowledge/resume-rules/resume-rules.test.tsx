@@ -419,6 +419,13 @@ describe("editing in a sheet", () => {
 		);
 	});
 
+	// The last row has no line under it, which only works while nothing comes after it in the list.
+	it("keeps only rows in the list of headlines", async () => {
+		await open(EVERYTHING);
+		const list = within(await sheet("Fixed headlines")).getByRole("list");
+		expect([...list.children].map((child) => child.getAttribute("role"))).toEqual(["listitem", "listitem", "listitem"]);
+	});
+
 	it("says how a headline matches, also for a lane that is gone", async () => {
 		await open(EVERYTHING);
 		const dialog = await sheet("Fixed headlines");
