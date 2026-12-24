@@ -25,7 +25,11 @@ export function onPage(term: string, text: string) {
 }
 
 /** Words that only join a term's others: a page can say the rest without them. */
-const JOINING = new Set("a an as at by e.g etc for from i.e in into of on the to via with".split(" "));
+const JOINING = new Set(
+	"a an as at both by e.g either etc for from i.e in including into like of on such the to using via well with".split(
+		" ",
+	),
+);
 const plain = (text: string) => text.normalize("NFKC").replace(/[\u2010-\u2015\u2212]/g, "-");
 
 /** Whether the alias list knows the word as a skill, whose name takes no verb ending: "reacted" isn't React. */
@@ -51,11 +55,19 @@ function baseForms(word: string) {
 	return [...singulars(word), ...forms.filter((form) => form.length >= WORD_BASE_MIN)];
 }
 
-/** A posting's term as the things it names: "monitoring, logging, and alerting" is three, "CI/CD" is one. */
+/**
+ * A posting's term as the things it names: "monitoring, logging, and alerting" is three, "Terraform and/or Ansible" is
+ * two, "CI/CD" is one.
+ */
 const partsOf = (term: string) =>
 	term
-		.replace(/[^\s,;()]+\/[^\s,;()]+/g, (word) => (isSkill(word) ? word : word.replaceAll("/", ",")))
-		.split(/[,;()\u3001\u30fb]|\s\/\s|(?:^|\s)(?:and|or|&)(?=[\s,]|$)/i)
+		.replace(/[^\s,;()]+/g, (word) =>
+			word.split("/").reduce((left, right) => {
+				const last = left.split(",").at(-1);
+				return `${left}${isSkill(`${last}/${right}`) ? "/" : ","}${right}`;
+			}),
+		)
+		.split(/[,;()\u3001\u30fb]|(?<![^\s,;()])(?:and|or|&)(?![^\s,;()])/i)
 		.map((part) => part.trim())
 		.filter((part) => /[\p{L}\p{N}]/u.test(part));
 
@@ -67,22 +79,36 @@ const partsOf = (term: string) =>
 export function missingFrom(pageText: readonly string[]) {
 	const page = plain(pageText.join("\n"));
 	const spaced = page.replaceAll("-", " ");
-	const words = (page.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []).flatMap((word) => [word, ...word.split("-")]);
+	const words = (page.match(/[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*/gu) ?? []).flatMap((word) => [
+		word,
+		word.replaceAll("-", ""),
+		...word.split("-"),
+	]);
 	const onPageAs = { skill: new Set(words.flatMap(singulars)), word: new Set(words.flatMap(baseForms)) };
+	// Punctuation stays in, so that two words count as next to each other only when nothing stands between them.
+	const inOrder = (spaced.match(/[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu) ?? []).map((word) => new Set(baseForms(word)));
 	const says = (text: string) =>
 		surfaceFormsOf(text.toLowerCase()).some((form) =>
 			UNSPACED.test(form) ? page.toLowerCase().includes(form) : onPage(form.replaceAll("-", " "), spaced),
 		);
+	/** Whether the page has a hyphenated word as separate ones, with any ending: "post mortem" for "post-mortems". */
+	const saysPieces = (word: string) => {
+		const pieces = word.split("-").map(baseForms);
+		return inOrder.some((_, at) => pieces.every((forms, i) => forms.some((form) => inOrder[at + i]?.has(form))));
+	};
 	const saysWord = (word: string) =>
 		says(word) ||
 		(isSkill(word)
 			? singulars(word).some((form) => onPageAs.skill.has(form))
-			: baseForms(word).some((form) => onPageAs.word.has(form)));
+			: [word, word.replaceAll("-", "")].flatMap(baseForms).some((form) => onPageAs.word.has(form)) ||
+				(word.includes("-") && saysPieces(word)));
 	const saysPart = (part: string) => {
 		if (says(part)) return true;
-		// "on call" and "at scale" mean something only whole.
-		if (/^(?:at|in|on)\s/i.test(part)) return false;
+		// "on call" and "at scale" mean something only whole; the words after them count with any ending.
+		const [whole = ""] = part.match(/^(?:at|in|on)\s+(?:(?:an?|the)\s+)?\S+/i) ?? [];
+		if (whole && !says(whole)) return false;
 		return part
+			.slice(whole.length)
 			.split(/\s+/)
 			.map((word) => word.replace(/^[^\p{L}\p{N}.]+|[^\p{L}\p{N}+#]+$/gu, ""))
 			.filter((word) => word && !JOINING.has(word.toLowerCase()))

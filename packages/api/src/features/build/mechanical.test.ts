@@ -66,6 +66,25 @@ describe("missingFrom", () => {
 		["planning & caching", "Planned two caches", []],
 		["VMs", "Moved each VM", []],
 		["dashboards (e.g. Grafana), etc.", "Built a dashboard in Grafana", []],
+		// However the posting joins them, the joining words aren't asked for.
+		["Terraform and/or Ansible", "Wrote Terraform and Ansible.", []],
+		["Terraform and/or Ansible", "Wrote Terraform.", ["Ansible"]],
+		["Terraform and / or Ansible", "Wrote Terraform and Ansible.", []],
+		["Terraform,and Ansible", "Wrote Terraform and Ansible.", []],
+		["Terraform (or Ansible)", "Wrote Ansible and Terraform.", []],
+		["Terraform (and Ansible)", "Wrote Terraform.", ["Ansible"]],
+		["Terraform/ Ansible", "Wrote Terraform.", ["Ansible"]],
+		["CI/CD/Ansible", "Wrote Ansible.", ["CI/CD"]],
+		["Terraform as well as Ansible", "Wrote Ansible and Terraform.", []],
+		["tools such as Terraform", "Wrote Terraform tools.", []],
+		["Orlando android", "Moved to Orlando.", ["Orlando android"]],
+		// A hyphenated word is there as one word or as separate ones next to each other.
+		["post-mortems", "Wrote each post mortem", []],
+		["post-mortems", "Wrote each postmortem", []],
+		["postmortems", "Wrote each post\u2011mortem", []],
+		["load-testing", "Ran load tests", []],
+		["load-testing", "Cut the load. Tests ran nightly.", ["load-testing"]],
+		["load-testing", "Tested a load", ["load-testing"]],
 		// Endings only: another word from the same root is another word, and so is a name that looks like one.
 		["reliability", "Built reliable systems", ["reliability"]],
 		["observability", "Observed the queue", ["observability"]],
@@ -75,6 +94,11 @@ describe("missingFrom", () => {
 		["US", "Used a queue", ["US"]],
 		["on call", "Made tool calls on a queue", ["on call"]],
 		["on call", "Shared the on\u2011call rotation", []],
+		["on call rotation", "Ran the on-call rotations", []],
+		["on-call rotations", "Ran the on call rotation", []],
+		["on call rotation", "Made a tool call on each rotation", ["on call rotation"]],
+		["on call rotation", "Was on call", ["on call rotation"]],
+		["in the cloud", "Put it in the shared cloud", ["in the cloud"]],
 		["\u76e3\u8996", "\u793e\u5185\u306e\u76e3\u8996\u57fa\u76e4\u3092\u69cb\u7bc9", []],
 	])("%s on a page that says: %s", (term, page, missing) => {
 		expect(missingFrom([page])(term)).toEqual(missing);
@@ -86,6 +110,49 @@ describe("missingFrom", () => {
 		fc.assert(
 			fc.property(words, ending, ending, (word, asked, said) => {
 				expect(missingFrom([`Did ${word}${said}.`])(word + asked)).toEqual([]);
+			}),
+		);
+	});
+});
+
+describe("missingFrom, however the posting joins its words", () => {
+	const names = ["Terraform", "Ansible", "alerting", "dashboards", "Kafka", "on call", "CI/CD", "post-mortems"];
+	const joins = [
+		", ",
+		",",
+		" and ",
+		" or ",
+		" & ",
+		", and ",
+		",and ",
+		", or ",
+		"/",
+		" / ",
+		"/ ",
+		" and/or ",
+		" and / or ",
+		"; ",
+		" (and ",
+		" (or ",
+	];
+	const terms = fc.uniqueArray(fc.constantFrom(...names), { minLength: 2, maxLength: 4 }).chain((picked) =>
+		fc.record({
+			picked: fc.constant(picked),
+			between: fc.array(fc.constantFrom(...joins), { minLength: picked.length - 1, maxLength: picked.length - 1 }),
+			left: fc.integer({ min: 0, max: picked.length - 1 }),
+		}),
+	);
+	const joined = (picked: string[], between: string[]) =>
+		picked.map((name, i) => name + (between[i] ?? "")).join("") +
+		(between.some((join) => join.includes("(")) ? ")" : "");
+
+	it("asks for nothing when the page has every word, and only for the one it lacks", () => {
+		fc.assert(
+			fc.property(terms, ({ picked, between, left }) => {
+				const term = joined(picked, between);
+				expect(missingFrom([`Used ${picked.join(". Used ")}.`])(term)).toEqual([]);
+				const others = picked.filter((_, i) => i !== left);
+				expect(missingFrom([`Used ${others.join(". Used ")}.`])(term)).toEqual([picked[left]]);
 			}),
 		);
 	});
