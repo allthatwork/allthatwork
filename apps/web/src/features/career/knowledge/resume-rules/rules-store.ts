@@ -182,6 +182,11 @@ export function createRulesStore(api: RulesApi) {
 	const rowsOf = <K extends RuleList>(list: K) => (state.shown?.[list] ?? []) as readonly Row<RuleItem<K>>[];
 	const has = (list: RuleList, id: string) => present<unknown>(rowsOf(list)).some((row) => row.id === id);
 	const isFull = (list: RuleList) => present<unknown>(rowsOf(list)).length >= RULE_LIMITS[list];
+	const swap = (list: RuleList, next: Row<unknown>) =>
+		edit(
+			list,
+			rowsOf(list).map((row): Row<unknown> => (row.id === next.id ? next : row)),
+		);
 
 	return {
 		get: () => state,
@@ -205,7 +210,6 @@ export function createRulesStore(api: RulesApi) {
 			if (key === "baseResumeId") set({ lostBase: null });
 			edit(key, value);
 		},
-		has,
 		/** False when the list is full. */
 		add: <K extends RuleList>(list: K, value: RuleItem<K>) => {
 			if (isFull(list)) return false;
@@ -213,39 +217,27 @@ export function createRulesStore(api: RulesApi) {
 			return true;
 		},
 		replace: <K extends RuleList>(list: K, id: string, value: RuleItem<K>) => {
-			if (has(list, id))
-				edit(
-					list,
-					rowsOf(list).map((row) => (row.id === id ? { id, value } : row)),
-				);
+			if (has(list, id)) swap(list, { id, value });
 		},
 		remove: (list: RuleList, id: string) => {
-			if (has(list, id))
-				edit(
-					list,
-					rowsOf(list).map((row) => (row.id === id ? { ...row, removed: true } : row)),
-				);
+			const row = present<unknown>(rowsOf(list)).find((entry) => entry.id === id);
+			if (row) swap(list, { ...row, removed: true });
 		},
 		/** Undo of a removal, which only works while the list it came from is still on screen and has room. */
 		restore: (list: RuleList, id: string): "restored" | "full" | "reloaded" => {
-			if (!rowsOf(list).some((row) => row.id === id)) return "reloaded";
+			const row = rowsOf(list).find((entry) => entry.id === id);
+			if (!row) return "reloaded";
 			if (isFull(list)) return "full";
-			edit(
-				list,
-				rowsOf(list).map((row) => (row.id === id ? { id, value: row.value } : row)),
-			);
+			swap(list, { id, value: row.value });
 			return "restored";
 		},
 		/** Puts a row in the place of another one. */
 		move: (list: RuleList, id: string, to: string) => {
 			if (id === to || !has(list, id) || !has(list, to)) return;
 			const rows = [...rowsOf(list)];
-			const target = rows.findIndex((row) => row.id === to);
-			const [moving] = rows.splice(
-				rows.findIndex((row) => row.id === id),
-				1,
-			);
-			if (moving) edit(list, rows.toSpliced(target, 0, moving));
+			const place = (wanted: string) => rows.findIndex((row) => row.id === wanted);
+			const target = place(to);
+			edit(list, rows.toSpliced(place(id), 1).toSpliced(target, 0, ...rows.filter((row) => row.id === id)));
 		},
 	};
 }
