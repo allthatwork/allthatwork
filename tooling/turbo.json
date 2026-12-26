@@ -2,6 +2,9 @@
 	"extends": ["//"],
 	"tags": ["runtime:server", "role:tooling"],
 	"tasks": {
+		"test": {
+			"cache": false
+		},
 		"test:ci": {
 			"cache": false
 		}

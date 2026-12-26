@@ -263,10 +263,6 @@
 						]
 					},
 					{
-						"group": "Community",
-						"pages": ["community/sponsors", "community/spotlight"]
-					},
-					{
 						"group": "Legal",
 						"pages": ["legal/license", "legal/privacy-policy", "legal/terms-of-service"]
 					}
