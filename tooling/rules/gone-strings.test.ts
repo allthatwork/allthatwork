@@ -29,6 +29,23 @@ export const goneStrings: Gone[] = [
 	{ text: /Core ?Resume|core-resume/, why: "the product's second name, renamed on 2026-10-20" },
 ];
 
+/**
+ * Upstream's contacts, which would send a security report or a question about this product to its maintainer. Read in
+ * more files than the list above: the guides and the GitHub files too.
+ */
+export const goneContacts: Gone[] = [
+	{
+		text: /amruth@rxresu\.me/i,
+		why: "it is upstream's contact, and SECURITY.md has ours",
+		allowedIn: ["docs/changelog/index.mdx"],
+	},
+	{
+		text: "github.com/reactive-resume/reactive-resume/security/advisories",
+		why: "security reports go to allthatwork/allthatwork",
+		allowedIn: ["docs/changelog/index.mdx"],
+	},
+];
+
 const extensions = [
 	".ts",
 	".tsx",
@@ -43,6 +60,14 @@ const extensions = [
 	".xml",
 	".webmanifest",
 ];
+
+const everywhere = [...extensions, ".mdx", ".po", ".yml", ".yaml"];
+
+const shippedFiles = () =>
+	[
+		...sourceFiles(["apps/web/src", "apps/server/src", "apps/web/public"], extensions),
+		...sourceFiles(["packages"], extensions).filter((path) => path.includes("/src/")),
+	].filter((path) => !isTestFile(path));
 
 export function goneStringsIn(path: string, source: string, list = goneStrings): string[] {
 	const found: string[] = [];
@@ -74,11 +99,37 @@ describe("removed strings stay gone", () => {
 	});
 
 	it("holds in the apps, the packages and the public files", () => {
+		const problems = shippedFiles().flatMap((path) => goneStringsIn(path, read(path)));
+		expect(problems, problems.join("\n")).toEqual([]);
+	});
+});
+
+describe("upstream's contacts stay gone", () => {
+	it("catches the ones the fork still had", () => {
+		// SECURITY.md and .github/ISSUE_TEMPLATE/config.yml at 216102a8c.
+		const email = "- If that is unavailable, email `amruth@rxresu.me` with the subject";
+		const report = "    url: https://github.com/reactive-resume/reactive-resume/security/advisories/new";
+		expect(goneStringsIn("SECURITY.md", email, goneContacts)).toEqual([expect.stringContaining("SECURITY.md:1 has")]);
+		expect(goneStringsIn("config.yml", report, goneContacts)).toEqual([expect.stringContaining("config.yml:1 has")]);
+		expect(goneStringsIn("docs/changelog/index.mdx", `${email}\n${report}`, goneContacts)).toEqual([]);
+	});
+
+	it("leaves the link to upstream's security policy alone", () => {
+		const policy = "https://github.com/reactive-resume/reactive-resume/security/policy";
+		expect(goneStringsIn("SECURITY.md", policy, goneContacts)).toEqual([]);
+	});
+
+	it("holds in the apps, the packages, the guides and the GitHub files", () => {
 		const files = [
-			...sourceFiles(["apps/web/src", "apps/server/src", "apps/web/public"], extensions),
-			...sourceFiles(["packages"], extensions).filter((path) => path.includes("/src/")),
-		].filter((path) => !isTestFile(path));
-		const problems = files.flatMap((path) => goneStringsIn(path, read(path)));
+			"SECURITY.md",
+			"package.json",
+			...shippedFiles(),
+			// The walk skips folders inside these whose names start with a dot, so the one upstream has is named.
+			...sourceFiles([".github", ".github/.well-known", "docs"], everywhere),
+		];
+		for (const path of [".github/ISSUE_TEMPLATE/config.yml", "docs/legal/privacy-policy.mdx", "docs/docs.json"])
+			expect(files).toContain(path);
+		const problems = files.flatMap((path) => goneStringsIn(path, read(path), goneContacts));
 		expect(problems, problems.join("\n")).toEqual([]);
 	});
 });
@@ -134,7 +185,6 @@ describe("the AI & developer settings page stays gone", () => {
 	});
 
 	it("holds in the code, the catalogs, the guides and the API spec", () => {
-		const everywhere = [...extensions, ".mdx", ".po", ".yml", ".yaml"];
 		const files = [
 			...readdirSync(root).filter((name) => everywhere.some((extension) => name.endsWith(extension))),
 			...sourceFiles(["apps", "packages", "docs", "tooling", "tests"], everywhere),
