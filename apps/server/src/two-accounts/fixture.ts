@@ -2,7 +2,7 @@ import type { startAiStandIn } from "./harness";
 import type { RouterClient } from "@orpc/server";
 import type { CoverLetterStyle } from "@reactive-resume/schema/cover-letter/data";
 import type { ResumeData } from "@reactive-resume/schema/resume/data";
-import { createHmac } from "node:crypto";
+import { createHash, createHmac } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import { hash } from "bcryptjs";
 import { eq } from "drizzle-orm";
@@ -14,6 +14,7 @@ import { env } from "@reactive-resume/env/server";
 import { MCP_ROUTER } from "@reactive-resume/mcp";
 import { applicationProfileDataSchema } from "@reactive-resume/schema/application-profile";
 import {
+	APPLICATION_VIEWS_MAX,
 	DEFAULT_APPLICATION_VIEW_FILTERS,
 	DEFAULT_APPLICATION_VIEW_LAYOUT,
 } from "@reactive-resume/schema/applications/views";
@@ -22,6 +23,7 @@ import { careerProfileDataSchema, EMPTY_WORKSPACE, offerTermsSchema } from "@rea
 import { directoryKey } from "@reactive-resume/schema/directory";
 import { resumeRulesSchema } from "@reactive-resume/schema/resume-rules";
 import { defaultResumeData } from "@reactive-resume/schema/resume/default";
+import { roleTermsSchema } from "@reactive-resume/schema/role-search";
 
 /**
  * Two accounts holding the same things, one of everything the app stores: `alice`, whose data the test guards, and
@@ -34,7 +36,6 @@ export type Client = RouterClient<typeof MCP_ROUTER>;
 const start = new Date(Math.floor(Date.now() / 1000) * 1000);
 /** A moment some days from the test's start; both accounts share them, so an expected version fits either's row. */
 export const day = (offset: number) => new Date(start.getTime() + offset * 86_400_000);
-const CREATED = day(-20);
 export const UPDATED = day(-10);
 
 const uuidStart: Record<Who, string> = { alice: "a11ce000", bob: "b0b00000" };
@@ -43,10 +44,17 @@ export const ALICE = /alice|a11ce000/i;
 
 /**
  * The ID both accounts' rows use for a name in the table: `bob-resume`, a lane, or one of the UUIDs a request picks.
- * `text:Employer` is a name the rows hold, for calls that look something up by it.
+ * `text:Employer` is a name the rows hold, for calls that look something up by it. `new:copy` is what Alice's row holds
+ * (here the address of a resume) for Alice, and one that no row has for Bob, for calls that refuse what the caller has.
  */
-export function idOf(who: Who, name: string) {
+export function idOf(who: Who, name: string): string {
+	if (name.startsWith("new:")) {
+		const taken = name.slice(4);
+		if (who === "alice") return idOf(who, taken);
+		return taken.startsWith("url:") ? idOf(who, "url:new") : `bob-new-${taken}`;
+	}
 	if (name === "user") return who;
+	if (name.startsWith("url:")) return `https://jobs.example.test/${who}-${name.slice(4)}`;
 	if (name === "domain") return `${who}.example.test`;
 	if (name.startsWith("lane:")) return `application-lane:${who}:${name.slice(5)}`;
 	if (name.startsWith("uuid:")) return `${uuidStart[who]}-0000-4000-8000-00000000000${name.slice(5)}`;
@@ -96,6 +104,13 @@ function letterStyle(who: Who): CoverLetterStyle {
 	return { basics, picture, metadata: style, sectionId: "section", itemId: "item" };
 }
 
+/** Numbers name nobody, so each account has its own. */
+export const VISITS = { alice: { views: 7341, downloads: 7342 }, bob: { views: 21, downloads: 13 } };
+export const COACH_FACTS = { alice: 41, bob: 42 };
+/** What each AI request cost, in millionths of a dollar. */
+const SPENT = { alice: 2_000_000, bob: 1_000_000 };
+export const WEB_TESTED = { alice: day(-9), bob: day(-8) };
+
 export type Account = {
 	who: Who;
 	user: typeof tables.user.$inferSelect;
@@ -134,6 +149,9 @@ async function signIn(userId: string) {
 	};
 }
 
+/** The one posting on the board that no account owns. Only Bob looks for it. */
+const POSTING = "https://boards.example.test/1";
+
 /** Boards and OAuth servers no account owns. */
 export async function seedShared() {
 	await db.insert(tables.jobBoard).values({
@@ -151,7 +169,133 @@ export async function seedShared() {
 		boardId: "board",
 		externalId: "1",
 		title: "Engineer",
-		url: "https://boards.example.test/1",
+		url: POSTING,
+		detailFetchedAt: new Date(),
+	});
+}
+
+/**
+ * What Alice alone has: rows with Bob's own names, links and texts, and as much of everything as one account may keep. A
+ * call of Bob's that looks a name up or counts rows without asking whose they are finds these.
+ */
+async function seedNamesakes(owned: { userId: string; createdAt: Date; updatedAt: Date }) {
+	const id = (name: string) => idOf("alice", name);
+	const his = (value: string) => marker("bob", value);
+	const many = <T>(count: number, make: (index: number) => T) =>
+		Array.from({ length: count }, (_, index) => make(index));
+
+	const company = { name: his("New employer"), normalizedKey: directoryKey(his("New employer")) };
+	await db.insert(tables.company).values({ ...owned, ...company, id: id("company-namesake") });
+	await db.insert(tables.contact).values({
+		...owned,
+		id: id("contact-namesake"),
+		companyId: id("company-namesake"),
+		name: his("Contact"),
+		firstName: his("Contact"),
+		normalizedKey: directoryKey(his("Contact")),
+	});
+	await db.insert(tables.application).values({
+		...owned,
+		id: id("app-namesake"),
+		company: his("Closed employer"),
+		role: his("Engineer"),
+		status: "closed",
+		closedReason: "no-response",
+		sourceUrl: "https://jobs.example.test/bob-role",
+	});
+	await db.insert(tables.careerFact).values({
+		...owned,
+		id: id("fact-namesake"),
+		text: his("fact built 12 pipelines"),
+		group: his("group"),
+		category: "accomplishment",
+		source: { kind: "manual", id: "", quote: his("quote") },
+		sourceKey: id("fact-namesake"),
+	});
+	await db.insert(tables.careerFact).values({
+		...owned,
+		id: id("fact-namesake-closed"),
+		text: his("closed fact built 12 pipelines"),
+		group: his("closed group"),
+		category: "accomplishment",
+		status: "forgotten",
+		source: { kind: "manual", id: "", quote: his("quote") },
+		sourceKey: id("fact-namesake-closed"),
+	});
+	await db.insert(tables.careerFactGroup).values({ ...owned, group: his("group"), status: "excluded", private: true });
+	await db.insert(tables.careerOpportunity).values({
+		...owned,
+		id: id("opportunity-namesake"),
+		url: POSTING,
+		role: "Engineer",
+		company: company.name,
+		snippet: his("snippet"),
+		dismissedAt: UPDATED,
+	});
+
+	// The next free names and addresses of copies of his documents.
+	const named = (name: string, slug: string) => ({
+		...owned,
+		id: id(`resume-${slug}`),
+		name: his(name),
+		slug,
+		tags: [],
+		data: defaultResumeData,
+	});
+	await db.insert(tables.resume).values([named("resume 2", "shared-2"), named("Example", "example-name")]);
+	await db.insert(tables.resumeSlugRedirect).values({
+		id: id("redirect-namesake"),
+		slug: "private-2",
+		resumeId: id("resume-shared-2"),
+		userId: "alice",
+		expiresAt: day(30),
+	});
+	await db.insert(tables.coverLetter).values({
+		...owned,
+		id: id("letter-namesake"),
+		name: his("letter 2"),
+		content: "",
+		recipient: "",
+		style: letterStyle("alice"),
+	});
+
+	const schedule = { ...owned, enabled: false, nextRunAt: day(10) };
+	await db.insert(tables.careerSchedule).values([
+		// Bob has none yet, and an account may have one.
+		{ ...schedule, id: id("schedule-search"), kind: "role-search", aiProviderId: id("provider") },
+		...many(100, (index) => ({ ...schedule, id: id(`schedule-${index}`), kind: "boards" })),
+	]);
+	await db.insert(tables.applicationView).values(
+		many(APPLICATION_VIEWS_MAX, (index) => ({
+			...owned,
+			id: id(`view-of-many-${index}`),
+			name: index ? his(`view ${index}`) : his("view"),
+			filters: DEFAULT_APPLICATION_VIEW_FILTERS,
+			layout: DEFAULT_APPLICATION_VIEW_LAYOUT,
+			position: index + 2,
+		})),
+	);
+	await db.insert(tables.feedbackLink).values(
+		// As many as may be open.
+		many(50, (index) => ({
+			id: id(`feedback-${index}`),
+			userId: "alice",
+			resumeId: id("resume"),
+			label: his("coach"),
+			snapshot: defaultResumeData,
+			resumeName: his("resume"),
+			createdAt: owned.createdAt,
+		})),
+	);
+	await db.insert(tables.agentAttachment).values({
+		id: id("attachment-large"),
+		userId: "alice",
+		threadId: id("thread"),
+		storageKey: id("file:agent/thread/large"),
+		filename: "large.txt",
+		mediaType: "text/plain",
+		size: 2_000_000_000,
+		createdAt: owned.createdAt,
 	});
 }
 
@@ -159,6 +303,8 @@ export async function seedShared() {
 export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandIn>>): Promise<Account> {
 	const id = (name: string) => idOf(who, name);
 	const text = (value: string) => marker(who, value);
+	// Alice's rows are the newer ones, so a call that takes the newest of all accounts finds hers.
+	const CREATED = day(who === "alice" ? -19 : -20);
 	const owned = { userId: who, createdAt: CREATED, updatedAt: UPDATED };
 	const url = (key: string) => `/api/${id(key)}`;
 
@@ -172,7 +318,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 			username: who,
 			displayUsername: who,
 			image: url(PICTURE_FILE),
-			timezone: "UTC",
+			timezone: who === "bob" ? "UTC" : "Asia/Tokyo",
 			createdAt: CREATED,
 			updatedAt: UPDATED,
 		})
@@ -303,6 +449,10 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 			.where(eq(tables.aiProvider.id, provider.id));
 	}
 	await client.webAccess.save({ provider: "tavily", apiKey: `${who}mark-web-key` });
+	await db
+		.update(tables.webAccessCredential)
+		.set({ lastTestedAt: WEB_TESTED[who] })
+		.where(eq(tables.webAccessCredential.userId, who));
 
 	await db.insert(tables.company).values([
 		{ ...owned, id: id("company"), name: text("Employer"), normalizedKey: directoryKey(text("Employer")) },
@@ -327,6 +477,8 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		{
 			...owned,
 			id: id("contact-2"),
+			// No jobs page is saved for this company, so the app suggests looking for one.
+			companyId: id("company-2"),
 			name: text("Second"),
 			firstName: text("Second"),
 			normalizedKey: directoryKey(text("Second")),
@@ -440,19 +592,19 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		{
 			...application,
 			id: id("app-saved"),
-			sourceUrl: `https://jobs.example.test/${who}-app-saved`,
+			sourceUrl: id("url:app-saved"),
 			activity: activity(stage("saved", CREATED)),
 		},
 		{
 			...application,
 			id: id("app-spare"),
-			sourceUrl: `https://jobs.example.test/${who}-app-spare`,
+			sourceUrl: id("url:app-spare"),
 			activity: activity(stage("saved", CREATED)),
 		},
 		{
 			...application,
 			id: id("app-applied"),
-			sourceUrl: `https://jobs.example.test/${who}-app-applied`,
+			sourceUrl: id("url:app-applied"),
 			company: text("Silent employer"),
 			status: "applied",
 			laneId: id("lane"),
@@ -462,7 +614,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		{
 			...application,
 			id: id("app-closed"),
-			sourceUrl: `https://jobs.example.test/${who}-app-closed`,
+			sourceUrl: id("url:app-closed"),
 			company: text("Closed employer"),
 			status: "closed",
 			closedReason: "no-response",
@@ -471,19 +623,19 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		{
 			...application,
 			id: id("app-paused"),
-			sourceUrl: `https://jobs.example.test/${who}-app-paused`,
+			sourceUrl: id("url:app-paused"),
 			targetingBuildStatus: "building",
 		},
 		{
 			...application,
 			id: id("app-failed"),
-			sourceUrl: `https://jobs.example.test/${who}-app-failed`,
+			sourceUrl: id("url:app-failed"),
 			targetingBuildStatus: "failed",
 		},
 		{
 			...application,
 			id: id("app-trashed"),
-			sourceUrl: `https://jobs.example.test/${who}-app-trashed`,
+			sourceUrl: id("url:app-trashed"),
 			trashedAt: day(-1),
 		},
 	]);
@@ -491,7 +643,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		userId: who,
 		data: applicationProfileDataSchema.parse({ givenName: text("Example"), email: `${who}@example.test` }),
 		reviewedAt: UPDATED,
-		revision: "profile-revision",
+		revision: who === "bob" ? "profile-revision" : "another-revision",
 	});
 	await db.insert(tables.applicationView).values([
 		{
@@ -522,16 +674,22 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		editedAt: UPDATED,
 		...more,
 	});
+	const password = await hash(PASSWORD, 4);
 	await db.insert(tables.resume).values([
 		resume("resume"),
 		resume("resume-2", { data: resumeData(who, "resume") }),
-		resume("copy", { applicationId: id("app") }),
+		resume("copy", { applicationId: id("app"), slug: id("copy") }),
 		resume("shared", { isPublic: true, isPrimary: true, showInSearchEngines: true, allowWordDownload: true }),
 		resume("listed", { isPublic: true, showInSearchEngines: true }),
-		resume("protected", { isPublic: true, password: await hash(PASSWORD, 4) }),
-		resume("trashed", { isPublic: true, trashedAt: day(-1) }),
+		// One thing alone hides each of these from visitors, so no other check can stand in for it.
+		resume("private", { allowWordDownload: true }),
+		resume("private-locked", { allowWordDownload: true, password }),
+		resume("protected", { isPublic: true, allowWordDownload: true, password }),
+		resume("trashed", { isPublic: true, allowWordDownload: true, trashedAt: day(-1) }),
+		resume("trashed-locked", { isPublic: true, allowWordDownload: true, trashedAt: day(-1), password }),
 		resume("expired", { isPublic: true, trashedAt: day(-40) }),
-		resume("archived", { isPublic: true, archivedAt: day(-1) }),
+		resume("archived", { isPublic: true, allowWordDownload: true, archivedAt: day(-1) }),
+		resume("archived-locked", { isPublic: true, allowWordDownload: true, archivedAt: day(-1), password }),
 		// Requests that pick the new record's ID check these rows first.
 		resume("uuid:1", { applicationId: id("app") }),
 	]);
@@ -565,8 +723,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 	await db.insert(tables.resumeStatistics).values({
 		id: id("statistics"),
 		resumeId: id("resume"),
-		views: 7341,
-		downloads: 7342,
+		...VISITS[who],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
@@ -574,8 +731,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		id: id("statistics-daily"),
 		resumeId: id("resume"),
 		date: UPDATED.toISOString().slice(0, 10),
-		views: 7341,
-		downloads: 7342,
+		...VISITS[who],
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
@@ -678,8 +834,12 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 
 	await db.insert(tables.careerProfile).values({
 		userId: who,
-		data: careerProfileDataSchema.parse({ targetRoles: [text("Engineer")], priorities: text("priorities") }),
-		aiLimits: {},
+		data: careerProfileDataSchema.parse({
+			targetRoles: [text("Engineer"), ...(who === "bob" ? ["Engineer"] : [])],
+			priorities: text("priorities"),
+			builtInBuilds: who === "alice",
+		}),
+		aiLimits: { coachFacts: COACH_FACTS[who] },
 		resumeRules: resumeRulesSchema.parse({ notes: [text("rule")], baseResumeId: id("resume") }),
 		updatedAt: UPDATED,
 	});
@@ -692,15 +852,21 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		sourceKey: id(name),
 		...more,
 	});
-	await db
-		.insert(tables.careerFact)
-		.values([
-			fact("fact", { group: text("group") }),
-			fact("fact-2"),
-			fact("fact-app", { applicationId: id("app") }),
-			fact("fact-forgotten", { status: "forgotten" }),
-		]);
-	await db.insert(tables.careerFactGroup).values({ ...owned, group: text("group"), status: "active" });
+	await db.insert(tables.careerFact).values([
+		fact("fact", { group: text("group") }),
+		fact("fact-2"),
+		fact("fact-app", { applicationId: id("app") }),
+		fact("fact-forgotten", { status: "forgotten" }),
+		// The same words twice, which cleaning up makes one fact.
+		fact("fact-twice", { text: text("wrote 5 guides") }),
+		fact("fact-twice-app", { text: text("wrote 5 guides"), applicationId: id("app") }),
+	]);
+	await db.insert(tables.careerFactGroup).values([
+		{ ...owned, group: text("group"), status: "active" },
+		{ ...owned, group: text("group/part"), status: "active" },
+		// What it says holds for every fact put into it.
+		{ ...owned, group: text("closed group"), status: "excluded", private: true },
+	]);
 	await db.insert(tables.careerFactOverride).values({
 		id: id("override"),
 		userId: who,
@@ -909,7 +1075,9 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 			snippet: text("snippet"),
 			assessment: {
 				status: "scored",
-				terms: null,
+				terms: roleTermsSchema.parse(
+					Object.fromEntries(Object.keys(roleTermsSchema.shape).map((term) => [term, null])),
+				),
 				openChecked: true,
 				foundBySearch: true,
 				termsModel: "stand-in",
@@ -919,7 +1087,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 				gaps: [text("gap")],
 				scoreModel: "stand-in",
 				scoredAt: UPDATED.toISOString(),
-				textHash: "hash",
+				textHash: createHash("sha256").update("").digest("hex"),
 				tries: 0,
 				at: UPDATED.toISOString(),
 			} as never,
@@ -948,7 +1116,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 			error: text("run error"),
 			attempts: 1,
 		},
-		{ ...owned, id: id("run-search"), procedure: "role-search", status: "completed", attempts: 1 },
+		{ ...owned, id: id("run-search"), procedure: "role-search", status: "failed", attempts: 1 },
 	]);
 	const writer = { id: id("provider"), label: text("provider"), model: `${who}mark-model` };
 	const setup = {
@@ -1017,13 +1185,13 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		lastMessageAt: UPDATED,
 		...more,
 	});
-	await db
-		.insert(tables.agentThread)
-		.values([
-			thread("thread", { workingResumeId: id("resume"), sourceResumeId: id("resume"), editsProposed: 1 }),
-			thread("thread-app", { scope: "application", applicationId: id("app") }),
-			thread("thread-career", { scope: "career" }),
-		]);
+	await db.insert(tables.agentThread).values([
+		thread("thread", { workingResumeId: id("resume"), sourceResumeId: id("resume"), editsProposed: 1 }),
+		thread("thread-app", { scope: "application", applicationId: id("app") }),
+		thread("thread-career", { scope: "career" }),
+		// The one every search of the account reports in.
+		thread("thread-search", { scope: "career", procedure: "role-search" }),
+	]);
 	const edits = {
 		title: text("edits"),
 		skipped: [],
@@ -1089,18 +1257,20 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		baseUpdatedAt: UPDATED,
 		appliedUpdatedAt: UPDATED,
 	});
-	await db.insert(tables.aiRequest).values({
-		id: id("ai-request"),
+	const request = (operation: string, action: "improve" | "answer") => ({
+		id: id(`ai-request-${action}`),
 		userId: who,
-		operationId: id("operation"),
-		action: "improve",
+		operationId: id(operation),
+		action,
 		providerId: id("provider"),
 		label: text("provider"),
-		provider: "openai-compatible",
+		provider: "openai-compatible" as const,
 		model: `${who}mark-model`,
 		inputTokens: 7343,
 		outputTokens: 7344,
+		costMicros: SPENT[who],
 	});
+	await db.insert(tables.aiRequest).values([request("operation", "improve"), request("operation-answer", "answer")]);
 	await db.insert(tables.aiContentReport).values({
 		id: id("content-report"),
 		userId: who,
@@ -1115,7 +1285,7 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		verificationToken: id("verification"),
 		verifiedAt: UPDATED,
 	});
-	await db.insert(tables.releasedUsername).values({ username: `old-${who}`, userId: who, releasedAt: day(-1) });
+	await db.insert(tables.releasedUsername).values({ username: id("old-user"), userId: who, releasedAt: day(-1) });
 	await db.insert(tables.storageCleanupJob).values({
 		id: id("cleanup"),
 		ownerId: who,
@@ -1125,6 +1295,9 @@ export async function seed(who: Who, ai: Awaited<ReturnType<typeof startAiStandI
 		createdAt: CREATED,
 		updatedAt: UPDATED,
 	});
+
+	// Changed after everything of Bob's, so a "last changed" that forgets the owner reads these.
+	if (who === "alice") await seedNamesakes({ ...owned, updatedAt: day(-1) });
 
 	// Applying a reply checks that nothing changed since the app read the employer's message, so the app reads this one.
 	const read = await client.career.generate({

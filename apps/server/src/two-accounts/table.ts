@@ -1,8 +1,23 @@
 import type { Caller, Entry, Ids } from "./entries";
 import type { Client } from "./fixture";
+import { eq } from "drizzle-orm";
 import { strToU8, zipSync } from "fflate";
+import { db } from "@reactive-resume/db/client";
+import { application } from "@reactive-resume/db/schema";
+import { aiLimitsSchema } from "@reactive-resume/schema/career";
 import { open, own, owned } from "./entries";
-import { ATTACHMENT_FILE, day, PASSWORD, PDF_FILE, PICTURE_FILE, resumeData, UPDATED } from "./fixture";
+import {
+	ATTACHMENT_FILE,
+	COACH_FACTS,
+	day,
+	PASSWORD,
+	PDF_FILE,
+	PICTURE_FILE,
+	resumeData,
+	UPDATED,
+	VISITS,
+	WEB_TESTED,
+} from "./fixture";
 
 const FUTURE = day(7).toISOString();
 export const text = "Plain text long enough to be read as an answer.";
@@ -16,13 +31,43 @@ const docx = Buffer.from(
 		),
 	}),
 ).toString("base64");
-const pdf = () => new File([`%PDF-1.4 ${text}`], "file.pdf", { type: "application/pdf" });
+/** The smallest PDF with a line of text. */
+const pdf = (words = text) => {
+	const line = `BT /F1 12 Tf 72 720 Td (${words}) Tj ET`;
+	const objects = [
+		"<</Type/Catalog/Pages 2 0 R>>",
+		"<</Type/Pages/Kids[3 0 R]/Count 1>>",
+		"<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Contents 4 0 R/Resources<</Font<</F1 5 0 R>>>>>>",
+		`<</Length ${line.length}>>stream\n${line}\nendstream`,
+		"<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+	];
+	let body = "%PDF-1.4\n";
+	const offsets = objects.map((object, index) => {
+		const at = body.length;
+		body += `${index + 1} 0 obj${object}endobj\n`;
+		return `${String(at).padStart(10, "0")} 00000 n \n`;
+	});
+	const table = `xref\n0 6\n0000000000 65535 f \n${offsets.join("")}`;
+	const end = `trailer<</Size 6/Root 1 0 R>>\nstartxref\n${body.length}\n%%EOF`;
+	return new File([body, table, end], "file.pdf", { type: "application/pdf" });
+};
 
 // Why an ID that isn't the caller's doesn't fail a call.
 export const GONE = "Deleting or marking what the caller doesn't have changes nothing and says nothing.";
 const FILTER = "A filter over the caller's own rows, which matches nothing.";
 const SKIPPED = "The caller's own rows in the list change; the others are left out.";
 const KEPT = "Kept as text in the caller's own row, and looked up among the caller's own rows only.";
+/** Text beside other fields of the caller's own row; no call finds anything by it. */
+const STORED = "Text of the caller's own row, and nothing is looked up by it.";
+const NEW_TEXT = { why: "Unique among the caller's own rows only, so what Alice's row holds is free for Bob." };
+const NEW_POSTING = {
+	why: "One account's applications can't track a posting twice. Another account's don't count.",
+	reads: (client: Client) => [client.applications.list({}), client.applications.findPosting({ sourceUrl: "" })],
+};
+const GROUP = {
+	why: "Groups go by their names, and anyone may type any name. It is a group of the caller's own.",
+	reads: (client: Client) => [client.career.facts({ all: true }), client.career.factGroups()],
+};
 const FREE_ID = { why: "The caller picks the new row's ID, and this one is free." };
 const PART_OF = (what: string) => `Names a part of the ${what} given beside it.`;
 const COMPARED = "Compared with the caller's own row as it was, and never looked up.";
@@ -92,7 +137,8 @@ const question = (id: Ids) => ({
 	status: "answered",
 	answer: "Because.",
 	factId: id("fact"),
-	answeredOn: { applicationId: id("app-spare"), company: "Example" },
+	factGroup: id("text:group"),
+	answeredOn: { applicationId: id("app-spare"), company: id("text:Employer") },
 });
 /** An application may name any address as its document. */
 const ANY_ADDRESS = {
@@ -108,6 +154,9 @@ const ANY_ADDRESS = {
 		})(),
 	],
 };
+/** A view's filters are kept as the text the app sends, and the app applies them to the caller's own list. */
+const VIEW_TEXT = { why: KEPT, reads: (client: Client) => [client.applications.views.list({})] };
+const IN_VIEW = { "text:view": VIEW_TEXT, "text:tag": VIEW_TEXT, lane: VIEW_TEXT };
 const IN_QUESTIONS = {
 	why: KEPT,
 	reads: (client: Client) => [
@@ -130,6 +179,8 @@ const BY_NAME = { why: "Anyone may type any name; it is looked up among the call
 const named = (id: Ids) => ({
 	company: id("text:Employer"),
 	role: "Role",
+	sourceUrl: id("new:url:app-saved"),
+	tags: [id("text:tag")],
 	contacts: [{ name: id("text:Contact") }],
 });
 const buildModels = (id: Ids) => ({
@@ -152,6 +203,17 @@ const manyDocuments = (resume: string, letter: string) =>
 		}),
 		{ ignores: { [resume]: SKIPPED, [letter]: SKIPPED } },
 	);
+const documentLists = () =>
+	owned(
+		[
+			() => ({}),
+			() => ({ trashed: true }),
+			() => ({ archived: true }),
+			(id) => ({ q: id("text:letter") }),
+			(id) => ({ tags: [id("text:tag")] }),
+		],
+		{ ignores: { "text:letter": FILTER, "text:tag": FILTER } },
+	);
 export const byId = (name: string, more: object = {}) => owned((id) => ({ id: id(name), ...more }));
 /** Deletes one thing, and says nothing when the caller has none with that ID. */
 const quietly = (...names: string[]) =>
@@ -159,11 +221,21 @@ const quietly = (...names: string[]) =>
 		names.map((name) => (id: Ids) => ({ id: id(name) })),
 		{ ignores: Object.fromEntries(names.map((name) => [name, GONE])) },
 	);
-/** The addresses of Alice's resumes that nobody but her may read. */
-const hidden = (more: object = {}) =>
-	["resume", "protected", "trashed", "archived"].map((slug) => ({
-		input: () => ({ username: "alice", slug, ...more }),
-	}));
+/** Every resume of Alice's that visitors can't read, and the code that says so. */
+export const HIDDEN: Record<string, string> = {
+	private: "NOT_FOUND",
+	"private-locked": "NOT_FOUND",
+	protected: "NEED_PASSWORD",
+	trashed: "NOT_FOUND",
+	"trashed-locked": "NOT_FOUND",
+	archived: "NOT_FOUND",
+	"archived-locked": "NOT_FOUND",
+	// One of Bob's own addresses, under Alice's name.
+	"bob-copy": "NOT_FOUND",
+};
+const hidden = () =>
+	Object.entries(HIDDEN).map(([slug, code]) => ({ input: () => ({ username: "alice", slug }), code }));
+const SLUGS = { slug: "Every resume of Alice's that visitors can't read is tried by its address." };
 
 /**
  * Every procedure of the API and what kind it is. A procedure missing here fails the test: add it as `owned` when it
@@ -172,12 +244,16 @@ const hidden = (more: object = {}) =>
  */
 export const procedures: Record<string, Entry> = {
 	"applicationProfile.get": own(),
-	"applicationProfile.save": own(() => ({ data: { givenName: "Bob" }, expectedRevision: "profile-revision" })),
+	"applicationProfile.save": own(() => ({ data: { givenName: "Bob" }, expectedRevision: "profile-revision" }), {
+		notIds: { "data.references[].company": STORED },
+	}),
 	"applicationProfile.delete": own(() => ({ expectedRevision: "profile-revision" })),
 
 	"ai.usage": own(() => ({ includeWebSearch: true })),
 	"ai.reportContent": own(() => ({ source: "other", reason: "other", content: text })),
-	"ai.capabilities": own(),
+	"ai.capabilities": own(undefined, {
+		expects: [{ recipientApproval: 1, explicitNoAi: true, nativeWebSearch: 1 }],
+	}),
 	"ai.writingReview": owned((id) => ({ resumeId: id("resume") })),
 	"ai.parsePdf": owned((id) => ({ aiProviderId: id("provider-2"), file: { name: "cv.pdf", data: base64(text) } }), {
 		ai: resumeData("bob"),
@@ -207,22 +283,80 @@ export const procedures: Record<string, Entry> = {
 	})),
 
 	"aiProviders.list": own(),
+	"aiProviders.list (with the server's own AI)": own(undefined, {
+		settings: {
+			AI_PROVIDER: "openai",
+			AI_MODEL: "model",
+			AI_API_KEY: "key",
+			// Bob's requests used two of these ten dollars.
+			AI_MONTHLY_BUDGET_USD: 10,
+			AI_INPUT_USD_PER_MILLION: 1,
+			AI_OUTPUT_USD_PER_MILLION: 1,
+		},
+	}),
 	"aiProviders.create": own(() => ({ label: "New", provider: "openai", model: "model", apiKey: "key" })),
 	"aiProviders.update": byId("provider", { label: "Renamed" }),
 	"aiProviders.delete": quietly("provider"),
 	"aiProviders.setDefault": byId("provider-2"),
 	"aiProviders.test": byId("provider"),
 
-	"agent.threads.list": owned([(id) => ({ id: id("thread") }), () => ({ query: "answer" })], {
-		ignores: { thread: FILTER },
+	"agent.threads.list": owned([(id) => ({ id: id("thread") }), (id) => ({ query: id("text:answer") })], {
+		ignores: { thread: FILTER, "text:answer": FILTER },
 	}),
-	"agent.threads.attention": own(),
+	"agent.threads.attention": own(undefined, {
+		expects: [
+			{
+				unread: 1,
+				total: 2,
+				runs: [
+					{
+						applicationId: "bob-app-failed",
+						threadId: null,
+						company: "bobmark Employer",
+						role: "bobmark Engineer",
+						run: {
+							id: "bob-run-failed",
+							procedure: "resume-package",
+							status: "failed",
+							pause: null,
+							stoppedAt: 1,
+							step: "Draft",
+							stepKey: "draft",
+							failureCode: "unknown",
+							failureValues: null,
+							scores: [],
+							summary: "At step 2, Draft",
+						},
+					},
+					{
+						applicationId: null,
+						threadId: "bob-thread-search",
+						company: "",
+						role: "",
+						run: {
+							id: "bob-run-search",
+							procedure: "role-search",
+							status: "failed",
+							pause: null,
+							stoppedAt: null,
+							step: null,
+							stepKey: null,
+							failureCode: "unknown",
+							failureValues: null,
+							scores: [],
+							summary: "The run could not finish.",
+						},
+					},
+				],
+			},
+		],
+	}),
 	"agent.threads.start": owned([
 		(id) => ({ resumeId: id("resume-2"), aiProviderId: id("provider-2") }),
 		(id) => ({ coverLetterId: id("letter"), aiProviderId: id("provider-2") }),
 		(id) => ({ scope: "application", applicationId: id("app-saved"), aiProviderId: id("provider-2") }),
 	]),
-	"agent.threads.get": byId("thread"),
+	"agent.threads.get": owned([(id) => ({ id: id("thread") }), (id) => ({ id: id("thread-career") })]),
 	"agent.threads.update": owned(
 		[
 			(id) => ({ id: id("thread"), title: "Renamed", aiProviderId: id("provider-2") }),
@@ -263,9 +397,10 @@ export const procedures: Record<string, Entry> = {
 		},
 	),
 	"agent.messages.stop": owned((id) => ({ threadId: id("thread") }), {
+		expects: [null],
 		notIds: { "partialMessage.id": "The message being stopped, inside the caller's own conversation." },
 	}),
-	"agent.messages.resume": owned((id) => ({ threadId: id("thread") })),
+	"agent.messages.resume": owned((id) => ({ threadId: id("thread") }), { expects: [{}] }),
 	"agent.messages.setEditStatus": owned(
 		(id) => ({
 			threadId: id("thread"),
@@ -280,12 +415,10 @@ export const procedures: Record<string, Entry> = {
 			},
 		},
 	),
-	"agent.attachments.create": owned((id) => ({
-		threadId: id("thread"),
-		filename: "note.txt",
-		mediaType: "text/plain",
-		data: base64(text),
-	})),
+	"agent.attachments.create": owned(
+		(id) => ({ threadId: id("thread"), filename: "note.txt", mediaType: "text/plain", data: base64(text) }),
+		{ notIds: { filename: "The name the caller's own file gets. Where it's stored doesn't come from it." } },
+	),
 	"agent.attachments.delete": quietly("attachment"),
 
 	"applications.listTrash": own(),
@@ -334,15 +467,23 @@ export const procedures: Record<string, Entry> = {
 		id: id("lane"),
 		replacementId: id("lane:applied"),
 	})),
-	"applications.findPosting": own(() => ({ sourceUrl: "https://jobs.example.test/alice" })),
+	"applications.findPosting": owned((id) => ({ sourceUrl: id("url:app-saved") }), {
+		ignores: { "url:app-saved": FILTER },
+	}),
 	"applications.priorNoResponse": owned(
 		(id) => ({ company: id("text:Closed employer"), excludeId: id("app"), anyOutcome: true }),
 		{ ignores: { app: "Leaves one of the caller's own applications out.", "text:Closed employer": FILTER } },
 	),
-	"applications.list": owned((id) => ({ laneId: id("lane") }), { ignores: { lane: FILTER } }),
-	"applications.listSummary": owned((id) => ({ laneId: id("lane"), includeInitialDetails: 5 }), {
-		ignores: { lane: FILTER },
+	"applications.list": owned([(id) => ({ laneId: id("lane") }), (id) => ({ tags: [id("text:tag")], limit: 2 })], {
+		ignores: { lane: FILTER, "text:tag": FILTER },
 	}),
+	"applications.listSummary": owned(
+		[
+			(id) => ({ laneId: id("lane"), includeInitialDetails: 5 }),
+			(id) => ({ tags: [id("text:tag")], includeInitialDetails: 5 }),
+		],
+		{ ignores: { lane: FILTER, "text:tag": FILTER } },
+	),
 	"applications.getById": byId("app"),
 	"applications.create": owned(
 		[
@@ -356,6 +497,9 @@ export const procedures: Record<string, Entry> = {
 			ignores: {
 				"text:Employer": BY_NAME,
 				"text:Contact": BY_NAME,
+				"new:url:app-saved": NEW_POSTING,
+				"text:tag": IN_QUESTIONS,
+				"text:group": IN_QUESTIONS,
 				[PDF_FILE]: ANY_ADDRESS,
 				fact: IN_QUESTIONS,
 				"app-spare": IN_QUESTIONS,
@@ -376,6 +520,9 @@ export const procedures: Record<string, Entry> = {
 			ignores: {
 				"text:Employer": BY_NAME,
 				"text:Contact": BY_NAME,
+				"new:url:app-saved": NEW_POSTING,
+				"text:tag": IN_QUESTIONS,
+				"text:group": IN_QUESTIONS,
 				[PDF_FILE]: ANY_ADDRESS,
 				fact: IN_QUESTIONS,
 				"app-spare": IN_QUESTIONS,
@@ -389,12 +536,23 @@ export const procedures: Record<string, Entry> = {
 			(id) => ({ id: id("app-saved"), status: "applied", laneId: id("lane") }),
 			(id) => ({ id: id("app-saved"), targetingQuestions: [question(id)] }),
 			(id) => ({ id: id("app-saved"), ...named(id) }),
+			// Builds are off for Bob, though on for Alice.
+			(id) => ({ id: id("app-saved"), targetingBuildStatus: "build" }),
+			// Without a connection of Bob's own no build starts, though Alice has one.
+			async (id, { client }) => {
+				await client.career.updateProfile({ builtInBuilds: true });
+				for (const provider of await client.aiProviders.list({})) await client.aiProviders.delete({ id: provider.id });
+				return { id: id("app-saved"), targetingBuildStatus: "build" };
+			},
 		],
 		{
 			refuses: { lane: "BAD_REQUEST" },
 			ignores: {
 				"text:Employer": BY_NAME,
 				"text:Contact": BY_NAME,
+				"new:url:app-saved": NEW_POSTING,
+				"text:tag": IN_QUESTIONS,
+				"text:group": IN_QUESTIONS,
 				[PDF_FILE]: ANY_ADDRESS,
 				fact: IN_QUESTIONS,
 				"app-spare": IN_QUESTIONS,
@@ -466,9 +624,23 @@ export const procedures: Record<string, Entry> = {
 		},
 	),
 	"applications.bulkDelete": owned((id) => ({ ids: id.list("app") }), { ignores: { app: SKIPPED } }),
-	"applications.stats": own(),
+	"applications.stats": own(undefined, {
+		expects: [
+			{
+				total: 7,
+				byStage: [
+					{ status: "applied", count: 1 },
+					{ status: "closed", count: 1 },
+					{ status: "interview", count: 1 },
+					{ status: "saved", count: 4 },
+				],
+				bySource: [],
+			},
+		],
+	}),
 	"applications.tags": own(),
 	"applications.ai.searchPostings": owned((id) => ({ query: "engineer", aiProviderId: id("provider") }), {
+		notIds: { query: "What to search the web for." },
 		headers: async (id, caller) => ({
 			"x-ai-native-search": "1",
 			"x-ai-destination": JSON.stringify([id("provider"), await recipientVersion(caller)]),
@@ -487,19 +659,37 @@ export const procedures: Record<string, Entry> = {
 	"applications.ai.proposeEvidence": owned((id) => ({ id: id("app"), factId: id("fact") })),
 	"applications.ai.tailorResume": byId("app"),
 	"applications.views.list": own(),
-	"applications.views.create": own(() => ({
-		name: "New",
-		filters: { stage: ["saved"] },
-		layout: { sort: { sort: "updated", dir: "desc" }, listColumns: [] },
-	})),
-	"applications.views.update": byId("view", { name: "Renamed" }),
+	"applications.views.create": owned(
+		(id) => ({
+			name: id("new:text:view"),
+			filters: { stage: ["saved"], tag: [id("text:tag")], lane: [id("lane")] },
+			layout: { sort: { sort: "updated", dir: "desc" }, listColumns: [] },
+		}),
+		{ ignores: { "new:text:view": NEW_TEXT, "text:tag": VIEW_TEXT, lane: VIEW_TEXT } },
+	),
+	"applications.views.update": owned(
+		(id) => ({
+			id: id("view"),
+			name: id("text:view"),
+			filters: { stage: ["saved"], tag: [id("text:tag")], lane: [id("lane")] },
+		}),
+		{ ignores: IN_VIEW },
+	),
 	"applications.views.reorder": owned((id) => ({ ids: [id("view-2"), id("view")] }), {
 		ignores: { view: SKIPPED, "view-2": SKIPPED },
 	}),
 	"applications.views.delete": byId("view"),
 
 	"auth.getProfile": own(),
-	"auth.updateProfile": own([() => ({ name: "Bobby" }), () => ({ username: "bobby" })]),
+	"auth.updateProfile": owned(
+		[
+			() => ({ name: "Bobby" }),
+			(id) => ({ username: id("new:user") }),
+			// Kept for Alice for a while after she changed it.
+			(id) => ({ username: id("new:old-user") }),
+		],
+		{ refuses: "USERNAME_IS_ALREADY_TAKEN" },
+	),
 	"auth.apiKeys.list": own(),
 	"auth.apiKeys.delete": owned((id) => ({ keyId: id("api-key") }), { refuses: "KEY_NOT_FOUND" }),
 	"auth.connections.list": own(),
@@ -510,23 +700,33 @@ export const procedures: Record<string, Entry> = {
 		control: ["PASSWORD_ALREADY_SET", "Both accounts have a password, and this only sets a first one."],
 	}),
 	"auth.exportData": own(() => ({ includeUploads: true })),
-	"auth.importPreview": own(),
+	"auth.importPreview": own(undefined, {
+		expects: [
+			{
+				directory: { companies: 2, contacts: 2, boards: 1 },
+				documents: { resumes: 14, letters: 5, locked: 0 },
+				applications: { applications: 8, linked: 9, views: 2, stages: 1 },
+				knowledge: { facts: 5, stories: 1, groups: 3 },
+				jobSearch: { opportunities: 2, schedules: 3 },
+				coach: { threads: 4 },
+			},
+		],
+	}),
 	"auth.importData": owned(
 		[
 			// Replacing empties an area of the caller's own account first.
-			...["documents", "directory", "applications", "knowledge", "jobSearch", "coach"].map(
-				(area) =>
-					async (_id: Ids, { client }: Caller) => {
-						// Replacing documents fails while an application still has a letter and the version of it that was sent.
-						if (area === "documents") {
-							await client.coverLetters.delete({ id: "bob-letter", expectedRevision: 1 });
-							await client.documents.emptyTrash({});
-						}
-						return { area, mode: "replace" };
-					},
-			),
+			...["documents", "directory", "applications", "knowledge", "jobSearch", "coach"].map((area) => async () => {
+				// Replacing documents can fail while an application has both a document and the version of it that was
+				// sent. Which of the two Postgres clears first depends on the numbers it gave their rules.
+				if (area === "documents")
+					await db
+						.update(application)
+						.set({ sentResumeVersionId: null, sentCoverLetterVersionId: null })
+						.where(eq(application.id, "bob-app"));
+				return { area, mode: "replace" };
+			}),
 			async (id, { client }) => {
-				const [company] = await client.directory.companies({});
+				const company = (await client.directory.companies({})).find((row) => row.id === "bob-company");
 				return { area: "directory", companies: [{ ...company, name: id("text:Employer"), notes: "New" }] };
 			},
 			(id) => ({
@@ -580,7 +780,7 @@ export const procedures: Record<string, Entry> = {
 			},
 			async (id, { client }) => {
 				const { career } = await client.auth.exportData({});
-				const [fact] = career.facts;
+				const fact = career.facts.find((row) => row.id === "bob-fact");
 				return {
 					area: "knowledge",
 					ids: {
@@ -607,7 +807,7 @@ export const procedures: Record<string, Entry> = {
 			// The rows an archive holds can name anything.
 			async (id, { client }) => {
 				const { career } = await client.auth.exportData({});
-				const [fact] = career.facts;
+				const fact = career.facts.find((row) => row.id === "bob-fact");
 				const naming = (from: string, to: string, value: unknown) =>
 					JSON.parse(JSON.stringify(value).replaceAll(from, to)) as typeof career.artifacts;
 				const outreach = career.artifacts.filter((row) => row.id === "bob-outreach");
@@ -707,8 +907,10 @@ export const procedures: Record<string, Entry> = {
 	"boards.fromLink": owned((id) => ({ companyId: id("company"), link: "https://boards.greenhouse.io/example" }), {
 		control: ["BAD_REQUEST", "No job board is reached here."],
 	}),
-	"boards.guess": owned((id) => ({ companyId: id("company") })),
-	"boards.watch": owned((id) => ({ companyId: id("company-2"), ats: "greenhouse", slug: "example", source: "link" })),
+	"boards.guess": owned((id) => ({ companyId: id("company") }), { expects: [[]] }),
+	"boards.watch": owned((id) => ({ companyId: id("company-2"), ats: "greenhouse", slug: "example", source: "link" }), {
+		notIds: { slug: "A company's public job board, read once for everyone." },
+	}),
 	"boards.unwatch": byId("company-board"),
 	"boards.suggestions": own(),
 
@@ -728,6 +930,7 @@ export const procedures: Record<string, Entry> = {
 			answer: "Because.",
 			source: "manual",
 			scope: "reusable",
+			aiOperationIds: [id("operation-answer")],
 			factIds: [id("fact")],
 			storyIds: [id("story")],
 			expectedEvidence: [],
@@ -735,7 +938,7 @@ export const procedures: Record<string, Entry> = {
 			noEmployerWording: true,
 		}),
 		{
-			refuses: { fact: "BAD_REQUEST", story: "BAD_REQUEST" },
+			refuses: { fact: "BAD_REQUEST", story: "BAD_REQUEST", "operation-answer": "BAD_REQUEST" },
 			control: [
 				"CONFLICT",
 				"It finds the facts and stories first, then compares their revisions, which this leaves out.",
@@ -751,6 +954,9 @@ export const procedures: Record<string, Entry> = {
 			answer: "Because.",
 			reviewed: true,
 		})),
+		{
+			expects: ["answer", "answer-loose"].map(() => ({ text: "Because.", factIds: [], aiOperationIds: [] })),
+		},
 	),
 	"career.answers.delete": owned(
 		["answer", "answer-loose"].map((name) => (id: Ids) => ({ id: id(name), expectedRevision: 1 })),
@@ -784,6 +990,14 @@ export const procedures: Record<string, Entry> = {
 				aiProviderId: id("provider"),
 			}),
 			(id) => ({ id: id("schedule-boards"), kind: "boards", nextRunAt: day(4), timezone: "UTC" }),
+			// Bob's first of its kind. Alice has one.
+			(id) => ({
+				kind: "role-search",
+				nextRunAt: day(4),
+				intervalDays: 7,
+				timezone: "UTC",
+				aiProviderId: id("provider-2"),
+			}),
 			(id) => ({
 				id: id("schedule"),
 				kind: "discovery",
@@ -794,8 +1008,8 @@ export const procedures: Record<string, Entry> = {
 			}),
 		],
 		{
-			refuses: { "schedule-boards": "CONFLICT" },
-			notIds: { interviewId: "An interview inside the application named beside it." },
+			refuses: { "schedule-boards": "CONFLICT", "provider-2": "BAD_REQUEST" },
+			notIds: { interviewId: "An interview inside the application named beside it.", query: STORED },
 		},
 	),
 	"career.runSchedule": byId("schedule-boards"),
@@ -818,27 +1032,38 @@ export const procedures: Record<string, Entry> = {
 	"career.updateProfile": owned((id) => ({ buildModels: buildModels(id) }), {
 		ignores: { provider: BUILD_MODELS, "provider-2": BUILD_MODELS },
 	}),
-	"career.aiLimits": own(),
+	"career.aiLimits": own(undefined, { expects: [{ ...aiLimitsSchema.parse({}), coachFacts: COACH_FACTS.bob }] }),
 	"career.saveAiLimits": own(() => ({ coachFacts: 5 })),
 	"career.resumeRules": own(),
 	"career.saveResumeRules": owned((id) => ({ notes: ["New"], baseResumeId: id("resume-2") }), {
 		refuses: "BAD_REQUEST",
 		notIds: { "expected.baseResumeId": "Compared with the caller's own saved rules." },
 	}),
-	"career.facts": owned([(id) => ({ applicationId: id("app") }), () => ({ all: true })]),
-	"career.importFacts": own(
-		() => ({
+	"career.facts": owned(
+		[
+			(id) => ({ applicationId: id("app") }),
+			(id) => ({ all: true, query: id("text:fact") }),
+			(id) => ({ all: true, group: id("text:group") }),
+		],
+		{ ignores: { "text:fact": FILTER, "text:group": FILTER } },
+	),
+	"career.importFacts": owned(
+		(id) => ({
 			facts: [
 				{
 					text: "Built 3 pipelines",
 					category: "skill",
+					group: id("text:closed group"),
 					source: { kind: "import", id: `import:v1:${"0".repeat(64)}:cv/1`, quote: "Built 3 pipelines" },
 				},
 			],
 		}),
-		{ notIds: { "facts[].source.id": "Where in the caller's own file the fact was read." } },
+		{
+			ignores: { "text:closed group": GROUP },
+			notIds: { "facts[].source.id": "Where in the caller's own file the fact was read." },
+		},
 	),
-	"career.forgottenFacts": own(),
+	"career.forgottenFacts": own(undefined, { expects: [[{ count: 1, at: UPDATED }]] }),
 	"career.proposeResumeFacts": owned((id) => ({ resumeId: id("resume") })),
 	"career.saveResumeFacts": owned(
 		async (id, { client }) => {
@@ -857,11 +1082,21 @@ export const procedures: Record<string, Entry> = {
 			applicationId: id("app"),
 			text: `New fact from a ${kind}`,
 			category: "skill",
+			group: id("text:closed group"),
 			source: { kind, id: id(kind), quote: "bobmark" },
 		})),
+		{ ignores: { "text:closed group": GROUP } },
 	),
-	"career.updateFact": byId("fact", { text: "New" }),
-	"career.updateFacts": owned((id) => ({ ids: id.list("fact"), status: "excluded" }), { ignores: { fact: SKIPPED } }),
+	"career.updateFact": owned((id) => ({ id: id("fact"), text: "New", group: id("text:closed group") }), {
+		ignores: { "text:closed group": GROUP },
+	}),
+	"career.updateFacts": owned(
+		[
+			(id) => ({ ids: id.list("fact"), status: "excluded" }),
+			(id) => ({ ids: ["bob-fact"], group: id("text:closed group") }),
+		],
+		{ ignores: { fact: SKIPPED, "text:closed group": GROUP } },
+	),
 	"career.duplicates": own(),
 	"career.cleanDuplicates": own(),
 	"career.mergeFact": owned((id) => ({ id: id("fact"), into: id("fact-2") })),
@@ -871,10 +1106,31 @@ export const procedures: Record<string, Entry> = {
 		notIds: { id: "A finding inside the caller's own review." },
 	}),
 	"career.factGroups": own(),
-	"career.setFactGroupStatus": own(() => ({ group: "bobmark group", status: "excluded" })),
-	"career.saveFactGroup": own(() => ({ group: "bobmark group", private: true })),
+	"career.setFactGroupStatus": owned(
+		[
+			...["group", "closed group"].flatMap((group) =>
+				["active", "excluded"].map((status) => (id: Ids) => ({ group: id(`text:${group}`), status })),
+			),
+			(id) => ({ group: id("text:group"), status: "excluded", subgroups: true }),
+		],
+		{ ignores: { "text:group": GROUP, "text:closed group": GROUP } },
+	),
+	"career.saveFactGroup": owned(
+		[
+			(id) => ({ group: id("text:group"), private: true, status: "excluded" }),
+			(id) => ({ group: id("text:closed group"), private: false }),
+			(id) => ({ group: id("text:closed group"), status: "active" }),
+		],
+		{ ignores: { "text:group": GROUP, "text:closed group": GROUP } },
+	),
 	"career.overrides": owned((id) => ({ applicationId: id("app") })),
-	"career.saveOverride": owned((id) => ({ applicationId: id("app"), factId: id("fact"), mode: "exclude" })),
+	"career.saveOverride": owned(
+		[
+			(id) => ({ applicationId: id("app"), factId: id("fact"), mode: "exclude" }),
+			(id) => ({ applicationId: id("app"), group: id("text:closed group"), mode: "include" }),
+		],
+		{ ignores: { "text:closed group": GROUP } },
+	),
 	"career.deleteOverride": quietly("override"),
 	"career.correctFact": owned(
 		(id) => ({
@@ -896,7 +1152,7 @@ export const procedures: Record<string, Entry> = {
 			action: "New",
 			factIds: [id("fact")],
 		}),
-		{ refuses: { fact: "BAD_REQUEST" } },
+		{ refuses: { fact: "BAD_REQUEST" }, notIds: { "tags[]": STORED } },
 	),
 	"career.deleteStory": quietly("story"),
 	"career.savedItems": owned([(id) => ({ applicationId: id("app") }), () => ({ scope: "all" })]),
@@ -959,23 +1215,49 @@ export const procedures: Record<string, Entry> = {
 	"career.applyReply": owned((id) => ({ id: id("reply"), changes: [0] }), {
 		notIds: Object.fromEntries(
 			["answers[].id", "answers[].factIds[]", "expectedAnswers[].id", "expectedAnswers[].factIds[]"]
+				.concat("answers[].aiOperationIds[]", "expectedAnswers[].aiOperationIds[]")
 				.concat("expectedDocuments.resumeId", "expectedDocuments.coverLetterId")
 				.map((path) => [`submission.${path}`, "Saved by the code behind career.submitApplication, which tries these."]),
 		),
 	}),
-	"career.fitEvidence": owned((id) => ({ applicationId: id("app") })),
+	"career.fitEvidence": owned(
+		[
+			(id) => ({ applicationId: id("app") }),
+			// With nothing in Bob's Knowledge switched on, Alice's must not count.
+			async (id, { client }) => {
+				const [facts, stories] = await Promise.all([client.career.facts({ all: true }), client.career.stories({})]);
+				await client.career.updateFacts({ ids: facts.map((fact) => fact.id), status: "excluded" });
+				for (const story of stories) await client.career.deleteStory({ id: story.id });
+				return { applicationId: id("app-saved") };
+			},
+		],
+		{ expects: [{ usable: true }, { usable: false }] },
+	),
 	"career.undoReply": byId("reply-applied"),
 	"career.workspace": owned((id) => ({ applicationId: id("app") })),
 	"career.saveWorkspace": owned(
 		(id) => ({
 			applicationId: id("app"),
-			answers: [{ id: "answer", question: "New", answer: "New", factIds: [id("fact")] }],
+			answers: [
+				{
+					id: "answer",
+					question: "New",
+					answer: "New",
+					factIds: [id("fact")],
+					aiOperationIds: [id("operation-answer")],
+				},
+			],
 			evidence: { requirement: id("fact-2") },
 			expected: { answers: [savedAnswer()], evidence: { requirement: "bob-fact" } },
 		}),
 		{
+			refuses: { "operation-answer": "BAD_REQUEST" },
 			ignores: { fact: factKept("bob-app"), "fact-2": factKept("bob-app") },
-			notIds: { "answers[].id": PART_OF("application"), "expected.answers[].id": COMPARED },
+			notIds: {
+				"answers[].id": PART_OF("application"),
+				"expected.answers[].id": COMPARED,
+				"expected.answers[].aiOperationIds[]": COMPARED,
+			},
 		},
 	),
 	"career.deleteWorkspaceAnswer": owned(
@@ -985,19 +1267,26 @@ export const procedures: Record<string, Entry> = {
 			expected: savedAnswer(),
 		}),
 		{
-			notIds: { id: PART_OF("application"), "expected.id": COMPARED, "expected.factIds[]": COMPARED },
+			notIds: {
+				id: PART_OF("application"),
+				"expected.id": COMPARED,
+				"expected.factIds[]": COMPARED,
+				"expected.aiOperationIds[]": COMPARED,
+			},
 		},
 	),
 	"career.submitApplication": owned(
 		(id) => ({
 			applicationId: id("app-saved"),
-			answers: [savedAnswer(id("fact"))],
+			answers: [{ ...savedAnswer(id("fact")), aiOperationIds: [id("operation-answer")] }],
 			expectedAnswers: [],
 			expectedDocuments: { resumeId: null, coverLetterId: null },
 		}),
 		{
+			refuses: { "operation-answer": "BAD_REQUEST" },
 			ignores: { fact: factKept("bob-app-saved") },
 			notIds: {
+				"expectedAnswers[].aiOperationIds[]": COMPARED,
 				"answers[].id": PART_OF("application"),
 				"expectedAnswers[].id": COMPARED,
 				"expectedAnswers[].factIds[]": COMPARED,
@@ -1008,16 +1297,23 @@ export const procedures: Record<string, Entry> = {
 	),
 	"career.snapshotAnswers": owned((id) => ({ applicationId: id("app") })),
 
-	"coverLetters.list": owned((id) => ({ resumeId: id("resume"), applicationId: id("app") }), {
-		ignores: { resume: FILTER, app: FILTER },
-	}),
+	"coverLetters.list": owned(
+		[(id) => ({ resumeId: id("resume"), applicationId: id("app") }), (id) => ({ search: id("text:letter") })],
+		{ ignores: { resume: FILTER, app: FILTER, "text:letter": FILTER } },
+	),
 	"coverLetters.getById": byId("letter"),
-	"coverLetters.create": owned((id) => ({
-		name: "New",
-		resumeId: id("resume"),
-		applicationId: id("app-saved"),
-		sourceLetterId: id("letter"),
-	})),
+	"coverLetters.create": owned(
+		[
+			(id) => ({
+				name: "New",
+				resumeId: id("resume"),
+				applicationId: id("app-saved"),
+				sourceLetterId: id("letter"),
+			}),
+			(id) => ({ name: "New", aiOperationIds: [id("operation")] }),
+		],
+		{ ignores: { operation: "Never read: a new letter gets only the requests of the letter it starts from." } },
+	),
 	"coverLetters.update": owned(
 		(id) => ({
 			id: id("letter-2"),
@@ -1025,16 +1321,25 @@ export const procedures: Record<string, Entry> = {
 			name: "New",
 			resumeId: id("resume-2"),
 			applicationId: id("app-saved"),
+			content: "<p>New</p>",
+			aiOperationIds: [id("operation")],
 		}),
-		{ notIds: { "sender.customFields[].id": PART_OF("letter") } },
+		{ refuses: { operation: "BAD_REQUEST" }, notIds: { "sender.customFields[].id": PART_OF("letter") } },
 	),
 	"coverLetters.refreshStyle": owned((id) => ({ id: id("letter"), expectedRevision: 1, resumeId: id("resume-2") })),
 	"coverLetters.duplicate": byId("letter"),
 	"coverLetters.delete": byId("letter-2", { expectedRevision: 1 }),
 	"coverLetters.export": byId("letter"),
-	"coverLetters.import": own(
-		async (_id, { client }) => ({ document: await client.coverLetters.export({ id: "bob-letter" }) }),
+	"coverLetters.import": owned(
+		[
+			async (_id, { client }) => ({ document: await client.coverLetters.export({ id: "bob-letter" }) }),
+			async (id, { client }) => ({
+				document: await client.coverLetters.export({ id: "bob-letter" }),
+				aiOperationIds: [id("operation")],
+			}),
+		],
 		{
+			refuses: { operation: "BAD_REQUEST" },
 			notIds: {
 				"document.style.basics.customFields[].id": PART_OF("letter"),
 				"document.style.sectionId": PART_OF("letter"),
@@ -1064,12 +1369,15 @@ export const procedures: Record<string, Entry> = {
 	"customDomain.remove": own(),
 
 	"documents.purgeExpired": own(),
-	"documents.list": own([() => ({}), () => ({ trashed: true }), () => ({ archived: true })]),
-	"documents.page": own([() => ({}), () => ({ trashed: true }), () => ({ archived: true })]),
-	"documents.counts": own(),
+	"documents.list": documentLists(),
+	"documents.page": documentLists(),
+	"documents.counts": own(undefined, { expects: [{ resume: 9, letter: 2, trash: 3, archive: 3 }] }),
 	"documents.suggestDuplicateName": eachDocument("resume", "letter"),
 	"documents.rename": eachDocument("resume", "letter", { name: "New" }),
-	"documents.setTags": eachDocument("resume", "letter", { tags: ["new"] }),
+	"documents.setTags": owned(
+		["resume", "letter"].map((type) => (id: Ids) => ({ type, id: id(type), tags: ["new"] })),
+		{ notIds: { "tags[]": STORED } },
+	),
 	"documents.setLocked": eachDocument("resume", "letter", { isLocked: true }),
 	"documents.linkApplication": owned([
 		(id) => ({ type: "resume", id: id("resume"), applicationId: id("app-saved") }),
@@ -1088,9 +1396,13 @@ export const procedures: Record<string, Entry> = {
 	"documents.copyForJob": owned(
 		[
 			(id) => ({ resumeId: id("resume"), applicationId: id("app-saved"), newId: id("uuid:2") }),
-			(id) => ({ resumeId: id("resume"), application: { company: "New", role: "Role" }, newId: id("uuid:2") }),
+			(id) => ({
+				resumeId: id("resume"),
+				application: { company: id("text:Employer"), role: "Role", sourceUrl: id("new:url:app-saved") },
+				newId: id("uuid:2"),
+			}),
 		],
-		{ ignores: { "uuid:2": FREE_ID } },
+		{ ignores: { "uuid:2": FREE_ID, "text:Employer": BY_NAME, "new:url:app-saved": NEW_POSTING } },
 	),
 
 	"directory.importLinkedIn": owned(
@@ -1116,26 +1428,39 @@ export const procedures: Record<string, Entry> = {
 				},
 			],
 		})),
-		{ refuses: { contact: "CONFLICT", "text:Contact": "CONFLICT" }, ignores: { "text:Employer": BY_NAME } },
+		{
+			refuses: { contact: "CONFLICT", "text:Contact": "CONFLICT" },
+			ignores: { "text:Employer": BY_NAME },
+			notIds: { "rows[].connection.company": "Names one of the companies beside it, which are tried." },
+		},
 	),
-	"directory.companies": owned((id) => ({ companyId: id("company") }), { ignores: { company: FILTER } }),
+	"directory.companies": owned([(id) => ({ companyId: id("company") }), (id) => ({ query: id("text:Employer") })], {
+		ignores: { company: FILTER, "text:Employer": FILTER },
+	}),
 	"directory.company": byId("company"),
-	"directory.createCompany": own(() => ({ name: "New" }), {
+	"directory.createCompany": owned((id) => ({ name: id("text:Employer") }), {
+		ignores: { "text:Employer": BY_NAME },
 		notIds: { "sources[].id": "Where the caller's own record came from, kept as text." },
 	}),
-	"directory.updateCompany": owned((id) => ({ id: id("company"), notes: "New" }), {
-		notIds: { "sources[].id": "Where the caller's own record came from, kept as text." },
-	}),
+	"directory.updateCompany": owned(
+		(id) => ({ id: id("company"), name: id("new:text:Second employer"), notes: "New" }),
+		{
+			ignores: { "new:text:Second employer": NEW_TEXT },
+			notIds: { "sources[].id": "Where the caller's own record came from, kept as text." },
+		},
+	),
 	"directory.deleteCompany": byId("company"),
-	"directory.contacts": owned((id) => ({ companyId: id("company"), applicationId: id("app") }), {
-		ignores: { company: FILTER, app: FILTER },
-	}),
+	"directory.contacts": owned(
+		[(id) => ({ companyId: id("company"), applicationId: id("app") }), (id) => ({ query: id("text:Contact") })],
+		{ ignores: { company: FILTER, app: FILTER, "text:Contact": FILTER } },
+	),
 	"directory.contact": byId("contact"),
-	"directory.createContact": owned((id) => ({ firstName: "New", companyId: id("company") }), {
-		notIds: { "sources[].id": "Where the caller's own record came from, kept as text." },
+	"directory.createContact": owned((id) => ({ name: id("text:Contact"), companyId: id("company") }), {
+		ignores: { "text:Contact": BY_NAME },
+		notIds: { "tags[]": STORED, "sources[].id": "Where the caller's own record came from, kept as text." },
 	}),
 	"directory.updateContact": owned((id) => ({ id: id("contact"), companyId: id("company-2") }), {
-		notIds: { "sources[].id": "Where the caller's own record came from, kept as text." },
+		notIds: { "tags[]": STORED, "sources[].id": "Where the caller's own record came from, kept as text." },
 	}),
 	"directory.deleteContact": byId("contact"),
 	"directory.deleteAllContacts": own(() => ({ confirm: true })),
@@ -1144,7 +1469,9 @@ export const procedures: Record<string, Entry> = {
 	"directory.addEmployment": owned((id) => ({ id: id("contact"), companyName: id("text:Employer") }), {
 		ignores: { "text:Employer": BY_NAME },
 	}),
-	"directory.updateEmployment": byId("employment", { position: "New" }),
+	"directory.updateEmployment": owned((id) => ({ id: id("employment"), companyName: id("text:Employer") }), {
+		ignores: { "text:Employer": BY_NAME },
+	}),
 	"directory.deleteEmployment": byId("employment"),
 
 	"feedback.list": owned((id) => ({ resumeId: id("resume") }), { ignores: { resume: FILTER } }),
@@ -1176,34 +1503,108 @@ export const procedures: Record<string, Entry> = {
 
 	"flags.get": open("What this server offers, for the sign-in screen.", {}),
 
-	"resume.getRoot": open("The resume a custom domain opens, for the page on that domain.", {}),
-	"resume.tags.list": own(),
-	"resume.statistics.recordDownload": open("Counts a visitor's download of a shared resume.", [
-		{ input: () => ({ username: "alice", slug: "shared" }), counts: ["resume_statistics", "resume_statistics_daily"] },
-		...hidden(),
-	]),
-	"resume.statistics.getById": byId("resume"),
-	"resume.statistics.getDailyById": byId("resume"),
-	"resume.updates.subscribe": byId("resume"),
-	"resume.list": own(),
-	"resume.getById": byId("resume"),
-	"resume.getBySlug": open("A visitor reads a resume its owner made public.", [
+	"resume.getRoot": open("The resume a deployment shows at its root, which only its settings name.", [
+		{ expects: { status: "disabled" } },
 		{
-			input: () => ({ username: "alice", slug: "shared" }),
+			settings: { ROOT_RESUME_ID: "alice-shared" },
 			shares: "Alice made it public.",
 			counts: ["resume_statistics", "resume_statistics_daily"],
 		},
-		...hidden(),
+		...Object.entries(HIDDEN)
+			.filter(([slug]) => slug !== "bob-copy")
+			.map(([slug, code]) => ({
+				settings: { ROOT_RESUME_ID: `alice-${slug}` },
+				...(code === "NOT_FOUND"
+					? { expects: { status: "unavailable", canonicalUrl: "http://localhost:3000/" } }
+					: // The app opens the password form at this address.
+						{ code, names: ["alice"] }),
+			})),
 	]),
-	"resume.previewUrl": byId("resume"),
-	"resume.checkSlug": owned((id) => ({ resumeId: id("resume"), slug: "new" }), {
-		ignores: {
-			resume: "Compared with the caller's own resume that has the address; the answer is about the caller's only.",
-		},
+	"resume.tags.list": own(),
+	"resume.statistics.recordDownload": open(
+		"Counts a visitor's download of a shared resume.",
+		[
+			{
+				input: () => ({ username: "alice", slug: "shared" }),
+				counts: ["resume_statistics", "resume_statistics_daily"],
+			},
+			...hidden(),
+		],
+		SLUGS,
+	),
+	"resume.statistics.getById": owned((id) => ({ id: id("resume") }), {
+		expects: [{ isPublic: false, ...VISITS.bob, lastViewedAt: null, lastDownloadedAt: null }],
 	}),
-	"resume.create": own(() => ({ name: "New", tags: [] })),
-	"resume.import": own(() => ({ data: resumeData("bob", "import") })),
-	"resume.update": byId("resume", { name: "New" }),
+	"resume.statistics.getDailyById": owned((id) => ({ id: id("resume"), days: 11 }), {
+		expects: [
+			Array.from({ length: 11 }, (_, index) => ({
+				date: day(index - 10)
+					.toISOString()
+					.slice(0, 10),
+				...(index === 0 ? VISITS.bob : { views: 0, downloads: 0 }),
+			})),
+		],
+	}),
+	"resume.updates.subscribe": owned((id) => ({ id: id("resume") }), {
+		firstOnly:
+			"Postgres hands a save to every listener of the database, so also those of the test files beside this one.",
+	}),
+	"resume.list": owned([() => ({}), (id) => ({ tags: [id("text:tag")] })], { ignores: { "text:tag": FILTER } }),
+	"resume.getById": byId("resume"),
+	"resume.getBySlug": open(
+		"A visitor reads a resume its owner made public.",
+		[
+			{
+				input: () => ({ username: "alice", slug: "shared" }),
+				shares: "Alice made it public.",
+				counts: ["resume_statistics", "resume_statistics_daily"],
+			},
+			...hidden(),
+		],
+		SLUGS,
+	),
+	"resume.previewUrl": byId("resume"),
+	"resume.checkSlug": owned(
+		[
+			(id) => ({ resumeId: id("resume"), slug: id("new:copy") }),
+			// Alice has the next free address after each of these, one as an old address.
+			(id) => ({ resumeId: id("resume"), slug: "shared" }),
+			(id) => ({ resumeId: id("resume"), slug: "private" }),
+		],
+		{
+			ignores: {
+				resume: "Compared with the caller's own resume that has the address; the answer is about the caller's only.",
+				"new:copy": NEW_TEXT,
+			},
+			expects: [
+				{ status: "available" },
+				{ status: "taken", takenBy: "bobmark shared", suggestion: "shared-2" },
+				{ status: "taken", takenBy: "bobmark private", suggestion: "private-2" },
+			],
+		},
+	),
+	"resume.create": owned((id) => ({ name: "New", tags: [], slug: id("new:copy") }), {
+		ignores: { "new:copy": NEW_TEXT },
+		notIds: { "tags[]": STORED },
+	}),
+	"resume.import": owned(
+		[
+			() => ({ data: resumeData("bob", "import") }),
+			(id) => ({ data: resumeData("bob", "import"), aiOperationIds: [id("operation")] }),
+		],
+		{ refuses: { operation: "BAD_REQUEST" } },
+	),
+	"resume.update": owned(
+		[
+			(id) => ({ id: id("resume"), name: "New", slug: id("new:copy") }),
+			(id) => ({ id: id("resume"), data: resumeData("bob", "update"), aiOperationIds: [id("operation")] }),
+		],
+		{
+			refuses: { operation: "BAD_REQUEST" },
+			ignores: { "new:copy": NEW_TEXT },
+			notIds: { "tags[]": STORED },
+		},
+	),
 	"resume.patch": byId("resume", {
 		operations: [{ op: "replace", path: "/basics/headline", value: "New" }],
 		proposalSafety: "v1",
@@ -1212,10 +1613,27 @@ export const procedures: Record<string, Entry> = {
 	"resume.setPassword": byId("shared", { password: PASSWORD }),
 	"resume.verifyPassword": open(
 		"A visitor unlocks a shared resume with its password.",
-		hidden({ password: "a wrong one" }),
+		[
+			{
+				input: () => ({ username: "alice", slug: "protected", password: PASSWORD }),
+				shares: "Alice gave out this password.",
+			},
+			{ input: () => ({ username: "alice", slug: "protected", password: "a wrong one" }), code: "INVALID_PASSWORD" },
+			// Even the right password opens nothing that isn't shared.
+			...Object.keys(HIDDEN)
+				.filter((slug) => slug !== "protected")
+				.map((slug) => ({
+					input: () => ({ username: "alice", slug, password: PASSWORD }),
+					code: "INVALID_PASSWORD",
+				})),
+		],
+		SLUGS,
 	),
 	"resume.removePassword": byId("protected"),
-	"resume.duplicate": byId("resume"),
+	"resume.duplicate": owned((id) => ({ id: id("resume"), slug: id("new:copy") }), {
+		ignores: { "new:copy": NEW_TEXT },
+		notIds: { "tags[]": STORED },
+	}),
 	"resume.delete": byId("resume"),
 	"resume.listVersions": owned((id) => ({ resumeId: id("resume") })),
 	"resume.getVersion": owned((id) => ({ resumeId: id("resume"), versionId: id("resume-version") })),
@@ -1248,20 +1666,47 @@ export const procedures: Record<string, Entry> = {
 			},
 		},
 	),
-	"rest.checkResume": byId("resume"),
+	"rest.checkResume": owned((id) => ({ id: id("resume") }), {
+		expects: [
+			{
+				findings: [
+					{
+						code: "MISSING_LOCATION",
+						severity: "info",
+						pointer: "/basics/location",
+						key: "MISSING_LOCATION:/basics/location",
+					},
+				],
+				ignored: [],
+				counts: { error: 0, warning: 0, info: 1 },
+				totalRules: 23,
+				passedRules: 22,
+				score: 96,
+				categories: {
+					contact: { total: 7, passed: 6 },
+					dates: { total: 5, passed: 5 },
+					layout: { total: 7, passed: 7 },
+					headings: { total: 2, passed: 2 },
+					writing: { total: 2, passed: 2 },
+				},
+			},
+		],
+	}),
 	"rest.checkPdf": open("Anyone may check a PDF of their own; nothing is stored.", {
 		input: () => ({ file: pdf() }),
-		code: "BAD_REQUEST",
+		answers: text,
 	}),
-	"rest.matchResume": byId("resume", { jobDescription: text }),
+	"rest.matchResume": owned((id) => ({ id: id("resume"), jobDescription: "We need Bobmark and Docker." }), {
+		notIds: { company: "The posting's company, left out of the terms." },
+	}),
 	"rest.importResumeFile": own(() => ({
 		file: new File([JSON.stringify(resumeData("bob", "file"))], "cv.json", { type: "application/json" }),
 		format: "REACTIVE_RESUME",
 	})),
-	"rest.previewPdfImport": own(() => ({ file: pdf() }), { control: ["BAD_REQUEST", "The file is no real PDF."] }),
+	"rest.previewPdfImport": own(() => ({ file: pdf(`bobmark ${text}`) })),
 	"rest.fileUpload": own(() => ({ file: new File([text], "note.txt", { type: "text/plain" }) })),
 
-	"runs.get": byId("run-paused"),
+	"runs.get": owned(["run-paused", "run-search"].map((name) => (id: Ids) => ({ id: id(name) }))),
 	"runs.forApplication": owned((id) => ({ applicationId: id("app-paused") })),
 	"runs.resume": owned(
 		[
@@ -1273,19 +1718,42 @@ export const procedures: Record<string, Entry> = {
 	"runs.retry": owned(
 		[
 			(id) => ({ id: id("run-failed") }),
+			// Only the account's newest search may go on. Alice's is newer than Bob's.
+			(id) => ({ id: id("run-search") }),
 			(id) => ({ id: id("run-failed"), model: { role: "writer", connectionId: id("provider-2"), attempts: 1 } }),
 		],
 		{ refuses: { "provider-2": "BAD_REQUEST" } },
 	),
 	"runs.cancel": byId("run-paused"),
 
-	"statistics.getTotals": open("Two totals over the whole server.", {}),
+	"statistics.getTotals": open("Two totals over the whole server.", {
+		// Kept for six hours, so both callers and the one where Alice never was get the first count.
+		expects: { users: 2, resumes: 30, cachedAt: "<now>" },
+	}),
 	"statistics.github.getStarCount": open("The project's stars on GitHub.", {}),
 
 	"storage.uploadFile": own(() => new File([text], "note.txt", { type: "text/plain" })),
 	"storage.deleteFile": owned([(id) => ({ filename: id(PICTURE_FILE) }), (id) => ({ filename: id(ATTACHMENT_FILE) })]),
 
-	"webAccess.status": own(),
+	"webAccess.status": own(undefined, {
+		expects: [
+			{
+				revision: "<checksum>",
+				builtInReader: true,
+				configured: true,
+				testResult: null,
+				lastTestedAt: WEB_TESTED.bob,
+				provider: "tavily",
+				apiUrl: null,
+				managed: false,
+				canSave: true,
+				search: true,
+				searxng: false,
+				builtInSearch: false,
+				read: true,
+			},
+		],
+	}),
 	"webAccess.save": own(() => ({ provider: "tavily", apiKey: "new" })),
 	"webAccess.delete": own(),
 	"webAccess.test": own(),

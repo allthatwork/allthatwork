@@ -55,32 +55,55 @@ export async function snapshot(pool: Pool, schema: string, filesRoot: string) {
 	};
 	const savedFiles = await readFiles();
 
+	const tablesOfAlice: string[] = [];
+	for (const table of tables) {
+		const found = await pool.query(`SELECT 1 FROM ${base}."${table}" t WHERE t::text ~* $1 LIMIT 1`, [ALICE.source]);
+		if (found.rowCount) tablesOfAlice.push(table);
+	}
+	// A row's running number must not depend on how many calls came before.
+	const { rows: sequences } = await pool.query<{ name: string; last: string | null }>(
+		"SELECT sequencename AS name, last_value::text AS last FROM pg_sequences WHERE schemaname = $1",
+		[schema],
+	);
+	const resetSequences = sequences.map(
+		({ name, last }) => `SELECT setval('${schema}."${name}"', ${last ?? 1}, ${last !== null})`,
+	);
+	/** Runs statements without the rules between tables: the rows they put back or take away belong together. */
+	const run = async (statements: string[]) => {
+		const client = await pool.connect();
+		try {
+			await client.query(
+				["BEGIN", "SET LOCAL session_replication_role = replica", ...statements, ...resetSequences, "COMMIT"].join(
+					"; ",
+				),
+			);
+		} catch (error) {
+			await client.query("ROLLBACK");
+			throw error;
+		} finally {
+			client.release();
+		}
+	};
+
 	return {
 		tables,
 		/** Tables without a row of Alice's. */
-		tablesWithoutAlice: async () => {
-			const without: string[] = [];
-			for (const table of tables) {
-				const { rows } = await pool.query<{ row: string }>(`SELECT t::text AS row FROM ${base}."${table}" t`);
-				if (!rows.some(({ row }) => ALICE.test(row))) without.push(table);
-			}
-			return without;
-		},
-		changes: async () => (await pool.query<Change>(diff)).rows,
+		tablesWithoutAlice: tables.filter((table) => !tablesOfAlice.includes(table)),
+		/** Takes every row of Alice's out, as if she never had an account. Restoring `tablesOfAlice` brings her back. */
+		removeAlice: () =>
+			run(tablesOfAlice.map((table) => `DELETE FROM ${schema}."${table}" t WHERE t::text ~* '${ALICE.source}'`)),
+		tablesOfAlice,
+		// Named, so Postgres plans this long query once on each connection.
+		changes: async () => (await pool.query<Change>({ name: "changes", text: diff })).rows,
 		restore: async (changed: Iterable<string>) => {
 			const names = [...new Set(changed)];
-			if (!names.length) return;
-			const client = await pool.connect();
-			try {
-				await client.query("BEGIN; SET LOCAL session_replication_role = replica");
-				for (const table of names)
-					await client.query(
-						`DELETE FROM ${schema}."${table}"; INSERT INTO ${schema}."${table}" OVERRIDING SYSTEM VALUE SELECT * FROM ${base}."${table}"`,
-					);
-				await client.query("COMMIT");
-			} finally {
-				client.release();
-			}
+			if (names.length)
+				await run(
+					names.flatMap((table) => [
+						`DELETE FROM ${schema}."${table}"`,
+						`INSERT INTO ${schema}."${table}" OVERRIDING SYSTEM VALUE SELECT * FROM ${base}."${table}"`,
+					]),
+				);
 		},
 		/** The keys of files that were added, removed or changed since the seed. */
 		fileChanges: async () => {
@@ -125,17 +148,21 @@ function bytesAsText(bytes: Uint8Array): string {
 		.join("\n");
 }
 
+/** Marks what was read out of base64. */
+const DECODED = ["\uE000", "\uE001"] as const;
 /** Text with everything it holds as base64 (a file in JSON, a cursor, a token) read out after it. */
 function stringAsText(value: string): string {
 	const encoded = value.match(/[\w+/-]{24,}/g) ?? [];
-	return [value, ...encoded.map((run) => bytesAsText(Buffer.from(run, "base64")))].join("\n");
+	return [value, ...encoded.map((run) => `${DECODED[0]}${bytesAsText(Buffer.from(run, "base64"))}${DECODED[1]}`)].join(
+		"\n",
+	);
 }
 
 /** How long a stream that doesn't end by itself is read. */
 const STREAM_MS = 300;
 
-/** Everything an answer holds as one text: nested values, dates, files, archives and streams. */
-export async function asText(value: unknown): Promise<string> {
+/** Everything an answer holds as one text: nested values, dates, files, archives and the first `parts` of a stream. */
+export async function asText(value: unknown, parts = Infinity): Promise<string> {
 	if (value === null || value === undefined) return "";
 	if (typeof value === "string") return stringAsText(value);
 	if (typeof value !== "object") return String(value);
@@ -148,29 +175,100 @@ export async function asText(value: unknown): Promise<string> {
 	if (value instanceof Headers) return [...value].map((entry) => entry.join(": ")).join("\n");
 	if (Symbol.asyncIterator in value) {
 		const iterator = (value as AsyncIterable<unknown>)[Symbol.asyncIterator]();
-		const parts: string[] = [];
+		const read: string[] = [];
 		const end = Date.now() + STREAM_MS;
-		while (Date.now() < end) {
+		while (Date.now() < end && read.length < parts) {
 			const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), Math.max(1, end - Date.now())));
 			const next = await Promise.race([iterator.next(), timeout]);
 			if (!next || next.done) break;
-			parts.push(await asText(next.value));
+			read.push(await asText(next.value));
 		}
-		return parts.join("\n");
+		return read.join("\n");
 	}
 	const entries = value instanceof Map ? [...value] : Object.entries(value);
-	return (await Promise.all(entries.map(async ([key, item]) => `${String(key)}: ${await asText(item)}`))).join("\n");
+	const lines = entries.map(async ([key, item]) => {
+		const nested = item !== null && typeof item === "object";
+		return `${String(key)}:${nested ? "\n" : " "}${await asText(item)}`;
+	});
+	return (await Promise.all(lines)).join("\n");
+}
+
+const escaped = (value: string) => value.replace(/[^\w\s]/g, "\\$&");
+
+/**
+ * A text without the values the caller sent, which an answer may repeat. Only whole ones: the username `alice` hides
+ * neither `alicemark` nor `alice-resume`, and `alice-app` not `alice-app-saved`.
+ */
+export function withoutSent(text: string, sent: readonly string[]) {
+	let rest = text;
+	for (const value of [...new Set(sent)].sort((a, b) => b.length - a.length))
+		if (value) rest = rest.replace(new RegExp(`(?<![\\w-])${escaped(value)}(?![\\w@-]|\\.\\w)`, "gi"), "<sent>");
+	return rest;
 }
 
 /** Alice's text in an answer, with a few words around it; null when there is none. */
 export function findAlice(text: string, secrets: readonly string[], sent: readonly string[] = []) {
-	// An answer may repeat the ID the caller sent.
-	let rest = text;
-	for (const value of [...sent].sort((a, b) => b.length - a.length))
-		rest = rest.replace(new RegExp(value.replace(/[^\w\s]/g, "\\$&"), "gi"), "<sent>");
+	const rest = withoutSent(text, sent);
 	const at = rest.search(ALICE);
 	if (at >= 0) return rest.slice(Math.max(0, at - 80), at + 120);
 	return secrets.some((secret) => rest.includes(secret)) ? "one of Alice's secrets" : null;
+}
+
+const HOUR = 3_600_000;
+/** Now, or in 30 days, when what a call starts now ends: an old address, a session. */
+const isNow = (time: number) => [0, 30 * 24 * HOUR].some((after) => Math.abs(time - after - Date.now()) < HOUR);
+
+/** What is random or measured in an answer or a row, and what stands for it. */
+const RANDOM: [RegExp, string][] = [
+	[/\b(?!b0b00000)[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\b/gi, "<id>"],
+	[/\brId[\w-]+/g, "<id>"],
+	// Encrypted texts, password hashes, API keys, signatures, checksums and the addresses made up for new resumes.
+	[/\$2b\$[\w./$]+/g, "<secret>"],
+	[/(?:[\w-]|%2[BF]){40,}%3D/g, "<secret>"],
+	[/[\w+/-]{16,}={0,2}\.[\w+/-]{16,}={0,2}\.[\w+/-]+={0,2}/g, "<secret>"],
+	[/\b(?:rr_)?[a-z]{64}/gi, "<secret>"],
+	[/[\w+/=-]{80,}/g, "<secret>"],
+	[/\b[\da-f]{32,64}\b/g, "<checksum>"],
+	[/(?<![\w-])(?:[\w-]{22}|[\w-]{32}|[\w-]{43})(?![\w-])/g, "<secret>"],
+	[/\brr_\w{3}\b/g, "<secret>"],
+	[/(?<![\w-])[\da-z]{12}(?![\w-]|":)/g, "<slug>"],
+	[/"(?:uptime|latencyMs)":[^,}]+/g, "<measured>"],
+];
+
+/** A text that reads the same on every run: new IDs as `<id>`, the current time as `<now>`. */
+export function steady(text: string) {
+	// What was no text in base64 reads as noise, which one new ID changes.
+	let rest = text.replace(/\uE000[^\uE001]*\uE001/g, (read) =>
+		/[^\t\n\r -~\uE000\uE001]/.test(read) ? "<bytes>" : read,
+	);
+	for (const [random, name] of RANDOM) rest = rest.replace(random, name);
+	return rest
+		.replace(/\b(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d(?:\.\d+)?)(?:Z|\+00(?::?00)?)?/g, (at, date, time) =>
+			isNow(Date.parse(`${date}T${time}Z`)) ? "<now>" : at,
+		)
+		.replace(/\b\d{13}\b/g, (at) => (isNow(Number(at)) ? "<now>" : at));
+}
+
+/** The fields, items and lines of a text, however often each is in it. */
+function piecesOf(text: string) {
+	const pieces = new Map<string, number>();
+	for (const piece of text.split(/[\n,{}[\]]+/)) pieces.set(piece, (pieces.get(piece) ?? 0) + 1);
+	return pieces;
+}
+
+/**
+ * What only one of two texts holds; null when there is nothing. Their order doesn't count: rows with the same date come
+ * in the order the database happens to store them.
+ */
+export function firstDifference(one: string, other: string) {
+	if (one === other) return null;
+	const [mine, theirs] = [piecesOf(one), piecesOf(other)];
+	const only = (pieces: typeof mine, rest: typeof mine) =>
+		[...pieces].filter(([piece, times]) => times > (rest.get(piece) ?? 0)).map(([piece]) => piece.slice(0, 120));
+	const [here, there] = [only(mine, theirs), only(theirs, mine)];
+	return here.length + there.length
+		? `${JSON.stringify(here.slice(0, 5))} and ${JSON.stringify(there.slice(0, 5))}`
+		: null;
 }
 
 /** One answer with a value for every field the app's prompts ask for; each reads the fields it knows. */

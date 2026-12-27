@@ -1,5 +1,5 @@
 import type { Entry } from "./entries";
-import type { Call, World } from "./run";
+import type { Call, Read, World } from "./run";
 import { rm } from "node:fs/promises";
 import { Socket } from "node:net";
 import { afterAll, beforeAll } from "vite-plus/test";
@@ -13,7 +13,7 @@ import { migrate, snapshot, startAiStandIn } from "./harness";
 import { checkOwned, checkPublic } from "./run";
 
 /** Seeds both accounts before a file's tests and answers the function that checks one entry of the table. */
-export function useTwoAccounts() {
+export function twoAccounts() {
 	let admin: Pool;
 	let world: World;
 	const connect = Socket.prototype.connect;
@@ -56,10 +56,10 @@ export function useTwoAccounts() {
 
 	return {
 		/** Tables of the schema without a row of Alice's. */
-		tablesWithoutAlice: () => world.saved.tablesWithoutAlice(),
-		check: (entry: Entry, call: Call) =>
+		tablesWithoutAlice: () => world.saved.tablesWithoutAlice,
+		check: (entry: Entry, call: Call, read?: Read) =>
 			entry.kind === "public"
-				? checkPublic(world, call, entry.calls)
-				: checkOwned(world, call, entry.inputs, entry.options),
+				? checkPublic(world, call, entry.calls, read)
+				: checkOwned(world, call, entry.inputs, entry.options, read),
 	};
 }

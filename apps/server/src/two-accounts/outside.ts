@@ -5,33 +5,62 @@ import type { MCP_ROUTER } from "@reactive-resume/mcp";
 import type { Hono } from "hono";
 import { ORPCError } from "@orpc/server";
 import { auth } from "@reactive-resume/auth/config";
+import { env } from "@reactive-resume/env/server";
 import { registerParityTools, registerPrompts, registerResources, registerTools } from "@reactive-resume/mcp";
 import { createApp } from "../http/app";
 import { asText } from "./harness";
 
 const APP = "http://localhost:3000";
-const app = createApp({
+const options: Parameters<typeof createApp>[0] = {
 	serveStatic: false,
 	// The web app isn't built for this test; its shell holds nothing of an account.
 	readWebFile: (path) =>
 		path.endsWith("index.html")
 			? Promise.resolve("<html><head></head><body></body></html>")
 			: Promise.reject(new Error("Not built")),
-}) as unknown as Hono;
+};
+const app = createApp(options) as unknown as Hono;
+/** The app of a deployment that shows this resume at its root, which it reads from the settings when it starts. */
+function appWithRoot(resumeId: string) {
+	const settings = env as { ROOT_RESUME_ID?: string | undefined };
+	settings.ROOT_RESUME_ID = resumeId;
+	try {
+		return createApp(options) as unknown as Hono;
+	} finally {
+		settings.ROOT_RESUME_ID = undefined;
+	}
+}
 
-/** Every route the server answers outside the router, middleware for all of them left out. */
-export const routes = [...new Set(app.routes.map(({ path }) => path))];
+/** Addresses with every method they answer, as `GET,POST /address`. */
+function byAddress(answered: [method: string, path: string][]) {
+	const methods = new Map<string, Set<string>>();
+	for (const [method, path] of answered) methods.set(path, (methods.get(path) ?? new Set()).add(method));
+	return [...methods].map(([path, found]) => `${[...found].sort().join()} ${path}`);
+}
+
+// Hono lists middleware (`use`) beside the routes, for every method and with a `next` to call.
+const isMiddleware = ({ method, handler }: (typeof app.routes)[number]) => method === "ALL" && handler.length > 1;
+
+/** Every address the server answers outside the router. */
+export const routes = byAddress(
+	app.routes.filter((route) => !isMiddleware(route)).map(({ method, path }) => [method, path]),
+);
+
+/** What runs before the routes, one line for each. */
+export const middleware = app.routes.filter(isMiddleware).map(({ path }) => path);
 
 /** Every address of the sign-in library that a request can reach. */
-export const authRoutes = [
-	...new Set(
-		Object.values(auth.api).flatMap((endpoint) => {
-			const { path, options } = endpoint as { path?: string; options?: { metadata?: { SERVER_ONLY?: boolean } } };
-			const { disabledPaths = [] } = auth.options as { disabledPaths?: string[] };
-			return !path || options?.metadata?.SERVER_ONLY || disabledPaths.includes(path) ? [] : [path];
-		}),
-	),
-];
+export const authRoutes = byAddress(
+	Object.values(auth.api).flatMap((endpoint) => {
+		const { path, options } = endpoint as {
+			path?: string;
+			options?: { method?: string | string[]; metadata?: { SERVER_ONLY?: boolean } };
+		};
+		const { disabledPaths = [] } = auth.options as { disabledPaths?: string[] };
+		if (!path || options?.metadata?.SERVER_ONLY || disabledPaths.includes(path)) return [];
+		return [options?.method ?? "ALL"].flat().map((method): [string, string] => [method, path]);
+	}),
+);
 
 /** The names of what the MCP server registers, read by handing it a server that only writes them down. */
 export const registered = (() => {
@@ -63,12 +92,17 @@ const CODES: Record<number, string> = {
 };
 
 async function send(web: Web, { account, headers, signal }: Parameters<Call>[1]) {
-	const { path, method = "GET", body, origin = APP, key = false } = web;
+	const { path, method = "GET", body, form, origin = APP, key = false } = web;
 	const sent = new Headers({ origin, ...headers, ...web.headers });
 	if (body) sent.set("content-type", "application/json");
 	if (account) sent.set(key ? "x-api-key" : "cookie", key ? account.apiKey : account.cookie);
-	return await app.request(
-		new Request(`${origin}${path}`, { method, headers: sent, signal, ...(body ? { body: JSON.stringify(body) } : {}) }),
+	const content = form ? new URLSearchParams(form).toString() : body && JSON.stringify(body);
+	if (form) {
+		sent.set("content-type", "application/x-www-form-urlencoded");
+		sent.set("content-length", String(content?.length));
+	}
+	return await (web.root ? appWithRoot(web.root) : app).request(
+		new Request(`${origin}${path}`, { method, headers: sent, signal, ...(content ? { body: content } : {}) }),
 	);
 }
 
@@ -85,6 +119,16 @@ async function answerOf(response: Response) {
 
 /** Sends one HTTP request. */
 export const callWeb: Call = async (input, caller) => answerOf(await send(input as Web, caller));
+
+/** The answer of a request as `expects` writes it: the JSON it holds, or its text. */
+export const readWeb = (answer: unknown) => {
+	const { body } = answer as { body: string };
+	try {
+		return JSON.parse(body) as unknown;
+	} catch {
+		return body;
+	}
+};
 
 /** An input as JSON: dates as text, files as the object the tools take. */
 async function wire(value: unknown): Promise<unknown> {
@@ -109,6 +153,8 @@ type Rpc = {
 
 /** A tool's error is text for a model. Its hint says which kind of refusal it was. */
 const HINTS: [RegExp, string][] = [
+	[/NEED_PASSWORD/, "NEED_PASSWORD"],
+	[/INVALID_PASSWORD/, "INVALID_PASSWORD"],
 	[/Hint: Not found/, "NOT_FOUND"],
 	[/Hint: Not allowed/, "FORBIDDEN"],
 	[/Hint: Reread the document/, "CONFLICT"],

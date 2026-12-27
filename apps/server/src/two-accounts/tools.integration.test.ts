@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 import { callTool, registered, toolOf } from "./outside";
 import { tools } from "./paths";
 import { procedures } from "./table";
-import { useTwoAccounts } from "./world";
+import { twoAccounts } from "./world";
 
 // Loaded first: the app's modules read their settings when they load.
 await vi.hoisted(() => import("./environment"));
@@ -11,7 +11,7 @@ await vi.hoisted(() => import("./environment"));
 const databaseUrl = process.env.INTEGRATIONS_TEST_DATABASE_URL;
 
 describe.skipIf(!databaseUrl)("one account can't reach another's data through an MCP tool", { timeout: 60_000 }, () => {
-	const { check } = useTwoAccounts();
+	const { check } = twoAccounts();
 
 	it.each(registered.tools)("tool %s", async (name) => {
 		const spelled = tools[name] ?? Object.keys(procedures).find((path) => toolOf(path) === name);

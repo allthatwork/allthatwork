@@ -15,6 +15,9 @@ export type Caller = {
 /** Makes the input of one call. */
 export type Make = (id: Ids, caller: Caller) => unknown;
 
+/** Settings of the server by name; undefined turns one off. */
+export type Settings = Record<string, string | number | undefined>;
+
 export type OwnedOptions = {
 	/** The code that refuses Alice's ID where it isn't NOT_FOUND or FORBIDDEN: for every ID, or by an ID's name. */
 	refuses?: string | Record<string, string>;
@@ -28,6 +31,19 @@ export type OwnedOptions = {
 	headers?: (id: Ids, caller: Caller) => Record<string, string> | Promise<Record<string, string>>;
 	/** The code a call with only the caller's own IDs ends with, where the test can't make one succeed, and why. */
 	control?: [code: string, why: string];
+	/** Why no call gets as far as an owner check: it is refused the same way with the caller's own IDs. */
+	unreached?: string;
+	/**
+	 * Bob's answer to each input, where it names nothing of his and the call changes none of his rows, such as a count.
+	 * New IDs and the current time in it read `<id>` and `<now>`.
+	 */
+	expects?: unknown[];
+	/** Why Bob's answer or rows may differ from those in a database where Alice never was. */
+	differs?: string;
+	/** Settings of the server for these calls only. */
+	settings?: Settings;
+	/** Why only the first part of a stream is read. */
+	firstOnly?: string;
 	/** What the AI stand-in answers. */
 	ai?: string | object;
 	/** The code a call without an account ends with, where it isn't UNAUTHORIZED. */
@@ -41,21 +57,25 @@ export type Open = {
 	counts?: string[];
 	/** Where a visitor's call keeps a file for the owner, such as the rendered PDF. */
 	keepsFiles?: string;
-	/** The code the call ends with. */
+	/** What the refusal may name of Alice's, though the call didn't send it. */
+	names?: string[];
+	/** The code that refuses the call. Without one it must succeed. */
 	code?: string;
 	/** The code it ends with for a caller who isn't signed in, where that differs. */
 	nobody?: string;
 	/** Text the answer must hold, where its code doesn't tell a refusal apart. */
 	answers?: string;
+	/** The exact answer, where it is numbers over more than the caller's own data. */
+	expects?: unknown;
+	/** Why the answer may differ from the one in a database where Alice never was. */
+	differs?: string;
+	/** Settings of the server for this call only. */
+	settings?: Settings;
 };
+type OwnOptions = Pick<OwnedOptions, "control" | "ai" | "nobody" | "expects" | "differs" | "settings" | "unreached">;
 export type Entry =
 	| { kind: "owned"; inputs: Make[]; options: OwnedOptions; notIds: Record<string, string> }
-	| {
-			kind: "own";
-			inputs: Make[];
-			options: Pick<OwnedOptions, "control" | "ai" | "nobody">;
-			notIds: Record<string, string>;
-	  }
+	| { kind: "own"; inputs: Make[]; options: OwnOptions; notIds: Record<string, string> }
 	| { kind: "public"; why: string; calls: Open[]; notIds: Record<string, string> };
 
 const many = (input: Make | Make[]) => (Array.isArray(input) ? input : [input]);
@@ -74,7 +94,7 @@ export const owned = (
 /** Works on the caller's own data only. */
 export const own = (
 	input: Make | Make[] = () => ({}),
-	options: Pick<OwnedOptions, "control" | "ai" | "nobody"> & { notIds?: Record<string, string> } = {},
+	options: OwnOptions & { notIds?: Record<string, string> } = {},
 ): Entry => ({ kind: "own", inputs: many(input), options, notIds: options.notIds ?? {} });
 
 /** Answers without an account, and why. Its calls get Alice's IDs and run as nobody and as Bob. */
